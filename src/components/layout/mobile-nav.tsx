@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { isActive, navItems, withBadges } from "./nav-items"
 import { useUnreadCounts } from "@/hooks/useUnreadCounts"
+import { useT } from "@/lib/i18n/context"
 
 const mobileItems = navItems.filter((i) =>
   ["/", "/explore", "/clips", "/messages", "/notifications"].includes(i.href)
@@ -25,9 +26,10 @@ function ActiveMobileNav() {
 
 function MobileNavInner({ pathname }: { pathname: string | null }) {
   const unread = useUnreadCounts(pathname)
+  const t = useT()
   return (
     <nav
-      aria-label="Мобільна навігація"
+      aria-label={t("nav.mobileAria")}
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
     >
       <ul className="mx-auto flex h-14 max-w-md items-center justify-around">
@@ -37,7 +39,7 @@ function MobileNavInner({ pathname }: { pathname: string | null }) {
             <li key={item.href}>
               <Link
                 href={item.href}
-                aria-label={item.label}
+                aria-label={t(item.labelKey)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative flex size-11 items-center justify-center rounded-full transition-colors",

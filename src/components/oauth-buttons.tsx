@@ -7,10 +7,15 @@ import { Button } from "@/components/ui/button"
 import { GitHubIcon, GoogleIcon } from "@/components/brand-icons"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { isSupabaseConfigured } from "@/lib/env"
+import { useT } from "@/lib/i18n/context"
 
 type Provider = "github" | "google"
 
+const OAUTH_BUTTON =
+  "h-10 w-full gap-2 rounded-lg border border-border bg-card text-sm font-medium text-foreground hover:bg-muted"
+
 export function OAuthButtons() {
+  const t = useT()
   const [pending, setPending] = useState<Provider | null>(null)
 
   const signIn = async (provider: Provider) => {
@@ -24,7 +29,7 @@ export function OAuthButtons() {
       options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
     })
     if (error) {
-      toast.error("Не вдалося увійти", { description: error.message })
+      toast.error(t("login.oauthFailed"), { description: error.message })
       setPending(null)
     }
   }
@@ -32,14 +37,14 @@ export function OAuthButtons() {
   const disabled = !isSupabaseConfigured || pending !== null
 
   return (
-    <div className="grid gap-2.5">
-      <Button variant="default" size="lg" className="h-11 w-full" disabled={disabled} onClick={() => signIn("github")}>
-        {pending === "github" ? <Loader2 className="animate-spin" /> : <GitHubIcon className="size-[18px]" />}
-        Продовжити з GitHub
+    <div className="grid gap-2">
+      <Button variant="ghost" className={OAUTH_BUTTON} disabled={disabled} onClick={() => signIn("google")}>
+        {pending === "google" ? <Loader2 className="size-4 animate-spin" /> : <GoogleIcon className="size-[18px]" />}
+        {t("login.oauth.google")}
       </Button>
-      <Button variant="secondary" size="lg" className="h-11 w-full" disabled={disabled} onClick={() => signIn("google")}>
-        {pending === "google" ? <Loader2 className="animate-spin" /> : <GoogleIcon className="size-[18px]" />}
-        Продовжити з Google
+      <Button variant="ghost" className={OAUTH_BUTTON} disabled={disabled} onClick={() => signIn("github")}>
+        {pending === "github" ? <Loader2 className="size-4 animate-spin" /> : <GitHubIcon className="size-[18px]" />}
+        {t("login.oauth.github")}
       </Button>
     </div>
   )

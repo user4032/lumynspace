@@ -21,6 +21,8 @@ import { useModeration } from "@/components/moderation/use-moderation"
 import { isMockMode } from "@/lib/env"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { PUBLIC_PROFILE_COLUMNS, profileRowToUser, type PublicProfileRow } from "@/lib/profiles"
+import { useI18n } from "@/lib/i18n/context"
+import type { MessageKey } from "@/lib/i18n/messages"
 
 const demoById = new Map(users.map((u) => [u.id, u]))
 
@@ -65,13 +67,14 @@ function useMyInvites() {
   return { items, reload }
 }
 
-const DM_OPTIONS: { value: DmPolicy; label: string }[] = [
-  { value: "everyone", label: "Усі" },
-  { value: "followers", label: "Читачі" },
-  { value: "nobody", label: "Ніхто" },
+const DM_OPTIONS: { value: DmPolicy; label: MessageKey }[] = [
+  { value: "everyone", label: "settings.privacy.dm.everyone" },
+  { value: "followers", label: "settings.privacy.dm.followers" },
+  { value: "nobody", label: "settings.privacy.dm.nobody" },
 ]
 
 export function PrivacyView() {
+  const { t } = useI18n()
   const { privacy, blocked, muted, people = [] } = useViewer()
   const byId = isMockMode ? demoById : new Map(people.map((u) => [u.id, u]))
   const invites = useMyInvites()
@@ -81,7 +84,7 @@ export function PrivacyView() {
     const res = await createInvite()
     setCreating(false)
     if (!res.ok) return toast.error(res.error)
-    toast.success(`Інвайт ${res.data?.code} створено`)
+    toast.success(t("settings.privacy.inviteCreated", { code: res.data?.code ?? "" }))
     void invites.reload()
   }
   const { block, mute } = useModeration()
@@ -105,29 +108,29 @@ export function PrivacyView() {
     <>
       <Card id="account" className="gap-0 py-0">
         <CardHeader className="pt-5">
-          <CardTitle>Приватний акаунт</CardTitle>
-          <CardDescription>Дописи бачать лише схвалені читачі. Нові підписки стають запитами.</CardDescription>
+          <CardTitle>{t("settings.privacy.privateAccount")}</CardTitle>
+          <CardDescription>{t("settings.privacy.privateAccountDesc")}</CardDescription>
         </CardHeader>
         <CardContent className="pt-4 pb-5">
           <label className="flex items-center justify-between gap-4 rounded-lg border px-4 py-3">
             <span className="flex items-start gap-3">
               <Lock className="mt-0.5 size-4 text-muted-foreground" />
               <span>
-                <span className="block text-sm font-medium">Закритий профіль</span>
+                <span className="block text-sm font-medium">{t("settings.privacy.closedProfile")}</span>
                 <span className="block text-xs text-muted-foreground">
-                  {minor ? "До 18 років увімкнено завжди — це не вимкнути." : "Можна змінити будь-коли. Запити, що чекають, схвалимо автоматично, якщо відкриєте профіль."}
+                  {minor ? t("settings.privacy.minorClosedDesc") : t("settings.privacy.closedDesc")}
                 </span>
               </span>
             </span>
-            <Switch checked={minor || privacy.isPrivate} disabled={minor} onCheckedChange={(v) => void set({ isPrivate: v })} aria-label="Приватний акаунт" />
+            <Switch checked={minor || privacy.isPrivate} disabled={minor} onCheckedChange={(v) => void set({ isPrivate: v })} aria-label={t("settings.privacy.privateAria")} />
           </label>
         </CardContent>
       </Card>
 
       <Card className="gap-0 py-0">
         <CardHeader className="pt-5">
-          <CardTitle>Хто може писати вам</CardTitle>
-          <CardDescription>Заблоковані не можуть писати ніколи — незалежно від цього налаштування.</CardDescription>
+          <CardTitle>{t("settings.privacy.whoCanMessage")}</CardTitle>
+          <CardDescription>{t("settings.privacy.blockedCannotMessage")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 pt-4 pb-5">
           <Segmented
@@ -137,24 +140,25 @@ export function PrivacyView() {
             options={DM_OPTIONS.map((o) => ({
               ...o,
               disabled: minor && o.value === "everyone",
-              hint: minor && o.value === "everyone" ? "До 18 років «усі» недоступно" : undefined,
+              label: t(o.label),
+              hint: minor && o.value === "everyone" ? t("settings.privacy.dm.minorHint") : undefined,
             }))}
           />
           <p className="text-xs text-muted-foreground">
-            {privacy.dmPolicy === "everyone" && "Повідомлення може надіслати будь-хто."}
-            {privacy.dmPolicy === "followers" && "Писати можуть ваші читачі й ті, кого читаєте ви."}
-            {privacy.dmPolicy === "nobody" && "Нові розмови не починаються. Наявні чати лишаються."}
+            {privacy.dmPolicy === "everyone" && t("settings.privacy.dm.everyoneDesc")}
+            {privacy.dmPolicy === "followers" && t("settings.privacy.dm.followersDesc")}
+            {privacy.dmPolicy === "nobody" && t("settings.privacy.dm.nobodyDesc")}
           </p>
           <label className="flex items-center justify-between gap-4 border-t pt-3 text-sm">
-            Показувати статус «у мережі»
-            <Switch checked={privacy.showOnline} onCheckedChange={(v) => viewerActions.updatePrivacy({ showOnline: v })} aria-label="Статус у мережі" />
+            {t("settings.privacy.showOnline")}
+            <Switch checked={privacy.showOnline} onCheckedChange={(v) => viewerActions.updatePrivacy({ showOnline: v })} aria-label={t("settings.privacy.showOnlineAria")} />
           </label>
           <label className="flex items-center justify-between gap-4 border-t pt-3 text-sm">
-            Приховати, кого я читаю
+            {t("settings.privacy.hideFollowing")}
             <Switch
               checked={privacy.hideFollowing ?? false}
               onCheckedChange={(v) => void set({ hideFollowing: v })}
-              aria-label="Приховати список читаю"
+              aria-label={t("settings.privacy.hideFollowingAria")}
             />
           </label>
         </CardContent>
@@ -163,42 +167,42 @@ export function PrivacyView() {
       <Card className="gap-0 py-0">
         <CardHeader className="pt-5">
           <CardTitle className="flex items-center gap-2">
-            <ShieldAlert className="size-4 text-brand" /> Якщо вам менше 18
+            <ShieldAlert className="size-4 text-brand" /> {t("settings.privacy.under18")}
           </CardTitle>
-          <CardDescription>Не обмеження заради обмежень — просто менше шансів, що напише незнайомець.</CardDescription>
+          <CardDescription>{t("settings.privacy.under18Desc")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2 pt-4 pb-5 text-sm text-muted-foreground">
-          <p>Акаунт автоматично приватний, а повідомлення — лише від читачів. Рік народження вказується один раз.</p>
-          <p>Lumyn не показує стріків і «вас давно не було». Якщо щось лякає — поскаржтеся: скарги про безпеку неповнолітніх розглядаємо першими.</p>
-          <p className="text-foreground">Потрібна жива людина? 112 — екстрена допомога, 7333 — Lifeline Ukraine (безкоштовно).</p>
+          <p>{t("settings.privacy.under18Body")}</p>
+          <p>{t("settings.privacy.under18Safety")}</p>
+          <p className="text-foreground">{t("settings.privacy.under18Help")}</p>
         </CardContent>
       </Card>
 
       <Card className="gap-0 py-0">
         <CardHeader className="pt-5">
           <CardTitle className="flex items-center gap-2">
-            <Ticket className="size-4 text-muted-foreground" /> Ваші інвайти
+            <Ticket className="size-4 text-muted-foreground" /> {t("settings.privacy.invites")}
             <span className="font-mono text-xs font-normal text-muted-foreground">
               {isMockMode ? invites.items.filter((i) => !i.usedBy).length : invites.items.length}/5
             </span>
           </CardTitle>
-          <CardDescription>П&apos;ять на акаунт. Один код — один друг, і ви одразу читаєте одне одного.</CardDescription>
+          <CardDescription>{t("settings.privacy.invitesDesc")}</CardDescription>
         </CardHeader>
         <CardContent className="divide-y pt-2 pb-2">
           {!isMockMode && invites.items.length === 0 && (
-            <p className="py-3 text-sm text-muted-foreground">Ще немає жодного коду. Створіть перший і надішліть другові.</p>
+            <p className="py-3 text-sm text-muted-foreground">{t("settings.privacy.invitesEmpty")}</p>
           )}
           {invites.items.map((inv) => (
             <div key={inv.code} className="flex items-center gap-3 py-2.5">
               <span className={inv.usedBy ? "font-mono text-sm tracking-wider text-muted-foreground line-through" : "font-mono text-sm tracking-wider"}>{inv.code}</span>
               {inv.usedBy ? (
                 <Link href={`/${inv.usedBy.username}`} className="ml-auto flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground">
-                  приєднався {inv.usedBy.name.split(" ")[0]}
+                  {t("settings.privacy.inviteJoined", { name: inv.usedBy.name.split(" ")[0] })}
                   <UserAvatar user={inv.usedBy} size="sm" className="size-5" />
                 </Link>
               ) : (
                 <Button variant="ghost" size="xs" className="ml-auto" onClick={() => copy(inv.code)}>
-                  {copied === inv.code ? <Check /> : <Copy />} {copied === inv.code ? "Скопійовано" : "Копіювати"}
+                  {copied === inv.code ? <Check /> : <Copy />} {copied === inv.code ? t("settings.privacy.copied") : t("settings.privacy.copy")}
                 </Button>
               )}
             </div>
@@ -206,7 +210,7 @@ export function PrivacyView() {
           {!isMockMode && invites.items.length < 5 && (
             <div className="py-2.5">
               <Button variant="secondary" size="sm" disabled={creating} onClick={() => void newInvite()}>
-                <Plus /> Новий інвайт
+                <Plus /> {t("settings.privacy.newInvite")}
               </Button>
             </div>
           )}
@@ -215,25 +219,25 @@ export function PrivacyView() {
 
       <InviteStats />
       <PeopleList
-        title="Заблоковані"
-        empty="Нікого не заблоковано."
+        title={t("settings.privacy.blocked")}
+        empty={t("settings.privacy.blockedEmpty")}
         ids={blocked}
         byId={byId}
         action={(id) => (
           <Button variant="secondary" size="xs" onClick={() => block({ id, username: byId.get(id)?.username ?? id }, false)}>
-            Розблокувати
+            {t("settings.privacy.unblock")}
           </Button>
         )}
       />
       <PeopleList
-        title="Заглушені"
+        title={t("settings.privacy.muted")}
         icon={<VolumeX className="size-4 text-muted-foreground" />}
-        empty="Нікого не заглушено. Людина не дізнається, якщо ви її заглушите."
+        empty={t("settings.privacy.mutedEmpty")}
         ids={muted}
         byId={byId}
         action={(id) => (
           <Button variant="secondary" size="xs" onClick={() => mute({ id, username: byId.get(id)?.username ?? id }, false)}>
-            Повернути
+            {t("settings.privacy.unmute")}
           </Button>
         )}
       />

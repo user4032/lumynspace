@@ -8,17 +8,19 @@ import type { Poll } from "@/types"
 import { getPollState, votePoll } from "@/lib/actions/posts"
 import { formatCount, plural } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { useNow } from "@/hooks/useNow"
 
 /** Скільки лишилось до кінця опитування («» — без дати завершення) */
-function endsLabel(endsAt?: string): string {
-  if (!endsAt) return ""
+function endsLabel(endsAt: string | undefined, now: number): string {
+  if (!endsAt || !now) return ""
   const t = Date.parse(endsAt)
   if (Number.isNaN(t)) return ""
-  const hours = Math.ceil((t - Date.now()) / 3_600_000)
+  const hours = Math.ceil((t - now) / 3_600_000)
   return hours <= 0 ? " · Завершено" : ` · ${formatCount(hours)} ${plural(hours, ["година", "години", "годин"])} до завершення`
 }
 
 export function PollView({ postId, poll }: { postId: string; poll: Poll }) {
+  const now = useNow()
   const [state, setState] = useState(poll)
   const [optimistic, setOptimistic] = useOptimistic(state)
   const [, startTransition] = useTransition()
@@ -89,7 +91,7 @@ export function PollView({ postId, poll }: { postId: string; poll: Poll }) {
       })}
       <p className="pt-1 text-xs text-muted-foreground">
         {formatCount(total)} {plural(total, ["голос", "голоси", "голосів"])}
-        {endsLabel(poll.endsAt)}
+        {endsLabel(poll.endsAt, now)}
       </p>
     </div>
   )

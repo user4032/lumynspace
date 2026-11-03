@@ -1,11 +1,13 @@
 import {
-  Bell, Bookmark, Clapperboard, Compass, House, MessageSquare, Settings, User, Users, type LucideIcon,
+  Bell, Bookmark, Clapperboard, Compass, House, MessageSquare, Newspaper, Settings, User, Users, type LucideIcon,
 } from "lucide-react"
 import { isMockMode } from "@/lib/env"
+import type { MessageKey } from "@/lib/i18n/messages"
 
 export type NavItem = {
   href: string
-  label: string
+  /** Ключ словника — перекладаємо під час рендеру. */
+  labelKey: MessageKey
   icon: LucideIcon
   badge?: number
   shortcut?: string
@@ -13,15 +15,16 @@ export type NavItem = {
 }
 
 export const navItems: NavItem[] = [
-  { href: "/", label: "Головна", icon: House, shortcut: "G H" },
-  { href: "/messages", label: "Повідомлення", icon: MessageSquare, badge: isMockMode ? 3 : undefined, shortcut: "G M" },
-  { href: "/communities", label: "Спільноти", icon: Users, shortcut: "G C" },
-  { href: "/explore", label: "Огляд", icon: Compass, shortcut: "G E" },
-  { href: "/clips", label: "Кліпи", icon: Clapperboard, shortcut: "G L" },
-  { href: "/bookmarks", label: "Збережені", icon: Bookmark, shortcut: "G B" },
-  { href: "/notifications", label: "Сповіщення", icon: Bell, badge: isMockMode ? 4 : undefined, shortcut: "G N" },
-  { href: "#", label: "Профіль", icon: User, shortcut: "G P", me: true },
-  { href: "/settings", label: "Налаштування", icon: Settings, shortcut: "G S" },
+  { href: "/", labelKey: "nav.home", icon: House, shortcut: "G H" },
+  { href: "/messages", labelKey: "nav.messages", icon: MessageSquare, badge: isMockMode ? 3 : undefined, shortcut: "G M" },
+  { href: "/communities", labelKey: "nav.communities", icon: Users, shortcut: "G C" },
+  { href: "/explore", labelKey: "nav.explore", icon: Compass, shortcut: "G E" },
+  { href: "/clips", labelKey: "nav.clips", icon: Clapperboard, shortcut: "G L" },
+  { href: "/bookmarks", labelKey: "nav.bookmarks", icon: Bookmark, shortcut: "G B" },
+  { href: "/updates", labelKey: "nav.updates", icon: Newspaper },
+  { href: "/notifications", labelKey: "nav.notifications", icon: Bell, badge: isMockMode ? 4 : undefined, shortcut: "G N" },
+  { href: "#", labelKey: "nav.profile", icon: User, shortcut: "G P", me: true },
+  { href: "/settings", labelKey: "nav.settings", icon: Settings, shortcut: "G S" },
 ]
 
 export function withMyProfile(items: NavItem[], username: string): NavItem[] {

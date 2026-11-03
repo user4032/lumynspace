@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Bell, LogOut, PenSquare, Search, Info, Settings, Shield, Ticket, User } from "lucide-react"
+import { Bell, LogOut, Newspaper, PenSquare, Search, Info, Settings, Shield, Ticket, User } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -23,27 +23,30 @@ import { isMockMode } from "@/lib/env"
 import { signOut } from "@/lib/actions/auth"
 import { Kbd, useCommandMenu } from "./command-menu"
 import { useUnreadCounts } from "@/hooks/useUnreadCounts"
+import { LanguageSwitcher } from "@/components/language-switcher"
+import { useT } from "@/lib/i18n/context"
 
 export function Header() {
   const { setOpen } = useCommandMenu()
   const me = useMe()
   const unread = useUnreadCounts(null)
+  const t = useT()
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/75 backdrop-blur-xl supports-backdrop-filter:bg-background/60">
       <div className="mx-auto flex h-14 max-w-[1240px] items-center gap-3 px-4">
         <div className="flex shrink-0 items-center gap-2.5 md:w-[72px] xl:w-[208px]">
-          <Link href="/" aria-label="Lumyn — на головну" className="inline-flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Link href="/" aria-label={t("nav.openHome")} className="inline-flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Logo className="md:max-xl:[&>span]:hidden" />
           </Link>
           {isMockMode && (
             <Tooltip>
               <TooltipTrigger asChild>
                 <span className="hidden h-5 items-center rounded-full border px-2 font-mono text-[10px] font-medium tracking-wider text-muted-foreground uppercase xl:inline-flex">
-                  Демо
+                  {t("nav.demo")}
                 </span>
               </TooltipTrigger>
-              <TooltipContent>Supabase не налаштовано — працюють мок-дані</TooltipContent>
+              <TooltipContent>{t("nav.demoHint")}</TooltipContent>
             </Tooltip>
           )}
         </div>
@@ -51,11 +54,11 @@ export function Header() {
         <div className="flex flex-1 justify-end sm:justify-center">
           <button
             onClick={() => setOpen(true)}
-            aria-label="Пошук (⌘K)"
+            aria-label={t("nav.searchAria")}
             className="group flex h-9 items-center gap-2.5 rounded-full text-sm text-muted-foreground transition-colors hover:text-foreground max-sm:size-8 max-sm:justify-center sm:w-full sm:max-w-[380px] sm:bg-card/70 sm:px-4 sm:hover:bg-card"
           >
             <Search className="size-4" />
-            <span className="hidden flex-1 truncate text-left sm:inline">Шукати в Lumyn…</span>
+            <span className="hidden flex-1 truncate text-left sm:inline">{t("nav.searchPlaceholder")}</span>
             <span className="hidden items-center gap-1 sm:flex">
               <Kbd>⌘</Kbd>
               <Kbd>K</Kbd>
@@ -64,11 +67,12 @@ export function Header() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1 lg:w-[300px] lg:justify-end">
+          <LanguageSwitcher />
           <ThemeToggle />
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon-sm" asChild className="relative">
-                <Link href="/notifications" aria-label={unread.notifications ? `Сповіщення: ${unread.notifications} нових` : "Сповіщення"}>
+                <Link href="/notifications" aria-label={unread.notifications ? t("nav.notificationsAriaCount", { count: unread.notifications }) : t("nav.notificationsAria")}>
                   <Bell />
                   {isMockMode && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-brand ring-2 ring-background" />}
                   {!isMockMode && unread.notifications > 0 && (
@@ -79,12 +83,12 @@ export function Header() {
                 </Link>
               </Button>
             </TooltipTrigger>
-            <TooltipContent>Сповіщення</TooltipContent>
+            <TooltipContent>{t("nav.notificationsAria")}</TooltipContent>
           </Tooltip>
           <Button size="sm" asChild className="ml-1 hidden sm:inline-flex xl:hidden">
             <Link href="/?compose=1">
               <PenSquare />
-              Допис
+              {t("nav.post")}
             </Link>
           </Button>
 
@@ -101,42 +105,52 @@ export function Header() {
               <DropdownMenuGroup>
                 <DropdownMenuItem asChild>
                   <Link href={`/${me.username}`}>
-                    <User /> Профіль <DropdownMenuShortcut>⇧P</DropdownMenuShortcut>
+                    <User /> {t("nav.profile")} <DropdownMenuShortcut>⇧P</DropdownMenuShortcut>
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link href="/settings">
-                    <Settings /> Налаштування <DropdownMenuShortcut>⌘,</DropdownMenuShortcut>
+                    <Settings /> {t("nav.settings")} <DropdownMenuShortcut>⌘,</DropdownMenuShortcut>
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link href="/settings/privacy">
-                    <Shield /> Приватність і безпека
+                    <Shield /> {t("nav.privacy")}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link href="/settings/close-friends">
-                    <CloseFriendsIcon className="text-close" /> Близькі друзі
+                    <CloseFriendsIcon className="text-close" /> {t("nav.closeFriends")}
                   </Link>
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
+                <Link href="/updates">
+                  <Newspaper /> {t("nav.updates")}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
                 <Link href="/welcome">
-                  <Info /> Про Lumyn
+                  <Info /> {t("nav.about")}
                 </Link>
               </DropdownMenuItem>
               {isMockMode && (
                 <DropdownMenuItem asChild>
                   <Link href="/onboarding">
-                    <Ticket /> Онбординг (демо)
+                    <Ticket /> {t("nav.onboardingDemo")}
                   </Link>
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
               <div className="flex items-center justify-between px-2 py-1.5 text-sm">
-                <span className="text-muted-foreground">Тема</span>
+                <span className="text-muted-foreground">{t("nav.theme")}</span>
                 <ThemeSwitcher />
+              </div>
+              <DropdownMenuSeparator />
+              <div className="flex items-center justify-between px-2 py-1.5 text-sm">
+                <span className="text-muted-foreground">{t("common.language")}</span>
+                <LanguageSwitcher />
               </div>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -146,7 +160,7 @@ export function Header() {
                   void signOut()
                 }}
               >
-                <LogOut /> Вийти
+                <LogOut /> {t("nav.signOut")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

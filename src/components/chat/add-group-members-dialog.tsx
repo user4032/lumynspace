@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { UserAvatar } from "@/components/user-avatar"
 import { Button } from "@/components/ui/button"
 import { addGroupMembers, searchPeople } from "@/lib/actions/social"
+import { useI18n } from "@/lib/i18n/context"
 
 type Person = { id: string; username: string; name: string; avatarUrl: string | null }
 
@@ -24,6 +25,7 @@ export function AddGroupMembersDialog({
   /** id усіх поточних учасників (включно зі мною) */
   existingIds: string[]
 }) {
+  const { t } = useI18n()
   const router = useRouter()
   const [q, setQ] = useState("")
   const [people, setPeople] = useState<Person[]>([])
@@ -59,7 +61,7 @@ export function AddGroupMembersDialog({
     startTransition(async () => {
       const res = await addGroupMembers(convId, picked.map((p) => p.id))
       if (res.ok) {
-        toast.success(res.data === 0 ? "Усі вже в групі" : `Додано: ${res.data ?? picked.length}`)
+        toast.success(res.data === 0 ? t("chat.noneToAdd") : t("chat.addedMembers", { count: res.data ?? picked.length }))
         close()
         router.refresh()
       } else toast.error(res.error)
@@ -71,8 +73,8 @@ export function AddGroupMembersDialog({
     <Dialog open={open} onOpenChange={(v) => (v ? onOpenChange(v) : close())}>
       <DialogContent className="gap-3 sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Додати до групи</DialogTitle>
-          <DialogDescription>Оберіть людей, яких потрібно додати.</DialogDescription>
+          <DialogTitle>{t("chat.addToGroup")}</DialogTitle>
+          <DialogDescription>{t("chat.chooseMembers")}</DialogDescription>
         </DialogHeader>
 
         <label className="flex h-10 items-center gap-2 rounded-md border bg-subtle px-3 text-sm focus-within:border-ring">
@@ -81,7 +83,7 @@ export function AddGroupMembersDialog({
             autoFocus
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Кого додати?"
+            placeholder={t("chat.searchAddGroup")}
             className="flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
           />
         </label>
@@ -121,11 +123,11 @@ export function AddGroupMembersDialog({
               </li>
             )
           })}
-          {!loading && visible.length === 0 && <li className="px-2 py-6 text-center text-sm text-muted-foreground">Нікого не знайдено</li>}
+          {!loading && visible.length === 0 && <li className="px-2 py-6 text-center text-sm text-muted-foreground">{t("chat.noPeople")}</li>}
         </ul>
 
         <Button className="rounded-full" disabled={!picked.length || pending} onClick={confirm}>
-          {pending ? <Loader2 className="animate-spin" /> : `Додати${picked.length ? ` · ${picked.length}` : ""}`}
+          {pending ? <Loader2 className="animate-spin" /> : `${t("chat.add")}${picked.length ? ` · ${picked.length}` : ""}`}
         </Button>
       </DialogContent>
     </Dialog>

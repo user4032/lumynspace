@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils"
 import { isMockMode } from "@/lib/env"
 import { useRealtime } from "@/hooks/useRealtime"
 import { NewMessageDialog } from "./new-message-dialog"
+import { useI18n } from "@/lib/i18n/context"
 
 /** Аватар розмови: група — коло з іконкою, пряма — аватар співрозмовника */
 function ConversationAvatar({ c }: { c: Conversation }) {
@@ -29,6 +30,7 @@ function ConversationAvatar({ c }: { c: Conversation }) {
 }
 
 export function ConversationList({ conversations, activeId, meId = "u_me" }: { conversations: Conversation[]; activeId?: string; meId?: string }) {
+  const { t, locale } = useI18n()
   const now = useNow()
   const router = useRouter()
   const [newOpen, setNewOpen] = useState(false)
@@ -56,19 +58,19 @@ export function ConversationList({ conversations, activeId, meId = "u_me" }: { c
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-14 shrink-0 items-center justify-between border-b px-4">
-        <h1 className="text-[17px] font-semibold tracking-tight">Повідомлення</h1>
-        <Button variant="ghost" size="icon-sm" aria-label="Нове повідомлення" onClick={() => !isMockMode && setNewOpen(true)}>
+        <h1 className="text-[17px] font-semibold tracking-tight">{t("chat.conversations")}</h1>
+        <Button variant="ghost" size="icon-sm" aria-label={t("chat.newMessage")} onClick={() => !isMockMode && setNewOpen(true)}>
           <PenSquare />
         </Button>
       </div>
       <div className="p-3">
         <label className="flex h-9 items-center gap-2 rounded-md border bg-subtle px-3 text-sm focus-within:border-ring">
           <Search className="size-4 text-muted-foreground" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Пошук розмов" className="flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("chat.searchConversations")} className="flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
         </label>
       </div>
       {conversations.length === 0 && (
-        <p className="px-4 py-10 text-center text-sm text-muted-foreground">Поки немає розмов</p>
+        <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("chat.noConversations")}</p>
       )}
       <ul className="flex-1 overflow-y-auto px-2 pb-2 no-scrollbar">
         {shown.map((c) => {
@@ -90,12 +92,12 @@ export function ConversationList({ conversations, activeId, meId = "u_me" }: { c
                     <span className={cn("truncate text-sm", c.unread ? "font-semibold" : "font-medium")}>
                       {c.group ? `${c.group.title} · ${c.group.members.length + 1}` : c.user.name}
                     </span>
-                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{last && now ? timeAgo(last.createdAt, now) : ""}</span>
+                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{last && now ? timeAgo(last.createdAt, now, locale) : ""}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className={cn("truncate text-[13px]", c.unread ? "text-foreground" : "text-muted-foreground")}>
-                      {last?.senderId === meId && <span className="text-muted-foreground">Ви: </span>}
-                      {!last?.content && last?.attachments?.length ? "Вкладення" : last?.content}
+                      {last?.senderId === meId && <span className="text-muted-foreground">{t("chat.youPrefix")}</span>}
+                      {!last?.content && last?.attachments?.some((a) => a.kind === "audio") ? t("chat.audioLabel") : !last?.content && last?.attachments?.length ? t("chat.attachmentsSummary") : last?.content}
                     </span>
                     {c.unread > 0 && (
                       <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 font-mono text-[10px] font-semibold text-brand-foreground">

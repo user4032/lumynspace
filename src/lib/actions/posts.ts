@@ -2,6 +2,7 @@
 
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { pushToUser } from "@/lib/push"
+import { getT } from "@/lib/i18n/server"
 import type { PostAudience, PostMedia, PostMode } from "@/types"
 
 export type ActionResult<T = undefined> =
@@ -97,13 +98,20 @@ export async function toggleLight(postId: string, light: boolean): Promise<Actio
     await mockDelay()
     return { ok: true, mock: true }
   }
-  if (!userId) return { ok: false, error: "Увійдіть, щоб дати світло" }
-  if (notSavedYet(postId)) return { ok: false, error: "Допис ще зберігається — спробуйте за мить" }
+  const { t } = await getT()
+  if (!userId) return { ok: false, error: t("action.unauthorized") }
+  if (notSavedYet(postId)) return { ok: false, error: t("action.notSaved") }
 
   const { error } = light
     ? await supabase.from("lights").upsert({ user_id: userId, post_id: postId }, { onConflict: "user_id,post_id", ignoreDuplicates: true })
     : await supabase.from("lights").delete().match({ user_id: userId, post_id: postId })
-  if (error) return { ok: false, error: error.message }
+  if (error) {
+    // Glow-допис згас: політика lights забороняє insert (42501). Не показуємо сирий текст Postgres.
+    if (error.code === "42501" || /row-level security/i.test(error.message)) {
+      return { ok: false, error: t("post.light.rlsError") }
+    }
+    return { ok: false, error: error.message || t("action.generic") }
+  }
 
   // push автору: «ваш допис засвітили»
   if (light) {

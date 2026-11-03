@@ -78,43 +78,57 @@ export async function withCommunityMeta(supabase: SupabaseClient<Database>, rows
  *  • оригінал видалено/не видно  → репост-обгортку не показуємо
  */
 export async function resolveFeedRows(supabase: SupabaseClient<Database>, inputRows: FeedPostRow[]): Promise<Post[]> {
-  const rows = await withCommunityMeta(supabase, inputRows)
-  const wrappers = rows
-    .map((row, i) => ({ row, i, origId: row.repost_of }))
-    .filter((w): w is { row: FeedPostRow; i: number; origId: string } => Boolean(w.origId))
+  const enriched = await withCommunityMeta(supabase, inputRows)
+  const rows = [...new Map(enriched.map((row) => [row.id, row])).values()]
+  const contextIds = [...new Set(rows.flatMap((row) => [row.repost_of, row.reply_to]).filter((id): id is string => Boolean(id)))]
+  const { data: contexts } = contextIds.length
+    ? await supabase.from("feed_posts").select("*").in("id", contextIds)
+    : { data: [] }
+  const contextRows = await withCommunityMeta(supabase, (contexts ?? []) as FeedPostRow[])
+  const rowById = new Map([...contextRows, ...rows].map((row) => [row.id, row]))
+  const result: Post[] = []
+  const resultById = new Map<string, Post>()
+  const pureReposts = new Map<string, FeedPostRow[]>()
 
-  if (!wrappers.length) return rows.map((r) => mapFeedRow(r))
+  for (const row of rows) {
+    if (row.repost_of) {
+      const original = rowById.get(row.repost_of)
+      if (!original) continue
+      if (!row.content.trim()) {
+        const group = pureReposts.get(row.repost_of) ?? []
+        group.push(row)
+        pureReposts.set(row.repost_of, group)
+      } else {
+        const quote = mapFeedRow(row)
+        quote.quote = mapFeedRow(original)
+        result.push(quote)
+        resultById.set(quote.id, quote)
+      }
+      continue
+    }
 
-  const ids = [...new Set(wrappers.map((w) => w.origId))]
-  const { data: originals } = await supabase.from("feed_posts").select("*").in("id", ids)
-  const originalRows = await withCommunityMeta(supabase, (originals ?? []) as FeedPostRow[])
-  const originalById = new Map(originalRows.map((r) => [r.id, r]))
+    const post = mapFeedRow(row)
+    if (row.reply_to) {
+      const parent = rowById.get(row.reply_to)
+      post.replyContext = parent ? mapFeedRow(parent) : null
+    }
+    result.push(post)
+    resultById.set(post.id, post)
+  }
 
-  const result: Post[] = new Array(rows.length)
-  const drop = new Set<number>()
-  rows.forEach((row, i) => {
-    const w = wrappers.find((x) => x.i === i)
-    if (!w) {
-      result[i] = mapFeedRow(row)
-      return
+  for (const [originalId, wrappers] of pureReposts) {
+    const originalRow = rowById.get(originalId)
+    if (!originalRow) continue
+    const post = resultById.get(originalId) ?? mapFeedRow(originalRow)
+    const reposters = wrappers.map((row) => mapFeedRow(row).author)
+    post.reposters = [...new Map([...(post.reposters ?? []), ...reposters].map((person) => [person.id, person])).values()].slice(0, 3)
+    post.feedRepostCount = post.reposts || wrappers.length
+    post.feedActivityAt = [post.feedActivityAt, ...wrappers.map((row) => row.created_at), post.createdAt].filter(Boolean).sort().at(-1)
+    if (!resultById.has(originalId)) {
+      result.push(post)
+      resultById.set(originalId, post)
     }
-    const original = originalById.get(w.origId)
-    if (!original) {
-      drop.add(i)
-      return
-    }
-    const reposter = mapFeedRow(row).author
-    if (!row.content.trim()) {
-      // чистий репост: показуємо оригінал із шапкою «X поширив»
-      const post = mapFeedRow(original)
-      post.repostedBy = reposter
-      result[i] = post
-    } else {
-      // цитування
-      const post = mapFeedRow(row)
-      post.quote = mapFeedRow(original)
-      result[i] = post
-    }
-  })
-  return result.filter((_, i) => !drop.has(i))
+  }
+
+  return result
 }

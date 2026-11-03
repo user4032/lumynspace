@@ -17,7 +17,7 @@ async function session() {
 
 const HANDLE_RE = /^[a-z0-9_]{3,24}$/
 const RESERVED = new Set([
-  "settings", "terms", "privacy", "login", "api", "about", "welcome",
+  "settings", "terms", "privacy", "login", "api", "about", "welcome", "updates",
   "onboarding", "guidelines", "contact", "admin", "support", "help",
   "explore", "notifications", "messages", "post", "auth", "design",
   "communities", "c", "u", "me", "app", "www", "mail", "root",

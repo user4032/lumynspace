@@ -714,3 +714,68 @@
   15% { opacity: 1; transform: translateY(-8px) scale(1); }
   100% { opacity: 0; transform: translateY(-76px) scale(0.9) rotate(14deg); }
 }
+/* ── Liquid-glass тултіп для полів входу/реєстрації ─────────────────── */
+.email-tooltip{
+  --r:12px; --ax:24px; --err:#ff7a70;
+  position:fixed;left:0;top:0;z-index:50;pointer-events:none;
+  display:flex;align-items:center;gap:8px;
+  padding:9px 14px 9px 11px;border-radius:var(--r);
+  font-family:"Inter",ui-sans-serif,-apple-system,"SF Pro Text","Segoe UI",sans-serif;
+  font-size:13px;font-weight:500;line-height:18px;letter-spacing:-.006em;color:#f5f6f8;white-space:nowrap;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.04) 48%,rgba(255,255,255,.07) 100%),
+    rgba(18,20,26,.55);
+  -webkit-backdrop-filter:blur(18px) saturate(170%) brightness(1.08);
+  backdrop-filter:blur(18px) saturate(170%) brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.38),
+    inset 0 -1px 0 rgba(255,255,255,.06),
+    inset 0 0 0 .5px rgba(255,255,255,.12),
+    inset 0 0 12px rgba(255,255,255,.05),
+    0 1px 2px rgba(0,0,0,.4),
+    0 10px 28px -6px rgba(0,0,0,.65),
+    0 0 24px -4px rgba(255,255,255,.07);
+  opacity:0;visibility:hidden;
+  transform:translate3d(0,var(--dy,-4px),0) scale(.97);
+  transform-origin:var(--ax) var(--oy,0);
+  transition:opacity .16s ease-out,transform .2s cubic-bezier(.2,.8,.2,1),visibility 0s linear .2s;
+}
+.email-tooltip.show{
+  opacity:1;visibility:visible;transform:none;
+  transition:opacity .16s ease-out,transform .2s cubic-bezier(.2,.8,.2,1),visibility 0s;
+}
+
+/* градієнтний hairline-контур */
+.email-tooltip::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(155deg,rgba(255,255,255,.55),rgba(255,255,255,.08) 38%,rgba(255,255,255,.04) 62%,rgba(255,255,255,.22));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+}
+/* верхній відблиск */
+.email-tooltip::after{
+  content:"";position:absolute;left:8px;right:8px;top:1px;height:42%;pointer-events:none;
+  border-radius:calc(var(--r) - 3px) calc(var(--r) - 3px) 60% 60% / calc(var(--r) - 3px) calc(var(--r) - 3px) 100% 100%;
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0));opacity:.55;
+}
+
+.email-tooltip .ico{flex:none;width:16px;height:16px;display:block;color:var(--err);filter:drop-shadow(0 0 6px rgba(255,122,112,.35))}
+.email-tooltip .txt{position:relative}
+
+/* стрілочка */
+.email-tooltip .arrow{position:absolute;left:calc(var(--ax) - 8px);width:16px;height:8px;pointer-events:none}
+.email-tooltip .arrow::before,
+.email-tooltip .arrow::after{content:"";position:absolute;inset:0;clip-path:polygon(0 100%,50% 0,100% 100%)}
+.email-tooltip .arrow::before{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.14))}
+.email-tooltip .arrow::after{inset:1px 1px 0 1px;background:linear-gradient(180deg,rgba(60,64,74,.96),rgba(30,33,40,.92))}
+.email-tooltip[data-side="bottom"] .arrow{top:-7.5px}
+.email-tooltip[data-side="top"] .arrow{bottom:-7.5px;transform:scaleY(-1)}
+.email-tooltip[data-side="top"]{--dy:4px;--oy:100%}
+
+@media (prefers-reduced-motion:reduce){
+  .email-tooltip,.email-tooltip.show{transition:opacity .01s linear,visibility 0s;transform:none}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .email-tooltip{background:rgba(26,29,36,.94)}
+}

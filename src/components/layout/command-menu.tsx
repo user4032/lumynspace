@@ -25,6 +25,7 @@ import { VerifiedBadge } from "@/components/verified-badge"
 type Remote = Awaited<ReturnType<typeof quickSearch>>
 const EMPTY: Remote = { people: [], communities: [], posts: [] }
 import { navItems, withMyProfile } from "./nav-items"
+import { useI18n } from "@/lib/i18n/context"
 
 type Ctx = { open: boolean; setOpen: (v: boolean) => void }
 const CommandMenuContext = React.createContext<Ctx>({ open: false, setOpen: () => {} })
@@ -56,6 +57,7 @@ function CommandMenu({ open, setOpen }: Ctx) {
   const router = useRouter()
   const { setTheme } = useTheme()
   const me = useMe()
+  const { t } = useI18n()
   const livePeople = useViewer((s) => s.people)
   const [query, setQuery] = React.useState("")
   const [remote, setRemote] = React.useState<Remote>(EMPTY)
@@ -100,38 +102,38 @@ function CommandMenu({ open, setOpen }: Ctx) {
         if (!v) setQuery("")
         setOpen(v)
       }}
-      title="Командна палітра"
-      description="Пошук людей, спільнот і швидкі дії"
+      title={t("command.title")}
+      description={t("command.description")}
     >
       <Command loop>
-      <CommandInput value={query} onValueChange={setQuery} placeholder="Шукати людей, спільноти, дописи, команди…" />
+      <CommandInput value={query} onValueChange={setQuery} placeholder={t("command.placeholder")} />
       <CommandList>
-        <CommandEmpty>Нічого не знайдено.</CommandEmpty>
+        <CommandEmpty>{t("command.empty")}</CommandEmpty>
         {!isMockMode && q.length >= 2 && (
-          <CommandGroup heading="Пошук">
+          <CommandGroup heading={t("command.searchGroup")}>
             <CommandItem value={`search ${q}`} keywords={[q]} onSelect={() => run(() => router.push(`/explore?q=${encodeURIComponent(q)}`))}>
               <Search />
-              Шукати «{q}» в огляді
+              {t("command.searchIn", { q })}
             </CommandItem>
           </CommandGroup>
         )}
-        <CommandGroup heading="Навігація">
+        <CommandGroup heading={t("command.nav")}>
           {withMyProfile(navItems, me.username).map((item) => (
-            <CommandItem key={item.href} value={`nav ${item.label}`} onSelect={() => run(() => router.push(item.href))}>
+            <CommandItem key={item.href} value={`nav ${t(item.labelKey)}`} onSelect={() => run(() => router.push(item.href))}>
               <item.icon />
-              {item.label}
+              {t(item.labelKey)}
               {item.shortcut && <CommandShortcut>{item.shortcut}</CommandShortcut>}
             </CommandItem>
           ))}
           <CommandItem value="new post новий допис" onSelect={() => run(() => router.push("/?compose=1"))}>
             <PenSquare />
-            Новий допис
+            {t("command.newPost")}
             <CommandShortcut>N</CommandShortcut>
           </CommandItem>
         </CommandGroup>
         <CommandSeparator />
         {people.length > 0 && (
-        <CommandGroup heading="Люди">
+        <CommandGroup heading={t("command.people")}>
           {people.map((u) => (
             <CommandItem key={u.id} value={`user ${u.name} ${u.username}`} keywords={found.people.some((f) => f.id === u.id) ? [q] : undefined} onSelect={() => run(() => router.push(`/${u.username}`))}>
               <UserAvatar user={u} size="xs" />
@@ -142,7 +144,7 @@ function CommandMenu({ open, setOpen }: Ctx) {
         </CommandGroup>
         )}
         {found.posts.length > 0 && (
-        <CommandGroup heading="Дописи">
+        <CommandGroup heading={t("command.posts")}>
           {found.posts.map((p) => (
             <CommandItem key={p.id} value={`post ${p.id}`} keywords={[q]} onSelect={() => run(() => router.push(`/post/${p.id}`))}>
               <FileText />
@@ -153,7 +155,7 @@ function CommandMenu({ open, setOpen }: Ctx) {
         </CommandGroup>
         )}
         {demoCommunities.length > 0 && (
-        <CommandGroup heading="Спільноти">
+        <CommandGroup heading={t("command.communities")}>
           {demoCommunities.map((c) => (
             <CommandItem key={c.id} value={`community ${c.name} ${c.slug}`} keywords={isMockMode ? undefined : [q]} onSelect={() => run(() => router.push(`/c/${c.slug}`))}>
               <Users />
@@ -164,34 +166,34 @@ function CommandMenu({ open, setOpen }: Ctx) {
         </CommandGroup>
         )}
         {demoTrends.length > 0 && (
-        <CommandGroup heading="Тренди">
-          {demoTrends.map((t) => (
-            <CommandItem key={t.tag} value={`trend ${t.tag}`} onSelect={() => run(() => router.push(`/explore?q=${encodeURIComponent("#" + t.tag)}`))}>
+        <CommandGroup heading={t("command.trends")}>
+          {demoTrends.map((trend) => (
+            <CommandItem key={trend.tag} value={`trend ${trend.tag}`} onSelect={() => run(() => router.push(`/explore?q=${encodeURIComponent("#" + trend.tag)}`))}>
               <Hash />
-              {t.tag}
+              {trend.tag}
             </CommandItem>
           ))}
         </CommandGroup>
         )}
         <CommandSeparator />
-        <CommandGroup heading="Тема">
+        <CommandGroup heading={t("command.theme")}>
           <CommandItem value="theme light світла тема" onSelect={() => run(() => setTheme("light"))}>
-            <Sun /> Світла тема
+            <Sun /> {t("command.light")}
           </CommandItem>
           <CommandItem value="theme dark темна тема" onSelect={() => run(() => setTheme("dark"))}>
-            <Moon /> Темна тема
+            <Moon /> {t("command.dark")}
           </CommandItem>
           <CommandItem value="theme system системна тема" onSelect={() => run(() => setTheme("system"))}>
-            <Laptop /> Як у системі
+            <Laptop /> {t("command.system")}
           </CommandItem>
         </CommandGroup>
       </CommandList>
       <div className="flex items-center justify-between border-t bg-subtle px-4 py-2 text-xs text-muted-foreground">
         <span className="flex items-center gap-3">
-          <span className="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> вибір</span>
-          <span className="flex items-center gap-1"><Kbd>↵</Kbd> відкрити</span>
+          <span className="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> {t("command.select")}</span>
+          <span className="flex items-center gap-1"><Kbd>↵</Kbd> {t("command.open")}</span>
         </span>
-        <span className="flex items-center gap-1"><Kbd>esc</Kbd> закрити</span>
+        <span className="flex items-center gap-1"><Kbd>esc</Kbd> {t("command.close")}</span>
       </div>
       </Command>
     </CommandDialog>

@@ -10,6 +10,7 @@ import type { FeedTab, Post } from "@/types"
 type State = {
   posts: Post[]
   cursor: number | null
+  before: string | null
   loading: boolean
   error: string | null
   /** id першої сторінки — лише їм потрібна «каскадна» поява */
@@ -26,7 +27,7 @@ function newSinceSeen(tab: FeedTab, page: Post[]): number {
   try {
     const seen = window.localStorage.getItem(seenKey(tab))
     if (!seen) return 0
-    return Math.min(page.filter((p) => p.createdAt > seen && !p.id.startsWith("local-")).length, page.length)
+    return Math.min(page.filter((p) => (p.feedActivityAt ?? p.createdAt) > seen && !p.id.startsWith("local-")).length, page.length)
   } catch {
     return 0
   }
@@ -44,7 +45,7 @@ export function useInfiniteFeed(tab: FeedTab) {
   const hiddenPosts = useViewer((s) => s.hiddenPosts)
   const hiddenAuthors = useMemo(() => [...blocked, ...muted], [blocked, muted])
 
-  const [state, setState] = useState<State>({ posts: [], cursor: 0, loading: true, error: null, firstPage: new Set(), newCount: 0 })
+  const [state, setState] = useState<State>({ posts: [], cursor: 0, before: null, loading: true, error: null, firstPage: new Set(), newCount: 0 })
   const loadingRef = useRef(false)
   const sentinelRef = useRef<HTMLDivElement | null>(null)
   const stateRef = useRef(state)
@@ -68,7 +69,7 @@ export function useInfiniteFeed(tab: FeedTab) {
           prefs: prefsRef.current,
           exclude: loaded.map((p) => p.id),
           hiddenAuthors: hiddenRef.current,
-          before: loaded.at(-1)?.createdAt ?? null,
+          before: reset ? null : stateRef.current.before,
         })
         setState((s) => {
           const base = reset ? [] : s.posts
@@ -76,6 +77,7 @@ export function useInfiniteFeed(tab: FeedTab) {
           return {
             posts: [...base, ...page.posts.filter((p) => !seen.has(p.id))],
             cursor: page.nextCursor,
+            before: page.nextBefore ?? (reset ? page.posts.at(-1)?.feedActivityAt ?? page.posts.at(-1)?.createdAt ?? null : s.before),
             loading: false,
             error: null,
             firstPage: reset ? new Set(page.posts.map((p) => p.id)) : s.firstPage,
@@ -141,9 +143,9 @@ export function useInfiniteFeed(tab: FeedTab) {
   const clearNew = useCallback(() => {
     setState((s) => {
       const head = s.posts.find((p) => !p.id.startsWith("local-"))
-      if (head) {
+        if (head) {
         try {
-          window.localStorage.setItem(seenKey(tab), head.createdAt)
+          window.localStorage.setItem(seenKey(tab), head.feedActivityAt ?? head.createdAt)
         } catch {
           /* приватний режим */
         }

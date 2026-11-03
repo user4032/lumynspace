@@ -20,6 +20,7 @@ import { formatBytes, useSignedUrls } from "@/lib/chat-files"
 import { useNow } from "@/hooks/useNow"
 import { splitLegacy } from "./message-body"
 import { AddGroupMembersDialog } from "@/components/chat/add-group-members-dialog"
+import { useI18n } from "@/lib/i18n/context"
 
 /** Панель «Інформація» в чаті: профіль, спільні читачі, медіа й файли, mute, блок/скарга. */
 export function ChatInfoPanel({
@@ -37,6 +38,7 @@ export function ChatInfoPanel({
   blocked: boolean
   onClose: () => void
 }) {
+  const { t } = useI18n()
   const user = conversation.user
   const now = useNow()
   const { block } = useModeration()
@@ -96,7 +98,7 @@ export function ChatInfoPanel({
     startKick(async () => {
       const res = await removeGroupMember(convId, kick.id)
       if (res.ok) {
-        toast.success(`${kick.name} видалено з групи`)
+        toast.success(t("chat.memberRemovedToast", { name: kick.name }))
         setKick(null)
         router.refresh()
       } else toast.error(res.error)
@@ -140,7 +142,7 @@ export function ChatInfoPanel({
     if (error) {
       setMuted(!v)
       toast.error(error.message)
-    } else toast.success(v ? "Сповіщення вимкнено" : "Сповіщення увімкнено")
+    } else toast.success(t(v ? "chat.notificationsMuted" : "chat.notificationsUnmuted"))
   }
 
   const atts = messages.flatMap((m) => m.attachments ?? [])
@@ -155,8 +157,8 @@ export function ChatInfoPanel({
     return (
       <aside className="absolute inset-0 z-20 flex flex-col overflow-y-auto bg-background md:static md:w-80 md:shrink-0 md:border-l">
         <div className="flex h-14 shrink-0 items-center justify-between border-b px-4">
-          <span className="text-sm font-semibold">Про групу</span>
-          <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Закрити">
+          <span className="text-sm font-semibold">{t("chat.groupInfo")}</span>
+          <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label={t("common.close")}>
             <X />
           </Button>
         </div>
@@ -165,14 +167,14 @@ export function ChatInfoPanel({
             <Users2 className="size-7 text-muted-foreground" />
           </span>
           <p className="mt-2 font-semibold">{conversation.group.title}</p>
-          <p className="text-sm text-muted-foreground">{conversation.group.members.length + 1} учасників</p>
+          <p className="text-sm text-muted-foreground">{t("chat.members", { count: conversation.group.members.length + 1 })}</p>
         </div>
         <section className="mt-6 border-t px-2 py-3">
           <div className="flex items-center justify-between px-2">
-            <h3 className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Учасники</h3>
+            <h3 className="text-xs font-medium tracking-wider text-muted-foreground uppercase">{t("chat.participants")}</h3>
             {isCreator && (
               <Button type="button" variant="ghost" size="sm" onClick={() => setAddOpen(true)}>
-                <UserPlus /> Додати
+                <UserPlus /> {t("chat.add")}
               </Button>
             )}
           </div>
@@ -183,15 +185,15 @@ export function ChatInfoPanel({
       <UserAvatar user={{ username: me.username, name: me.name, avatarUrl: me.avatarUrl }} size="md" className="size-8" />
       <span className="min-w-0 flex-1 truncate">
         <span className="block truncate font-medium">
-          Ви <span className="font-normal text-muted-foreground">({me.name})</span>
+          {t("chat.me")} <span className="font-normal text-muted-foreground">({me.name})</span>
         </span>
         <span className="block truncate text-xs text-muted-foreground">@{me.username}</span>
       </span>
     </Link>
   ) : (
     <span className="flex items-center gap-2.5 rounded-md px-1 py-1.5 text-sm">
-      <UserAvatar user={{ username: meId, name: "Ви" }} size="md" className="size-8" />
-      <span className="font-medium">Ви</span>
+      <UserAvatar user={{ username: meId, name: t("chat.me") }} size="md" className="size-8" />
+      <span className="font-medium">{t("chat.me")}</span>
     </span>
   )}
 </li>
@@ -211,8 +213,8 @@ export function ChatInfoPanel({
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={`Видалити ${m.name} з групи`}
-                    title="Видалити з групи"
+                    aria-label={t("chat.removeMember", { name: m.name })}
+                    title={t("chat.removeFromGroup")}
                     onClick={() => setKick({ id: m.id, name: m.name })}
                   >
                     <UserMinus />
@@ -226,7 +228,7 @@ export function ChatInfoPanel({
           {muted !== null && (
             <label className="flex items-center justify-between gap-3 py-2 text-sm">
               <span className="inline-flex items-center gap-2">
-                <BellOff className="size-4" /> Вимкнути сповіщення
+                <BellOff className="size-4" /> {t("chat.muteNotifications")}
               </span>
               <Switch checked={muted} onCheckedChange={(v) => void toggleMute(v)} />
             </label>
@@ -242,15 +244,15 @@ export function ChatInfoPanel({
         <Dialog open={Boolean(kick)} onOpenChange={(v) => !v && !kicking && setKick(null)}>
           <DialogContent className="sm:max-w-sm">
             <DialogHeader>
-              <DialogTitle>Видалити з групи?</DialogTitle>
-              <DialogDescription>{kick?.name} втратить доступ до цієї розмови.</DialogDescription>
+              <DialogTitle>{t("chat.removeFromGroupTitle")}</DialogTitle>
+              <DialogDescription>{t("chat.removeFromGroupDesc", { name: kick?.name ?? "" })}</DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <Button variant="ghost" onClick={() => setKick(null)} disabled={kicking}>
-                Скасувати
+                {t("common.cancel")}
               </Button>
               <Button variant="destructive" onClick={confirmKick} disabled={kicking}>
-                Видалити
+                {t("common.delete")}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -261,8 +263,8 @@ export function ChatInfoPanel({
   return (
     <aside className="absolute inset-0 z-20 flex flex-col overflow-y-auto bg-background md:static md:w-80 md:shrink-0 md:border-l">
       <div className="flex h-14 shrink-0 items-center justify-between border-b px-4">
-        <span className="text-sm font-semibold">Інформація</span>
-        <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Закрити">
+        <span className="text-sm font-semibold">{t("chat.info")}</span>
+        <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label={t("common.close")}>
           <X />
         </Button>
       </div>
@@ -280,15 +282,15 @@ export function ChatInfoPanel({
         )}
         {user.bio && <p className="mt-2 text-sm [overflow-wrap:anywhere]">{user.bio}</p>}
         <p className="mt-2 text-xs text-muted-foreground">
-          {mutual === null ? "…" : mutual === 0 ? "Немає спільних знайомих" : `${mutual} спільних знайомих`}
+          {mutual === null ? "…" : mutual === 0 ? t("chat.mutualNone") : t("chat.mutualCount", { count: mutual })}
         </p>
         <Button asChild variant="outline" size="sm" className="mt-3">
-          <Link href={`/${user.username}`}>Профіль</Link>
+          <Link href={`/${user.username}`}>{t("chat.profile")}</Link>
         </Button>
       </div>
 
       <section className="mt-6 border-t px-4 py-4">
-        <h3 className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Медіа</h3>
+        <h3 className="text-xs font-medium tracking-wider text-muted-foreground uppercase">{t("chat.media")}</h3>
         {media.length ? (
           <div className="mt-3 grid grid-cols-3 gap-1">
             {media.slice(-30).reverse().map((m) =>
@@ -303,11 +305,11 @@ export function ChatInfoPanel({
             )}
           </div>
         ) : (
-          <p className="mt-2 text-sm text-muted-foreground">Поки немає</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t("chat.noMedia")}</p>
         )}
         {files.length > 0 && (
           <>
-            <h3 className="mt-5 text-xs font-medium tracking-wider text-muted-foreground uppercase">Файли</h3>
+            <h3 className="mt-5 text-xs font-medium tracking-wider text-muted-foreground uppercase">{t("chat.files")}</h3>
             <ul className="mt-2 space-y-1">
               {files.slice(-20).reverse().map((f) => (
                 <li key={f.path}>
@@ -326,38 +328,39 @@ export function ChatInfoPanel({
         {muted !== null && (
           <label className="flex items-center justify-between gap-3 py-2 text-sm">
             <span className="inline-flex items-center gap-2">
-              <BellOff className="size-4" /> Вимкнути сповіщення
+              <BellOff className="size-4" /> {t("chat.muteNotifications")}
             </span>
             <Switch checked={muted} onCheckedChange={(v) => void toggleMute(v)} />
           </label>
         )}
         <button type="button" onClick={() => block(user, !blocked)} className="flex w-full items-center gap-2 rounded-md py-2 text-sm text-destructive hover:underline">
-          <Ban className="size-4" /> {blocked ? "Розблокувати" : "Заблокувати"} @{user.username}
+          <Ban className="size-4" /> {t(blocked ? "chat.unblock" : "chat.block")} @{user.username}
         </button>
         <button type="button" onClick={() => setReportOpen(true)} className="flex w-full items-center gap-2 rounded-md py-2 text-sm text-destructive hover:underline">
-          <Flag className="size-4" /> Поскаржитись
+          <Flag className="size-4" /> {t("chat.report")}
         </button>
       </section>
-      <ReportDialog open={reportOpen} onOpenChange={setReportOpen} targetType="profile" targetId={user.id} subject={`профіль @${user.username}`} />
+      <ReportDialog open={reportOpen} onOpenChange={setReportOpen} targetType="profile" targetId={user.id} subject={t("chat.profileSubject", { username: user.username })} />
     </aside>
   )
 }
 
 function LeaveGroupButton({ convId }: { convId: string }) {
+  const { t } = useI18n()
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const leave = () =>
     startTransition(async () => {
       const res = await leaveGroup(convId)
       if (res.ok) {
-        toast("Ви вийшли з групи")
+        toast(t("chat.leaveGroupToast"))
         router.push("/messages")
         router.refresh()
       } else toast.error(res.error)
     })
   return (
     <button type="button" onClick={leave} disabled={pending} className="flex w-full items-center gap-2 rounded-md py-2 text-sm text-destructive hover:underline disabled:opacity-50">
-      <LogOut className="size-4" /> Вийти з групи
+      <LogOut className="size-4" /> {t("chat.leaveGroup")}
     </button>
   )
 }

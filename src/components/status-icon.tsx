@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils"
+import type { MessageKey } from "@/lib/i18n/messages"
 
 /**
  * Іконки статусу Lumyn: сітка 24, лінія 1.75, округлі кінці. Кожна має маленьку «іскру» —
@@ -21,7 +22,21 @@ export type StatusIconKey = keyof typeof STATUS_ICONS
 export const STATUS_ICON_KEYS = Object.keys(STATUS_ICONS) as StatusIconKey[]
 export const isStatusIconKey = (v: unknown): v is StatusIconKey => typeof v === "string" && v in STATUS_ICONS
 
-export function StatusIcon({ icon, className }: { icon: StatusIconKey; className?: string }) {
+/** Ключі локалізованих підписів статусів (uk-рядок вище — фолбек) */
+export const STATUS_LABEL_KEYS: Record<StatusIconKey, MessageKey> = {
+  coding: "status.coding",
+  music: "status.music",
+  study: "status.study",
+  gaming: "status.gaming",
+  sleep: "status.sleep",
+  coffee: "status.coffee",
+  travel: "status.travel",
+  love: "status.love",
+  busy: "status.busy",
+  fire: "status.fire",
+}
+
+export function StatusIcon({ icon, className, label }: { icon: StatusIconKey; className?: string; label?: string }) {
   const def = STATUS_ICONS[icon]
   return (
     <svg
@@ -31,7 +46,7 @@ export function StatusIcon({ icon, className }: { icon: StatusIconKey; className
       strokeWidth={1.75}
       strokeLinecap="round"
       strokeLinejoin="round"
-      aria-label={def.label}
+      aria-label={label ?? def.label}
       role="img"
       className={cn("size-4 shrink-0", className)}
     >

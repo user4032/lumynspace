@@ -8,31 +8,34 @@ import { PageHeader } from "@/components/layout/page-header"
 import { CommunityIcon } from "@/components/community-icon"
 import { CreateCommunityButton } from "@/components/create-community"
 import { communities } from "@/lib/mock-data"
-import { formatCount, plural } from "@/lib/format"
+import { formatCount } from "@/lib/format"
 import { isMockMode } from "@/lib/env"
 import { listCommunities } from "@/lib/queries"
 import type { Community } from "@/types"
+import { getT } from "@/lib/i18n/server"
+import type { Translator } from "@/lib/i18n/server"
+import type { Locale } from "@/lib/i18n/config"
 
 export const metadata: Metadata = { title: "Спільноти" }
 
-const ROLE_LABEL = { owner: "Власник", admin: "Адмін", mod: "Модератор", member: "Учасник" } as const
-
 async function LiveCommunities() {
   const { mine, recommended } = await listCommunities()
-  return <CommunityLists mine={mine} recommended={recommended} />
+  const { t, tp, locale } = await getT()
+  return <CommunityLists mine={mine} recommended={recommended} t={t} tp={tp} locale={locale} />
 }
 
-export default function CommunitiesPage() {
+export default async function CommunitiesPage() {
+  const { t, tp, locale } = await getT()
   return (
     <>
-      <PageHeader title="Спільноти" subtitle="Знаходьте своїх людей">
+      <PageHeader title={t("communities.title")} subtitle={t("communities.subtitle")}>
         <div className="absolute top-3 right-4">
           <CreateCommunityButton />
         </div>
       </PageHeader>
 
       {isMockMode ? (
-        <CommunityLists mine={communities.filter((c) => c.role)} recommended={communities.filter((c) => !c.role)} />
+        <CommunityLists mine={communities.filter((c) => c.role)} recommended={communities.filter((c) => !c.role)} t={t} tp={tp} locale={locale} />
       ) : (
         <Suspense fallback={<div className="space-y-2 p-4" aria-hidden><div className="shimmer h-16 rounded-lg" /><div className="shimmer h-16 rounded-lg" /></div>}>
           <LiveCommunities />
@@ -42,15 +45,15 @@ export default function CommunitiesPage() {
   )
 }
 
-function CommunityLists({ mine, recommended }: { mine: Community[]; recommended: Community[] }) {
+function CommunityLists({ mine, recommended, t, tp, locale }: { mine: Community[]; recommended: Community[]; t: Translator["t"]; tp: Translator["tp"]; locale: Locale }) {
   if (!mine.length && !recommended.length) {
-    return <p className="px-4 py-16 text-center text-sm text-muted-foreground">Спільнот ще немає</p>
+    return <p className="px-4 py-16 text-center text-sm text-muted-foreground">{t("communities.empty")}</p>
   }
   return (
     <>
       <section className="border-b p-4">
-        <h2 className="mb-3 text-sm font-semibold tracking-tight">Мої спільноти</h2>
-        {mine.length === 0 && <p className="text-sm text-muted-foreground">Ви ще не вступили в жодну спільноту</p>}
+        <h2 className="mb-3 text-sm font-semibold tracking-tight">{t("communities.mine")}</h2>
+        {mine.length === 0 && <p className="text-sm text-muted-foreground">{t("communities.noneJoined")}</p>}
         <ul className="divide-y rounded-lg border empty:hidden">
           {mine.map((c) => (
             <li key={c.id}>
@@ -62,8 +65,8 @@ function CommunityLists({ mine, recommended }: { mine: Community[]; recommended:
                   </p>
                   <p className="truncate text-xs text-muted-foreground">{c.description}</p>
                 </div>
-                {c.role && c.role !== "member" && <Badge variant="outline">{ROLE_LABEL[c.role]}</Badge>}
-                <span className="hidden font-mono text-xs text-muted-foreground tabular sm:inline">{formatCount(c.members)}</span>
+                {c.role && c.role !== "member" && <Badge variant="outline">{t(c.role === "owner" ? "communities.role.owner" : c.role === "admin" ? "communities.role.admin" : "communities.role.mod")}</Badge>}
+                <span className="hidden font-mono text-xs text-muted-foreground tabular sm:inline">{formatCount(c.members, locale)}</span>
               </Link>
             </li>
           ))}
@@ -72,7 +75,7 @@ function CommunityLists({ mine, recommended }: { mine: Community[]; recommended:
 
       {recommended.length > 0 && (
       <section className="p-4">
-        <h2 className="mb-3 text-sm font-semibold tracking-tight">Рекомендовані</h2>
+        <h2 className="mb-3 text-sm font-semibold tracking-tight">{t("communities.recommended")}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {recommended.map((c) => (
             <Link key={c.id} href={`/c/${c.slug}`} className="group overflow-hidden rounded-lg border transition-colors hover:border-input">
@@ -84,7 +87,7 @@ function CommunityLists({ mine, recommended }: { mine: Community[]; recommended:
                 <p className="mt-2 text-sm font-semibold">{c.name}</p>
                 <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{c.description}</p>
                 <p className="mt-2 font-mono text-[11px] text-muted-foreground">
-                  {formatCount(c.members)} {plural(c.members, ["учасник", "учасники", "учасників"])}{isMockMode && ` · ${c.postsPerDay}/день`}
+                  {formatCount(c.members, locale)} {tp("communities.members", c.members)}{isMockMode && ` · ${c.postsPerDay} ${t("communities.perDay")}`}
                 </p>
               </div>
             </Link>

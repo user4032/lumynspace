@@ -4,41 +4,26 @@ import Link from "next/link"
 import { createContext, useContext } from "react"
 import { HelpCircle, SlidersHorizontal, TrendingUp, UserPlus, Users } from "lucide-react"
 import type { Post, PostReason } from "@/types"
-import { GLOW, remainingLabel } from "@/lib/glow"
+import { GLOW, remainingMs } from "@/lib/glow"
 import { cn } from "@/lib/utils"
 import { CloseFriendsIcon, SparkIcon } from "@/components/icons"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
+import { useI18n } from "@/lib/i18n/context"
+import type { MessageKey } from "@/lib/i18n/messages"
 
 /** Відкрити тюнер стрічки з будь-якої картки («чому я це бачу» → «Налаштувати») */
 export const FeedTunerContext = createContext<{ open: () => void } | null>(null)
 
-const REASON_TEXT: Record<PostReason["type"], { short: (r: PostReason) => React.ReactNode; long: string }> = {
-  friend_light: {
-    short: (r) => (
-      <>
-        <span className="text-foreground">{r.actor?.name.split(" ")[0] ?? "Друг"}</span> дав(-ла) світло
-      </>
-    ),
-    long: "Хтось, кого ви читаєте, дав цьому допису світло. Чим правіше повзунок «рекомендації», тим більше такого.",
-  },
-  community_popular: {
-    short: (r) => (
-      <>
-        Популярне в <span className="text-foreground">{r.community?.name ?? "спільноті"}</span>
-      </>
-    ),
-    long: "Допис набирає світло у спільноті, де ви учасник.",
-  },
-  new_author: {
-    short: () => <>Новий автор у Lumyn</>,
-    long: "Ми трохи підсвічуємо новачків, щоб їх помітили. Без накруток: лише дописи, які вже отримують світло.",
-  },
-  popular: {
-    short: () => <>Популярне зараз</>,
-    long: "Багато світла за останні години серед людей зі схожими інтересами.",
-  },
+const REASON_TEXT: Record<
+  PostReason["type"],
+  { shortKey: MessageKey; longKey: MessageKey }
+> = {
+  friend_light: { shortKey: "post.reason.friendLight", longKey: "post.reason.friendLightLong" },
+  community_popular: { shortKey: "post.reason.communityPopular", longKey: "post.reason.communityPopularLong" },
+  new_author: { shortKey: "post.reason.newAuthor", longKey: "post.reason.newAuthorLong" },
+  popular: { shortKey: "post.reason.popular", longKey: "post.reason.popularLong" },
 }
 
 const REASON_ICON = { friend_light: SparkIcon, community_popular: Users, new_author: UserPlus, popular: TrendingUp }
@@ -46,8 +31,15 @@ const REASON_ICON = { friend_light: SparkIcon, community_popular: Users, new_aut
 /** «Чому я це бачу» — чип над рекомендованим дописом */
 export function ReasonChip({ reason, onHide }: { reason: PostReason; onHide: () => void }) {
   const tuner = useContext(FeedTunerContext)
+  const { t } = useI18n()
   const text = REASON_TEXT[reason.type]
   const Icon = REASON_ICON[reason.type]
+  const vars =
+    reason.type === "friend_light"
+      ? { name: reason.actor?.name.split(" ")[0] ?? t("common.friend") }
+      : reason.type === "community_popular"
+        ? { name: reason.community?.name ?? t("common.community") }
+        : undefined
   return (
     <Popover>
       <PopoverTrigger
@@ -55,20 +47,20 @@ export function ReasonChip({ reason, onHide }: { reason: PostReason; onHide: () 
         className="group/reason inline-flex h-5 max-w-full items-center gap-1.5 rounded-full text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Icon className="size-3.5 shrink-0" />
-        <span className="truncate">{text.short(reason)}</span>
+        <span className="truncate">{t(text.shortKey, vars)}</span>
         <HelpCircle className="size-3 shrink-0 opacity-0 transition-opacity group-hover/reason:opacity-100" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-3.5" onClick={(e) => e.stopPropagation()}>
-        <p className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Чому я це бачу</p>
-        <p className="text-sm leading-relaxed">{text.long}</p>
+        <p className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{t("post.reason.why")}</p>
+        <p className="text-sm leading-relaxed">{t(text.longKey)}</p>
         <div className="flex gap-2 pt-1">
           {tuner && (
             <Button size="xs" variant="secondary" onClick={tuner.open}>
-              <SlidersHorizontal /> Налаштувати стрічку
+              <SlidersHorizontal /> {t("post.reason.tune")}
             </Button>
           )}
           <Button size="xs" variant="ghost" onClick={onHide}>
-            Менше такого
+            {t("post.reason.less")}
           </Button>
         </div>
       </PopoverContent>
@@ -77,21 +69,32 @@ export function ReasonChip({ reason, onHide }: { reason: PostReason; onHide: () 
 }
 
 export function CloseFriendsChip() {
+  const { t } = useI18n()
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <span className="inline-flex h-5 items-center gap-1 rounded-full bg-close/12 px-2 text-[11px] font-medium text-close">
-          <CloseFriendsIcon className="size-3" /> Близькі друзі
+          <CloseFriendsIcon className="size-3" /> {t("post.closeFriends")}
         </span>
       </TooltipTrigger>
-      <TooltipContent>Бачать лише люди зі списку близьких друзів автора</TooltipContent>
+      <TooltipContent>{t("post.closeFriendsHint")}</TooltipContent>
     </Tooltip>
   )
 }
 
 /** «Glow · ще 7 год» у шапці допису */
 export function GlowBadge({ post, now, className }: { post: Pick<Post, "expiresAt" | "lights">; now: number; className?: string }) {
+  const { t } = useI18n()
   const left = Math.max(0, GLOW.permanentAt - post.lights)
+  const ms = remainingMs(post.expiresAt, now)
+  const label =
+    ms === Infinity
+      ? ""
+      : ms <= 0
+        ? t("glow.expired")
+        : Math.round(ms / 60_000) < 60
+          ? t("glow.remainingMinutes", { m: Math.round(ms / 60_000) })
+          : t("glow.remainingHours", { h: Math.floor(ms / 3_600_000) })
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -102,21 +105,22 @@ export function GlowBadge({ post, now, className }: { post: Pick<Post, "expiresA
           )}
         >
           <SparkIcon filled className="size-2.5" />
-          <span suppressHydrationWarning>{remainingLabel(post.expiresAt, now)}</span>
+          <span suppressHydrationWarning>{label}</span>
         </span>
       </TooltipTrigger>
       <TooltipContent className="max-w-60 text-balance">
-        Glow-допис згасне, якщо не отримає світла. Кожне світло — +{GLOW.hoursPerLight} год (до {GLOW.maxHours} год).
-        {left > 0 ? ` Ще ${left} — і він лишиться назавжди.` : ""}
+        {t("post.glow.tooltip", { perLight: GLOW.hoursPerLight, max: GLOW.maxHours })}
+        {left > 0 ? ` ${t("post.glow.tooltipLeft", { left })}` : ""}
       </TooltipContent>
     </Tooltip>
   )
 }
 
 export function PermanentBadge() {
+  const { t } = useI18n()
   return (
     <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full border px-1.5 font-mono text-[10.5px] text-muted-foreground">
-      <SparkIcon filled className="size-2.5 text-glow" /> назавжди
+      <SparkIcon filled className="size-2.5 text-glow" /> {t("post.permanent")}
     </span>
   )
 }

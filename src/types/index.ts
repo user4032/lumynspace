@@ -73,6 +73,7 @@ export type Poll = {
 
 export type Post = {
   id: string
+  bookmarkCollectionId?: string | null
   /** id оптимістичного допису до збереження — стабільний React key після заміни на справжній id */
   clientKey?: string
   author: User
@@ -88,6 +89,13 @@ export type Post = {
   reposts: number
   reposted: boolean
   repostedBy?: User | null
+  /** Reposters visible in the current feed context. */
+  reposters?: User[]
+  feedRepostCount?: number
+  /** Latest repost activity, while createdAt remains the original post time. */
+  feedActivityAt?: string
+  /** Parent post preview for replies. */
+  replyContext?: Post | null
   /** цитований допис (мій допис із репостом + текстом) */
   quote?: Post | null
   /** допис відредаговано автором */
@@ -232,6 +240,8 @@ export type Notification = {
   postId?: string | null
   /** 0023: рамка, термін дії якої минув */
   frameKey?: string | null
+  /** 0028: скільки подій згруповано в одне сповіщення */
+  count?: number
   preview?: string
   createdAt: string
   read: boolean
@@ -241,7 +251,7 @@ export type Trend = { tag: string; category: string; posts: number }
 
 export type FeedTab = "for-you" | "following"
 
-export type FeedPage = { posts: Post[]; nextCursor: number | null }
+export type FeedPage = { posts: Post[]; nextCursor: number | null; nextBefore?: string | null }
 
 export type FeedQuery = {
   cursor: number

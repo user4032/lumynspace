@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useAnimate, useReducedMotion } from "framer-mo
 import { SparkIcon } from "@/components/icons"
 import { formatCount } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/lib/i18n/context"
 
 const SPARKS = 8
 
@@ -21,14 +22,18 @@ export function LightButton({
   count,
   onToggle,
   size = "md",
+  disabled = false,
   className,
 }: {
   lit: boolean
   count: number
   onToggle: () => void
   size?: "md" | "lg"
+  /** Glow-допис згас: світло вже не зарахується. */
+  disabled?: boolean
   className?: string
 }) {
+  const { t, locale } = useI18n()
   const reduce = useReducedMotion()
   const [scope, animate] = useAnimate<HTMLSpanElement>()
   const [burst, setBurst] = useState(0)
@@ -48,17 +53,22 @@ export function LightButton({
   return (
     <motion.button
       type="button"
-      aria-label={lit ? "Прибрати світло" : "Дати світло"}
+      aria-label={disabled ? t("post.light.expired") : lit ? t("post.light.remove") : t("post.light.add")}
       aria-pressed={lit}
-      whileTap={reduce ? undefined : { scale: 0.9 }}
+      aria-disabled={disabled || undefined}
+      disabled={disabled}
+      title={disabled ? t("post.light.expired") : undefined}
+      whileTap={reduce || disabled ? undefined : { scale: 0.9 }}
       onClick={(e) => {
         e.stopPropagation()
+        if (disabled) return
         setBurst((b) => b + 1)
         onToggle()
       }}
       className={cn(
         "group/light -ml-2 inline-flex h-8 items-center gap-1 rounded-full pr-2 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring",
         lit ? "text-glow" : "text-muted-foreground hover:text-glow",
+        disabled && "cursor-not-allowed opacity-50 hover:bg-transparent hover:text-muted-foreground",
         className
       )}
     >
@@ -103,7 +113,7 @@ export function LightButton({
             transition={{ duration: 0.2, ease: "easeOut" }}
             className="leading-4"
           >
-            {count > 0 ? formatCount(count) : ""}
+            {count > 0 ? formatCount(count, locale) : ""}
           </motion.span>
         </AnimatePresence>
       </span>

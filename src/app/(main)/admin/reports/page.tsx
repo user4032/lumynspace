@@ -53,7 +53,7 @@ async function ReportsList() {
               <span className="text-sm font-medium">
                 {r.target_type === "post" ? "Допис" : r.target_type === "profile" ? "Профіль" : r.target_type} · {REASONS[r.reason] ?? r.reason}
               </span>
-              <span className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString("uk")}</span>
+              <span className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString("uk", { timeZone: "Europe/Kyiv" })}</span>
             </div>
             <p className="text-xs text-muted-foreground">
               Від {r.reporter_username ? `@${r.reporter_username}` : "—"}

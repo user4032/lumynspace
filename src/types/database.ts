@@ -5,6 +5,8 @@
  *   npx supabase gen types typescript --project-id <id> > src/types/database.ts
  */
 
+import type { UpdateArticle } from "@/lib/updates"
+
 export type Json =
   | string
   | number
@@ -157,7 +159,18 @@ export type PostRow = Timestamps & {
 }
 
 export type LightRow = Timestamps & { user_id: string; post_id: string }
-export type BookmarkRow = Timestamps & { user_id: string; post_id: string }
+export type BookmarkRow = Timestamps & { user_id: string; post_id: string; collection_id?: string | null }
+export type BookmarkCollectionRow = Timestamps & {
+  id: string
+  user_id: string
+  name: string
+  updated_at: string
+}
+export type BookmarkCollectionItemRow = {
+  collection_id: string
+  post_id: string
+  added_at: string
+}
 export type PushSubscriptionRow = Timestamps & {
   user_id: string
   endpoint: string
@@ -225,6 +238,7 @@ export type StoryLightRow = { story_id: string; user_id: string; created_at: str
 export type StoryReactionRow = { story_id: string; user_id: string; emoji: string; created_at: string }
 
 export type NotificationRow = Timestamps & {
+  agg_count?: number
   id: string
   recipient_id: string
   actor_id: string
@@ -308,6 +322,7 @@ type Table<Row, Required extends keyof Row> = {
 export type Database = {
   public: {
     Tables: {
+      updates: Table<UpdateArticle, "title">
       profiles: Table<ProfileRow, "id" | "username">
       communities: Table<CommunityRow, "slug" | "name" | "owner_id">
       community_members: Table<CommunityMemberRow, "community_id" | "user_id">
@@ -315,6 +330,8 @@ export type Database = {
       lights: Table<LightRow, "user_id" | "post_id">
       /** 0011: закладки дописів */
       bookmarks: Table<BookmarkRow, "user_id" | "post_id">
+      bookmark_collections: Table<BookmarkCollectionRow, "user_id" | "name">
+      bookmark_collection_items: Table<BookmarkCollectionItemRow, "collection_id" | "post_id">
       /** 0012: web push-підписки (VAPID) */
       push_subscriptions: Table<PushSubscriptionRow, "user_id" | "endpoint" | "p256dh" | "auth">
       /** 0014: реакції на повідомлення */
@@ -350,6 +367,7 @@ export type Database = {
       feed_posts: { Row: FeedPostRow; Relationships: [] }
     }
     Functions: {
+      is_admin: { Args: Record<string, never>; Returns: boolean }
       start_direct_conversation: { Args: { other_user: string }; Returns: string }
       /** 0021: видалити повідомлення (автор або адмін групи) */
       delete_message: { Args: { p_message: string }; Returns: boolean }
@@ -394,6 +412,7 @@ export type Database = {
         Args: Record<string, never>
         Returns: { code: string; frame: string; duration_days: number; used_by: string | null; used_username: string | null; used_at: string | null; revoked: boolean; created_at: string }[]
       }
+      activity_streak: { Args: Record<string, never>; Returns: number }
       activate_frame_code: { Args: { p_code: string }; Returns: { frame: string; expires_at: string | null } }
       revoke_frame_code: { Args: { p_code: string }; Returns: undefined }
       clear_my_frame: { Args: Record<string, never>; Returns: undefined }

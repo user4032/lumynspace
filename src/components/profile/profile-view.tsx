@@ -53,8 +53,9 @@ import { FollowButton } from "./follow-button"
 import { ProfileBanner } from "./profile-banner"
 import { NowPlaying, TopFour } from "./profile-widgets"
 import { LastfmNow } from "./lastfm-now"
+import { useI18n } from "@/lib/i18n/context"
 
-type Tab = "wall" | "reposts" | "photos" | "friends" | "communities"
+type Tab = "wall" | "replies" | "reposts" | "photos" | "friends" | "communities"
 const COMMUNITY_ROLE_LABEL: Record<CommunityRole, string> = {
   owner: "Власник",
   admin: "Адмін",
@@ -63,6 +64,7 @@ const COMMUNITY_ROLE_LABEL: Record<CommunityRole, string> = {
 }
 const TABS: { value: Tab; label: string }[] = [
   { value: "wall", label: "Стіна" },
+  { value: "replies", label: "" },
   { value: "reposts", label: "Репости" },
   { value: "photos", label: "Фото" },
   { value: "friends", label: "Друзі" },
@@ -150,6 +152,7 @@ export function ProfileView({
   following = false,
   requested = false,
   posts,
+  replies = [],
   reposts = [],
   friends,
   top4Users = [],
@@ -162,6 +165,7 @@ export function ProfileView({
   /** Supabase: запит на підписку чекає схвалення */
   requested?: boolean
   posts: Post[]
+  replies?: Post[]
   /** репости й цитування (окрема вкладка) */
   reposts?: Post[]
   friends: User[]
@@ -170,6 +174,7 @@ export function ProfileView({
   photos: string[]
   communities: Community[]
 }) {
+  const { t: translate } = useI18n()
   const me = useMe()
   // Supabase: свій профіль — з viewer-store (миттєво після збереження в налаштуваннях), щойно він завантажився
   const user = isMe && (isMockMode || me.id === serverUser.id) ? me : serverUser
@@ -331,23 +336,23 @@ export function ProfileView({
       ) : (
         <>
           {/* Вкладки */}
-          <div role="tablist" className="sticky top-14 z-20 flex border-b bg-background/75 backdrop-blur-xl">
-            {TABS.map((t) => (
+          <div role="tablist" className="sticky top-14 z-20 flex w-full overflow-x-auto border-b bg-background/75 backdrop-blur-xl no-scrollbar">
+            {TABS.map((tabItem) => (
               <button
-                key={t.value}
+                key={tabItem.value}
                 role="tab"
-                aria-selected={tab === t.value}
+                aria-selected={tab === tabItem.value}
                 onClick={() => {
-                  setTab(t.value)
+                  setTab(tabItem.value)
                   setPhotoIndex(null)
                 }}
                 className={cn(
-                  "relative h-12 flex-1 text-sm font-medium transition-colors hover:bg-subtle",
-                  tab === t.value ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                  "relative h-12 min-w-[72px] flex-1 px-2 text-sm font-medium whitespace-nowrap transition-colors hover:bg-subtle",
+                  tab === tabItem.value ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {t.label}
-                {tab === t.value && (
+                {tabItem.value === "replies" ? translate("profile.tab.replies") : tabItem.label}
+                {tab === tabItem.value && (
                   <motion.span
                     layoutId="profile-tab"
                     transition={{ type: "spring", stiffness: 500, damping: 38 }}
@@ -374,6 +379,17 @@ export function ProfileView({
                 <GateCard icon={<Pencil className="size-6" />} title="Поки тихо" text="Тут з'являться дописи." />
               )}
               {wall.map((p, i) => (
+                <PostCard key={p.clientKey ?? p.id} post={p} index={i} />
+              ))}
+            </>
+          )}
+
+          {tab === "replies" && (
+            <>
+              {replies.length === 0 && (
+                <GateCard icon={<Quote className="size-6" />} title={translate("profile.repliesEmptyTitle")} text={translate("profile.repliesEmptyBody")} />
+              )}
+              {replies.map((p, i) => (
                 <PostCard key={p.clientKey ?? p.id} post={p} index={i} />
               ))}
             </>

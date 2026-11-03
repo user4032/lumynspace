@@ -29,8 +29,11 @@ import { PostActions } from "./post-actions"
 import { PostMenu } from "./post-menu"
 import { CloseFriendsChip, CommunityLink, GlowBadge, PermanentBadge, ReasonChip } from "./post-meta"
 import { RichText } from "./rich-text"
+import { useI18n } from "@/lib/i18n/context"
+import { useMe } from "@/lib/viewer-store"
 
 export function PostMediaView({ post }: { post: Post }) {
+  const { t } = useI18n()
   const [lightbox, setLightbox] = useState<number | null>(null)
   const photos = post.media.flatMap((m) => (m.type === "image" ? [{ url: m.url, alt: m.alt, width: m.width, height: m.height }] : []))
 
@@ -44,7 +47,7 @@ export function PostMediaView({ post }: { post: Post }) {
               <a
                 href={`${m.url}${m.url.includes("?") ? "&" : "?"}download=`}
                 download
-                aria-label="Завантажити фото"
+                aria-label={t("post.downloadPhoto")}
                 onClick={(e) => e.stopPropagation()}
                 className="absolute top-2 right-2 z-10 inline-flex size-8 items-center justify-center rounded-full bg-black/60 text-white opacity-0 backdrop-blur transition-opacity group-hover/img:opacity-100 focus-visible:opacity-100"
               >
@@ -52,7 +55,7 @@ export function PostMediaView({ post }: { post: Post }) {
               </a>
               <button
                 type="button"
-                aria-label="Відкрити фото"
+                aria-label={t("post.openPhoto")}
                 onClick={(e) => {
                   e.stopPropagation()
                   setLightbox(photos.findIndex((p) => p.url === m.url))
@@ -85,9 +88,10 @@ export function PostMediaView({ post }: { post: Post }) {
   )
 }
 
-/** Вбудована цитата (репост із коментарем) */
 export function QuotedPost({ quote }: { quote: NonNullable<Post["quote"]> }) {
   const now = useNow()
+  const { locale, t } = useI18n()
+  const image = quote.media.find((media) => media.type === "image")
   return (
     <Link
       href={`/post/${quote.id}`}
@@ -99,11 +103,21 @@ export function QuotedPost({ quote }: { quote: NonNullable<Post["quote"]> }) {
         <span className="truncate font-semibold">{quote.author.name}</span>
         {quote.author.verified && <VerifiedBadge className="size-3.5" />}
         <span className="truncate text-muted-foreground">@{quote.author.username}</span>
-        <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{now ? timeAgo(quote.createdAt, now) : ""}</span>
+        <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{now ? timeAgo(quote.createdAt, now, locale) : ""}</span>
       </span>
       <span className="mt-1 block line-clamp-6 text-sm leading-snug whitespace-pre-wrap text-foreground/80">
-        {quote.content || "(медіа-допис)"}
+        {quote.content || t("post.mediaPost")}
       </span>
+      {image?.type === "image" && (
+        <Image
+          src={image.url}
+          alt={image.alt ?? ""}
+          width={image.width ?? 640}
+          height={image.height ?? 420}
+          sizes="(max-width: 768px) 80vw, 560px"
+          className="mt-2 max-h-48 w-full rounded-lg border object-cover"
+        />
+      )}
     </Link>
   )
 }
@@ -147,6 +161,7 @@ export function LightFlash({ flash }: { flash: number }) {
 export function PostEditBox({ post, onDone }: { post: Post; onDone: (saved: Post | null) => void }) {
   const [text, setText] = useState(post.content)
   const [pending, startTransition] = useTransition()
+  const { t } = useI18n()
   const save = () =>
     startTransition(async () => {
       const res = await editPost(post.id, text)
@@ -164,15 +179,15 @@ export function PostEditBox({ post, onDone }: { post: Post; onDone: (saved: Post
           if (e.key === "Escape") onDone(null)
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) save()
         }}
-        aria-label="Редагувати допис"
+        aria-label={t("post.editAria")}
         className="field-sizing-content block max-h-[50vh] min-h-20 w-full resize-none rounded-lg border bg-background p-2.5 text-[15px] leading-[1.55] outline-none focus:border-ring"
       />
       <div className="mt-2 flex items-center justify-end gap-2">
         <Button variant="ghost" size="sm" className="rounded-full" onClick={() => onDone(null)}>
-          Скасувати
+          {t("common.cancel")}
         </Button>
         <Button size="sm" className="rounded-full" disabled={!text.trim() || pending} onClick={save}>
-          Зберегти
+          {t("common.save")}
         </Button>
       </div>
     </div>
@@ -195,9 +210,12 @@ export function PostCard({
   const router = useRouter()
   const now = useNow()
   const mod = useModeration()
+  const { locale, t } = useI18n()
+  const viewer = useMe()
   const href = `/post/${post.id}`
   const [flash, setFlash] = useState(0)
   const [editing, setEditing] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const [edited, setEdited] = useState<Post | null>(null)
   const shown = edited ?? post
   const light = usePostLight(post, () => setFlash((f) => f + 1))
@@ -215,7 +233,9 @@ export function PostCard({
     router.push(href)
   }
 
-  const meta = post.repostedBy || post.community || post.reason || post.audience === "close_friends"
+  const reposters = post.reposters ?? (post.repostedBy ? [post.repostedBy] : [])
+  const repostCount = post.feedRepostCount ?? (post.repostedBy ? post.reposts || 1 : 0)
+  const meta = repostCount > 0 || post.community || post.reason || post.audience === "close_friends"
 
   return (
     <ViewTransition name={`post-${post.id}`} share="morph" default="none">
@@ -247,18 +267,31 @@ export function PostCard({
 
         {meta && (
           <div className="mb-1.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 pl-[52px] text-xs font-medium text-muted-foreground">
-            {post.repostedBy && (
-              <span className="inline-flex items-center gap-1.5">
-                <Repeat2 className="size-3.5" />
-                <Link href={`/${post.repostedBy.username}`} className="hover:text-foreground hover:underline">
-                  {post.repostedBy.name} поширив(-ла)
-                </Link>
+            {repostCount > 0 && (
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <Repeat2 className="size-3.5 shrink-0" />
+                <span className="inline-flex shrink-0 -space-x-2">
+                  {reposters.slice(0, 3).map((person) => (
+                    <Link key={person.id} href={`/${person.username}`} title={person.name} aria-label={t("post.repostedBy", { name: person.name })} className="rounded-full ring-2 ring-card">
+                      <UserAvatar user={person} size="md" className="size-5" />
+                    </Link>
+                  ))}
+                </span>
+                {repostCount === 1 && reposters[0]?.id === viewer.id ? (
+                  <span>{t("post.youReposted")}</span>
+                ) : repostCount === 1 && reposters[0] ? (
+                  <Link href={`/${reposters[0].username}`} className="truncate hover:text-foreground hover:underline">
+                    {t("post.repostedBy", { name: reposters[0].name })}
+                  </Link>
+                ) : (
+                  <span className="truncate">{t("post.repostedByCount", { count: repostCount })}</span>
+                )}
               </span>
             )}
             {post.reason ? (
               <ReasonChip reason={post.reason} onHide={() => mod.hidePost(post.id)} />
             ) : (
-              post.community && !post.repostedBy && <CommunityLink community={post.community} />
+              post.community && repostCount === 0 && <CommunityLink community={post.community} />
             )}
             {post.audience === "close_friends" && <CloseFriendsChip />}
           </div>
@@ -280,12 +313,12 @@ export function PostCard({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Link href={href} className="shrink-0 text-muted-foreground hover:underline">
-                    <time dateTime={post.createdAt}>{now ? timeAgo(post.createdAt, now) : ""}</time>
+                    <time dateTime={post.createdAt}>{now ? timeAgo(post.createdAt, now, locale) : ""}</time>
                   </Link>
                 </TooltipTrigger>
-                <TooltipContent>{formatFullDate(post.createdAt)}</TooltipContent>
+                <TooltipContent>{formatFullDate(post.createdAt, locale)}</TooltipContent>
               </Tooltip>
-              {shown.edited && <span className="text-xs text-muted-foreground">· змінено</span>}
+              {shown.edited && <span className="text-xs text-muted-foreground">· {t("post.edited")}</span>}
               {isGlow && <GlowBadge post={{ expiresAt: light.expiresAt, lights: light.lights }} now={now} className="ml-1" />}
               {becamePermanent && (
                 <motion.span initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} className="ml-1">
@@ -296,6 +329,12 @@ export function PostCard({
             </header>
 
             <div className={cn(isGlow && "glow-fade")} style={isGlow ? ({ "--life": life } as React.CSSProperties) : undefined}>
+              {shown.replyContext && (
+                <div className="mt-2">
+                  <p className="mb-1 text-xs text-muted-foreground">{t("post.replyingTo", { name: shown.replyContext.author.name })}</p>
+                  <QuotedPost quote={shown.replyContext} />
+                </div>
+              )}
               {editing ? (
                 <PostEditBox
                   post={shown}
@@ -307,9 +346,19 @@ export function PostCard({
               ) : (
                 <>
                   {shown.content && (
-                    <p className="mt-0.5 text-[15px] leading-[1.55] break-words whitespace-pre-wrap text-foreground/95">
+                    <p
+                      className={cn(
+                        "mt-0.5 text-[15px] leading-[1.55] break-words whitespace-pre-wrap text-foreground/95",
+                        !expanded && shown.content.length > 600 && "line-clamp-[12]",
+                      )}
+                    >
                       <RichText text={shown.content} />
                     </p>
+                  )}
+                  {shown.content.length > 600 && (
+                    <button type="button" onClick={() => setExpanded((v) => !v)} className="mt-0.5 text-xs font-medium text-brand hover:underline">
+                      {expanded ? t("post.collapse") : t("post.showMore")}
+                    </button>
                   )}
                   <PostMediaView post={post} />
                   {post.quote && <QuotedPost quote={post.quote} />}

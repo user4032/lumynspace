@@ -1,33 +1,59 @@
--- 0020: прихована рамка «Веном» — не в каталозі/продажі, видається лише промокодами.
--- Ідемпотентно. Дзеркально в apply-pending-14.sql.
+-- apply-pending-14.sql: Supabase → SQL Editor → Run (= міграція 0028, ідемпотентно).
+-- Груповані сповіщення про світло + стрік активності.
+-- 1) лічильник згрупованих подій
+alter table public.notifications add column if not exists agg_count integer not null default 1;
 
-alter table public.frame_codes drop constraint if exists frame_codes_frame_check;
-alter table public.frame_codes
-  add constraint frame_codes_frame_check
-  check (frame in ('light','glow','aurora','star','hw-pumpkin','hw-ghost','hw-witch','venom','claws'));
-
-create or replace function public.create_frame_codes(p_frame text, p_count integer, p_days integer)
-returns text[] language plpgsql security definer set search_path = ''
+-- 2) світло групується в один рядок: «X та ще N людей дали світло…»
+create or replace function public.notify_on_light()
+returns trigger language plpgsql security definer set search_path = ''
 as $$
-declare me uuid := auth.uid(); codes text[] := '{}'; c text; i int := 0; tries int;
+declare
+  author uuid;
+  last_id uuid;
+  last_actor uuid;
 begin
-  if not public.is_admin() then raise exception 'forbidden'; end if;
-  if p_frame not in ('light','glow','aurora','star','hw-pumpkin','hw-ghost','hw-witch','venom','claws')
-    then raise exception 'invalid frame'; end if;
-  p_count := least(greatest(coalesce(p_count, 1), 1), 50);
-  p_days := least(greatest(coalesce(p_days, 30), 1), 365);
+  select author_id into author from public.posts where id = new.post_id;
+  if author is null or author = new.user_id then return null; end if;
 
-  while i < p_count loop
-    tries := 0;
-    loop
-      tries := tries + 1;
-      c := 'LUMN-' || upper(substr(md5(random()::text || gen_random_uuid()::text), 1, 4))
-           || '-' || upper(substr(md5(random()::text || gen_random_uuid()::text), 1, 4));
-      exit when not exists (select 1 from public.frame_codes where code = c) or tries > 5;
-    end loop;
-    insert into public.frame_codes (code, frame, duration_days, created_by) values (c, p_frame, p_days, me);
-    codes := codes || c;
-    i := i + 1;
-  end loop;
-  return codes;
+  select id, actor_id into last_id, last_actor
+    from public.notifications
+   where type = 'light'::public.notification_type and recipient_id = author and post_id = new.post_id
+   order by created_at desc limit 1;
+
+  if last_id is null then
+    insert into public.notifications (recipient_id, actor_id, type, post_id)
+    values (author, new.user_id, 'light'::public.notification_type, new.post_id);
+  elsif last_actor <> new.user_id then
+    -- нова людина → піднімаємо рядок наверх, оновлюємо «останнього» і лічильник
+    update public.notifications
+       set agg_count = agg_count + 1, actor_id = new.user_id, created_at = now(), read_at = null
+     where id = last_id;
+  end if;
+  -- той самий актор повторно → не спамимо
+  return null;
 end $$;
+
+drop trigger if exists lights_notify on public.lights;
+create trigger lights_notify after insert on public.lights
+  for each row execute function public.notify_on_light();
+
+-- 3) стрік: днів поспіль із постом або світлом (закінчується сьогодні/вчора)
+create or replace function public.activity_streak()
+returns integer language sql stable security definer set search_path = ''
+as $$
+  with days as (
+    select date_trunc('day', created_at)::date as d from public.posts where author_id = auth.uid()
+    union
+    select date_trunc('day', created_at)::date from public.lights where user_id = auth.uid()
+  ), grp as (
+    select d, row_number() over (order by d desc) as rn from days
+  ), anchor as (
+    -- стрик живий, якщо активність була сьогодні або вчора
+    select case when exists (select 1 from grp where d = current_date)
+                then current_date else current_date - 1 end as a
+  )
+  select coalesce(count(*)::int, 0) from grp, anchor
+   where d = anchor.a - (rn - 1)::int
+$$;
+
+grant execute on function public.activity_streak() to authenticated;

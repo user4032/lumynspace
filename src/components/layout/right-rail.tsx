@@ -2,7 +2,7 @@ import Link from "next/link"
 import { Suspense } from "react"
 import Image from "next/image"
 import { ArrowUpRight, Flame, Radio, Users } from "lucide-react"
-import { formatCount, plural } from "@/lib/format"
+import { formatCount } from "@/lib/format"
 import { communities as mockCommunities, suggestedUsers, trends as mockTrends } from "@/lib/mock-data"
 import { isMockMode } from "@/lib/env"
 import { listCommunities, listSuggestedPeople, listTrends } from "@/lib/queries"
@@ -10,16 +10,20 @@ import type { Community, Trend, User } from "@/types"
 import { UserAvatar } from "@/components/user-avatar"
 import { VerifiedBadge } from "@/components/verified-badge"
 import { FollowButton } from "@/components/profile/follow-button"
+import { getT } from "@/lib/i18n/server"
+import type { Translator } from "@/lib/i18n/server"
 
 function RailSection({
   title,
   href,
   icon: Icon,
+  allLabel,
   children,
 }: {
   title: string
   href?: string
   icon: React.ComponentType<{ className?: string }>
+  allLabel: string
   children: React.ReactNode
 }) {
   return (
@@ -34,7 +38,7 @@ function RailSection({
             href={href}
             className="flex items-center gap-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
           >
-            Усі <ArrowUpRight className="size-3" />
+            {allLabel} <ArrowUpRight className="size-3" />
           </Link>
         )}
       </div>
@@ -47,12 +51,23 @@ const Empty = ({ children }: { children: React.ReactNode }) => (
   <p className="px-1.5 pb-1 text-xs text-muted-foreground">{children}</p>
 )
 
-function RailContent({ trends, people, communities }: { trends: Trend[]; people: User[]; communities: Community[] }) {
+function RailContent({
+  trends,
+  people,
+  communities,
+  tr,
+}: {
+  trends: Trend[]
+  people: User[]
+  communities: Community[]
+  tr: Translator
+}) {
+  const { t, tp } = tr
   return (
     <>
-      <RailSection title="Зараз у Lumyn" icon={Radio}>
+      <RailSection title={t("rail.now")} icon={Radio} allLabel={t("rail.all")}>
         {people.length === 0 ? (
-          <Empty>Поки нікого порадити</Empty>
+          <Empty>{t("rail.emptyPeople")}</Empty>
         ) : (
           <ul className="space-y-0.5">
             {people.map((u) => (
@@ -67,7 +82,7 @@ function RailContent({ trends, people, communities }: { trends: Trend[]; people:
                       {u.verified && <VerifiedBadge className="size-3.5" />}
                     </span>
                     <span className="block truncate text-[11.5px] text-muted-foreground">
-                      @{u.username} · {formatCount(u.followers)} {plural(u.followers, ["читач", "читачі", "читачів"])}
+                      @{u.username} · {formatCount(u.followers, tr.locale)} {tp("rail.followers", u.followers)}
                     </span>
                   </Link>
                   <FollowButton userId={u.id} size="xs" />
@@ -78,9 +93,9 @@ function RailContent({ trends, people, communities }: { trends: Trend[]; people:
         )}
       </RailSection>
 
-      <RailSection title="Спільноти" href="/communities" icon={Users}>
+      <RailSection title={t("rail.communities")} href="/communities" icon={Users} allLabel={t("rail.all")}>
         {communities.length === 0 ? (
-          <Empty>Спільнот ще немає</Empty>
+          <Empty>{t("rail.emptyCommunities")}</Empty>
         ) : (
           <ul className="space-y-0.5">
             {communities.map((c) => (
@@ -106,7 +121,7 @@ function RailContent({ trends, people, communities }: { trends: Trend[]; people:
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13.5px] font-medium">{c.name}</span>
                     <span className="block text-[11.5px] text-muted-foreground">
-                      {formatCount(c.members)} {plural(c.members, ["учасник", "учасники", "учасників"])}
+                      {formatCount(c.members, tr.locale)} {tp("rail.members", c.members)}
                     </span>
                   </span>
                   <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
@@ -118,12 +133,12 @@ function RailContent({ trends, people, communities }: { trends: Trend[]; people:
       </RailSection>
 
       {trends.length > 0 && (
-        <RailSection title="Теми дня" href="/explore" icon={Flame}>
+        <RailSection title={t("rail.topics")} href="/explore" icon={Flame} allLabel={t("rail.all")}>
           <ol className="space-y-0.5">
-            {trends.map((t, i) => (
-              <li key={t.tag}>
+            {trends.map((trend, i) => (
+              <li key={trend.tag}>
                 <Link
-                  href={`/hashtag/${t.tag}`}
+                  href={`/hashtag/${trend.tag}`}
                   className="group flex items-start gap-2.5 rounded-xl px-1.5 py-1.5 transition-colors hover:bg-subtle"
                 >
                   <span className="mt-px w-5 shrink-0 font-mono text-[11px] text-brand/80 tabular">
@@ -131,10 +146,10 @@ function RailContent({ trends, people, communities }: { trends: Trend[]; people:
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13.5px] font-medium transition-colors group-hover:text-brand">
-                      #{t.tag}
+                      #{trend.tag}
                     </span>
                     <span className="block text-[11.5px] text-muted-foreground">
-                      {t.category} · {formatCount(t.posts)} {plural(t.posts, ["допис", "дописи", "дописів"])}
+                      {trend.category} · {formatCount(trend.posts, tr.locale)} {tp("rail.posts", trend.posts)}
                     </span>
                   </span>
                 </Link>
@@ -147,32 +162,33 @@ function RailContent({ trends, people, communities }: { trends: Trend[]; people:
   )
 }
 
-async function LiveRail() {
+async function LiveRail({ tr }: { tr: Translator }) {
   const [people, { mine, recommended }, trends] = await Promise.all([
     listSuggestedPeople(3),
     listCommunities(3),
     listTrends(4),
   ])
-  return <RailContent trends={trends} people={people} communities={[...recommended, ...mine].slice(0, 3)} />
+  return <RailContent trends={trends} people={people} communities={[...recommended, ...mine].slice(0, 3)} tr={tr} />
 }
 
-export function RightRail() {
+export async function RightRail() {
+  const tr = await getT()
   return (
     <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-[300px] shrink-0 flex-col gap-3 overflow-y-auto py-4 pl-5 no-scrollbar lg:flex group-has-[[data-layout=wide]]/shell:hidden">
       {isMockMode ? (
-        <RailContent trends={mockTrends.slice(0, 4)} people={suggestedUsers.slice(0, 3)} communities={mockCommunities.slice(3, 6)} />
+        <RailContent trends={mockTrends.slice(0, 4)} people={suggestedUsers.slice(0, 3)} communities={mockCommunities.slice(3, 6)} tr={tr} />
       ) : (
         <Suspense fallback={<div className="shimmer h-40 rounded-2xl" aria-hidden />}>
-          <LiveRail />
+          <LiveRail tr={tr} />
         </Suspense>
       )}
 
       <footer className="flex flex-wrap gap-x-3 gap-y-1 px-2 pb-4 text-[11px] text-muted-foreground">
-        <Link href="/guidelines" className="hover:text-foreground">Правила</Link>
-        <Link href="/about" className="hover:text-foreground">Про нас</Link>
-        <Link href="/contact" className="hover:text-foreground">Контакти</Link>
-        <Link href="/terms" className="hover:text-foreground">Умови</Link>
-        <Link href="/privacy" className="hover:text-foreground">Конфіденційність</Link>
+        <Link href="/guidelines" className="hover:text-foreground">{tr.t("footer.rules")}</Link>
+        <Link href="/about" className="hover:text-foreground">{tr.t("footer.about")}</Link>
+        <Link href="/contact" className="hover:text-foreground">{tr.t("footer.contact")}</Link>
+        <Link href="/terms" className="hover:text-foreground">{tr.t("footer.terms")}</Link>
+        <Link href="/privacy" className="hover:text-foreground">{tr.t("footer.privacy")}</Link>
         <span className="w-full pt-1 opacity-70">© 2026 Lumyn</span>
       </footer>
     </aside>

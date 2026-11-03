@@ -4,9 +4,10 @@ import Link from "next/link"
 import { useEffect, useState } from "react"
 import { UserAvatar } from "@/components/user-avatar"
 import { VerifiedBadge } from "@/components/verified-badge"
-import { formatCount, plural } from "@/lib/format"
+import { formatCount } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { getProfileEmbed, type ProfileEmbed } from "@/lib/actions/social"
+import { useI18n } from "@/lib/i18n/context"
 
 /** Спільний кеш на сесію: однакові посилання в чаті не смикають сервер щоразу. */
 const cache = new Map<string, ProfileEmbed | null>()
@@ -18,6 +19,7 @@ export function ProfileLinkPreview({ url }: { url: string }) {
 }
 
 function ProfileEmbedCard({ url }: { url: string }) {
+  const { t, tp, locale } = useI18n()
   const [data, setData] = useState<ProfileEmbed | null | undefined>(() => cache.get(url))
 
   useEffect(() => {
@@ -75,23 +77,23 @@ function ProfileEmbedCard({ url }: { url: string }) {
           {data.bio && <span className={cn("mt-0.5 line-clamp-2 text-[11.5px] leading-snug", muted)}>{data.bio}</span>}
           <span className={cn("mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px]", muted)}>
             <span>
-              <b className="font-semibold text-foreground tabular">{formatCount(data.followers)}</b>{" "}
-              {plural(data.followers, ["підписник", "підписники", "підписників"])}
+              <b className="font-semibold text-foreground tabular">{formatCount(data.followers, locale)}</b>{" "}
+              {tp("chat.profileFollowers", data.followers)}
             </span>
             <span>
-              <b className="font-semibold text-foreground tabular">{formatCount(data.following)}</b>{" "}
-              {plural(data.following, ["підписка", "підписки", "підписок"])}
+              <b className="font-semibold text-foreground tabular">{formatCount(data.following, locale)}</b>{" "}
+              {tp("chat.profileFollowing", data.following)}
             </span>
             <span>
-              <b className="font-semibold text-foreground tabular">{formatCount(data.postsCount)}</b>{" "}
-              {plural(data.postsCount, ["допис", "дописи", "дописів"])}
+              <b className="font-semibold text-foreground tabular">{formatCount(data.postsCount, locale)}</b>{" "}
+              {tp("chat.profilePosts", data.postsCount)}
             </span>
           </span>
         </span>
       </span>
       {latest && (latest.content || latest.imageUrl) && (
         <span className="block border-t border-border/70 px-2.5 py-2">
-          <span className={cn("mb-1 block text-[9.5px] font-medium tracking-wide uppercase", muted)}>Останній допис</span>
+          <span className={cn("mb-1 block text-[9.5px] font-medium tracking-wide uppercase", muted)}>{t("chat.latestPost")}</span>
           {latest.content && (
             <span className="block line-clamp-2 text-xs leading-snug text-foreground/90">
               {latest.content}

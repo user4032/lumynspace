@@ -1,11 +1,11 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import Link from "next/link"
-import { ArrowRight, Eye, MessageCircle, Repeat2, Sparkles, UserPlus } from "lucide-react"
+import { ArrowRight, Eye, Flame, MessageCircle, Sparkles, UserPlus } from "lucide-react"
 import { PageHeader } from "@/components/layout/page-header"
 import { SparkIcon } from "@/components/icons"
 import { formatCount } from "@/lib/format"
-import { getAuthorStats, type AuthorStats } from "@/lib/queries"
+import { getAuthorStats, getMyStreak } from "@/lib/queries"
 
 export const metadata: Metadata = { title: "Ваша активність" }
 
@@ -23,7 +23,7 @@ function Stat({ icon: Icon, label, value, hint }: { icon: typeof Eye; label: str
 }
 
 async function Analytics() {
-  const stats = await getAuthorStats()
+  const [stats, streak] = await Promise.all([getAuthorStats(), getMyStreak()])
   if (!stats)
     return (
       <p className="px-5 py-16 text-center text-sm text-muted-foreground">
@@ -37,6 +37,7 @@ async function Analytics() {
         <Stat icon={Sparkles} label="Світло" value={stats.lights7d} hint="за 7 днів" />
         <Stat icon={UserPlus} label="Нові читачі" value={stats.followers7d} hint="за 7 днів" />
         <Stat icon={Eye} label="Усього переглядів" value={stats.totalViews} hint="за весь час" />
+        <Stat icon={Flame} label="Стрік" value={streak} hint="днів поспіль у Lumyn" />
       </div>
 
       <h2 className="mt-10 text-lg font-semibold tracking-tight">Топ-дописи за переглядами</h2>

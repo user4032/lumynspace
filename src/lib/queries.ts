@@ -28,6 +28,8 @@ export type ProfilePageData = {
   /** запит на підписку очікує схвалення */
   requested: boolean
   posts: Post[]
+  /** Replies written by this person, shown in their own profile tab. */
+  replies: Post[]
   /** 0022: репости/цитування цієї людини (окрема вкладка) */
   reposts: Post[]
   friends: User[]
@@ -51,7 +53,7 @@ export async function getProfilePage(username: string): Promise<ProfilePageData 
   const isMe = me === user.id
   const top4Ids = (user.widgets?.top4 ?? []).slice(0, 4)
 
-  const [followRes, postsRes, repostsRes, friendIdsRes, top4Res] = await Promise.all([
+  const [followRes, postsRes, repliesRes, repostsRes, friendIdsRes, top4Res] = await Promise.all([
     me && !isMe
       ? supabase.from("follows").select("status").match({ follower_id: me, following_id: user.id }).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -61,6 +63,14 @@ export async function getProfilePage(username: string): Promise<ProfilePageData 
       .select("*")
       .eq("author_id", user.id)
       .is("reply_to", null)
+      .is("repost_of", null)
+      .order("created_at", { ascending: false })
+      .limit(WALL_LIMIT),
+    supabase
+      .from("feed_posts")
+      .select("*")
+      .eq("author_id", user.id)
+      .not("reply_to", "is", null)
       .is("repost_of", null)
       .order("created_at", { ascending: false })
       .limit(WALL_LIMIT),
@@ -100,6 +110,7 @@ export async function getProfilePage(username: string): Promise<ProfilePageData 
     following: status === "accepted",
     requested: status === "pending",
     posts: await resolveFeedRows(supabase, (postsRes.data ?? []) as FeedPostRow[]),
+    replies: await resolveFeedRows(supabase, (repliesRes.data ?? []) as FeedPostRow[]),
     reposts: await resolveFeedRows(supabase, (repostsRes.data ?? []) as FeedPostRow[]),
     friends: friendIds.map((id) => friendsById.get(id)).filter((u): u is User => Boolean(u)),
     top4: top4Ids.map((id) => top4ById.get(id)).filter((u): u is User => Boolean(u)),
@@ -130,17 +141,17 @@ export async function getBookmarkedPosts(): Promise<Post[]> {
   if (!supabase) return []
   const { data: marks } = await supabase
     .from("bookmarks")
-    .select("post_id, created_at")
+    .select("post_id, created_at, collection_id")
     .order("created_at", { ascending: false })
     .limit(100)
-  const rows = (marks ?? []) as { post_id: string; created_at: string }[]
+  const rows = (marks ?? []) as { post_id: string; created_at: string; collection_id: string | null }[]
   if (!rows.length) return []
   const { data: posts } = await supabase.from("feed_posts").select("*").in("id", rows.map((r) => r.post_id))
   const enriched = await withCommunityMeta(supabase, (posts ?? []) as FeedPostRow[])
   const byId = new Map(enriched.map((r) => [r.id, mapFeedRow(r)]))
   return rows.flatMap((r) => {
     const post = byId.get(r.post_id)
-    return post ? [post] : []
+    return post ? [{ ...post, bookmarkCollectionId: r.collection_id }] : []
   })
 }
 
@@ -476,7 +487,7 @@ export async function listNotifications(limit = 100): Promise<Notification[]> {
     .eq("recipient_id", me)
     .order("created_at", { ascending: false })
     .limit(limit)
-  const rows = (data ?? []) as Pick<NotificationRow, "id" | "actor_id" | "type" | "post_id" | "frame_key" | "read_at" | "created_at">[]
+  const rows = (data ?? []) as Pick<NotificationRow, "id" | "actor_id" | "type" | "post_id" | "frame_key" | "agg_count" | "read_at" | "created_at">[]
   if (!rows.length) return []
   const actorIds = [...new Set(rows.map((r) => r.actor_id))]
   const postIds = [...new Set(rows.flatMap((r) => (r.post_id ? [r.post_id] : [])))]
@@ -490,8 +501,16 @@ export async function listNotifications(limit = 100): Promise<Notification[]> {
     const actor = actors.get(r.actor_id)
     if (!actor) return []
     const preview = r.post_id ? previews.get(r.post_id)?.slice(0, 120) : undefined
-    return [{ id: r.id, type: r.type, actor, postId: r.post_id, frameKey: r.frame_key, preview, createdAt: r.created_at, read: Boolean(r.read_at) }]
+    return [{ id: r.id, type: r.type, actor, postId: r.post_id, frameKey: r.frame_key, count: r.agg_count ?? 1, preview, createdAt: r.created_at, read: Boolean(r.read_at) }]
   })
+}
+
+/** Стрік активності: днів поспіль (пости + світло). RPC activity_streak (0028). */
+export async function getMyStreak(): Promise<number> {
+  const supabase = await getSupabaseServerClient()
+  if (!supabase) return 0
+  const { data } = await supabase.rpc("activity_streak")
+  return typeof data === "number" ? data : 0
 }
 
 /** Тренди: хештеги з видимих мені дописів за 7 днів (RPC trending_hashtags, міграція 0004). */

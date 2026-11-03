@@ -42,6 +42,7 @@ import { useMe, useViewer } from "@/lib/viewer-store";
 import { useModeration } from "@/components/moderation/use-moderation";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/context";
 
 const MOCK_REPLIES = [
   "Ага, бачу 👀",
@@ -67,6 +68,7 @@ function TypingDots() {
 const REACTIONS = ["👍", "❤️", "😂", "🔥", "😢", "🎉"] as const;
 
 export function ChatThread({ conversation }: { conversation: Conversation }) {
+  const { t, locale } = useI18n();
   const [messages, setMessages] = useState<Message[]>(conversation.messages);
   const [text, setText] = useState("");
   const [uploading, setUploading] = useState(false)
@@ -185,7 +187,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
     if (isMockMode || isSaved) return convId;
     const started = await startDirectConversation(conversation.user.id);
     if (!started.ok || !started.data) {
-      toast.error(started.ok ? "Не вдалося почати розмову" : started.error);
+      toast.error(started.ok ? t("chat.startFailed") : started.error);
       return null;
     }
     setConvId(started.data);
@@ -195,7 +197,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
     const files = Array.from(e.target.files ?? []).slice(0, 10 - pending.length);
     e.target.value = "";
     if (!files.length) return;
-    if (isMockMode) return toast("Вкладення працюють лише з Supabase");
+    if (isMockMode) return toast(t("chat.voiceSupabaseOnly"));
     setUploading(true);
     const target = await ensureConversation();
     if (target) {
@@ -284,7 +286,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
   };
   const submitEdit = async (m: Message) => {
     const next = editText.trim();
-    if (!next) return toast.error("Порожнє повідомлення");
+    if (!next) return toast.error(t("chat.emptyMessage"));
     if (next === m.content.trim()) return cancelEdit();
     setSavingEdit(true);
     const res = await editMessage(m.id, next);
@@ -298,7 +300,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
     cancelEdit();
   };
   const removeMessage = async (m: Message) => {
-    if (!(await confirm({ title: "Видалити повідомлення", description: "Цю дію неможливо скасувати.", confirmText: "Видалити", cancelText: "Скасувати", destructive: true }))) return;
+    if (!(await confirm({ title: t("chat.deleteTitle"), description: t("chat.deleteDesc"), confirmText: t("chat.delete"), cancelText: t("chat.cancel"), destructive: true }))) return;
     const res = await deleteMessage(m.id);
     if (!res.ok) return toast.error(res.error);
     setMessages((list) => list.filter((x) => x.id !== m.id));
@@ -342,9 +344,9 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
   }
 
   const startRecording = async () => {
-    if (isMockMode) return toast("Голосові працюють лише з Supabase")
+    if (isMockMode) return toast(t("chat.voiceSupabaseOnly"))
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined")
-      return toast("Цей браузер не вміє записувати звук")
+      return toast(t("chat.voiceUnsupported"))
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((m) => MediaRecorder.isTypeSupported(m))
@@ -366,18 +368,18 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
         })
       }, 1000)
     } catch {
-      toast.error("Не вдалося отримати доступ до мікрофона")
+      toast.error(t("chat.microphoneDenied"))
     }
   }
 
   /** Зупинити й надіслати (send=true) чи скасувати */
-  const finalizeRecording = async (send: boolean) => {
+  const finalizeRecording = async (shouldSend: boolean) => {
     const rec = recorderRef.current
     if (!rec || stopLock.current) return
     stopLock.current = true
     const seconds = recSeconds
     const chunks = chunksRef.current
-    const willSend = send && seconds >= 1 && chunks.length > 0
+    const willSend = shouldSend && seconds >= 1 && chunks.length > 0
     await new Promise<void>((resolve) => {
       rec.addEventListener("stop", () => resolve(), { once: true })
       rec.stop()
@@ -388,23 +390,29 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
     const ext = type.includes("mp4") ? "m4a" : "webm"
     const file = new File(chunks, `voice-${Date.now()}.${ext}`, { type })
     setUploading(true)
-    const target = await ensureConversation()
-    if (target) {
+    try {
+      const target = await ensureConversation()
+      if (!target) return
       const res = await uploadChatFile(target, file, { duration: seconds })
-      if (res.ok) setPending((p) => [...p, res.attachment])
+      if (res.ok) await send([res.attachment], target)
       else toast.error(res.error)
+    } catch {
+      toast.error(t("chat.voiceSendFailed"))
+    } finally {
+      setUploading(false)
     }
-    setUploading(false)
   }
   const sendRecording = () => void finalizeRecording(true)
   const cancelRecording = () => void finalizeRecording(false)
 
-  const send = async () => {
-    const content = text.trim();
-    const attachments = pending;
+  const send = async (voiceAttachments?: ChatAttachment[], preparedConversationId?: string) => {
+    const content = voiceAttachments ? "" : text.trim();
+    const attachments = voiceAttachments ?? pending;
     if (!content && !attachments.length) return;
-    setText("");
-    setPending([]);
+    if (!voiceAttachments) {
+      setText("");
+      setPending([]);
+    }
     const mine: Message = {
       id: `local-${crypto.randomUUID()}`,
       senderId: meId,
@@ -416,12 +424,13 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
     const reply = replyTo?.id ?? null;
     setReplyTo(null);
     setMessages((m) => [...m, mine]);
-    let target = convId;
-    if (!isMockMode && !isSaved) {
+    let target = preparedConversationId ?? convId;
+    if (!preparedConversationId && !isMockMode && !isSaved) {
       const started = await startDirectConversation(conversation.user.id);
       if (!started.ok || !started.data) {
         setMessages((m) => m.filter((x) => x.id !== mine.id));
-        toast.error(started.ok ? "Не вдалося почати розмову" : started.error);
+        if (voiceAttachments) setPending((p) => [...p, ...attachments]);
+        toast.error(started.ok ? t("chat.startFailed") : started.error);
         return;
       }
       target = started.data;
@@ -430,7 +439,8 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
     const res = await sendMessage(target, content, attachments, reply);
     if (!res.ok) {
       setMessages((m) => m.filter((x) => x.id !== mine.id));
-      setPending(attachments);
+      if (voiceAttachments) setPending((p) => [...p, ...attachments]);
+      else setPending(attachments);
       toast.error(res.error);
       return;
     }
@@ -472,7 +482,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
           asChild
           className="rounded-full lg:hidden"
         >
-          <Link href="/messages" aria-label="До розмов">
+          <Link href="/messages" aria-label={t("chat.back")}>
             <ArrowLeft />
           </Link>
         </Button>
@@ -488,7 +498,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold">{conversation.group.title}</span>
               <span className="block text-xs text-muted-foreground">
-                {typing ? <span className="text-brand">друкує…</span> : `${conversation.group.members.length + 1} учасників`}
+                {typing ? <span className="text-brand">{t("chat.typing")}</span> : t("chat.members", { count: conversation.group.members.length + 1 })}
               </span>
             </span>
           </button>
@@ -513,9 +523,9 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                   className={cn("block", typing && "text-brand")}
                 >
                   {typing
-                    ? "друкує…"
+                    ? t("chat.typing")
                     : conversation.user.online
-                      ? "у мережі"
+                      ? t("chat.online")
                       : `@${conversation.user.username}`}
                 </motion.span>
               </AnimatePresence>
@@ -526,7 +536,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Інформація"
+          aria-label={t("chat.info")}
           aria-pressed={infoOpen}
           onClick={() => setInfoOpen((v) => !v)}
         >
@@ -537,7 +547,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
       <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-6">
         <div className="mx-auto flex max-w-2xl flex-col gap-1">
           <div className="my-3 flex items-center gap-3 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-            <span className="h-px flex-1 bg-border" /> Сьогодні{" "}
+            <span className="h-px flex-1 bg-border" /> {t("chat.today")} {" "}
             <span className="h-px flex-1 bg-border" />
           </div>
           {messages.map((m, i) => {
@@ -593,7 +603,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                       const parent = messages.find((x) => x.id === m.replyTo);
                       const parentName =
                         parent?.senderId === meId
-                          ? "Ви"
+                          ? t("chat.me")
                           : conversation.group?.members.find((u) => u.id === parent?.senderId)?.name ?? conversation.user.name;
                       return (
                         <p
@@ -604,7 +614,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                         >
                           <CornerUpLeft className="mr-1 inline size-3" />
                           {parentName}
-                          {parent ? `: ${messageSummary(parent.content, parent.attachments).slice(0, 90) || "вкладення"}` : ""}
+                          {parent ? `: ${messageSummary(parent.content, parent.attachments, t("chat.story")).slice(0, 90) || t("chat.attachment")}` : ""}
                         </p>
                       );
                     })()}
@@ -628,7 +638,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                       <div className="flex justify-end gap-1">
                         <button
                           type="button"
-                          aria-label="Скасувати"
+                          aria-label={t("chat.cancel")}
                           onClick={cancelEdit}
                           className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
                         >
@@ -636,7 +646,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                         </button>
                         <button
                           type="button"
-                          aria-label="Зберегти"
+                          aria-label={t("chat.save")}
                           disabled={savingEdit}
                           onClick={() => void submitEdit(m)}
                           className="grid size-7 place-items-center rounded-full bg-foreground text-background hover:opacity-90 disabled:opacity-50"
@@ -655,8 +665,8 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                     />
                   )}
                   <span className="mt-0.5 block text-right font-mono text-[10px] text-muted-foreground">
-                    {formatTime(m.createdAt)}
-                    {m.editedAt ? " · змінено" : ""}
+                    {formatTime(m.createdAt, locale)}
+                    {m.editedAt ? ` · ${t("chat.edited")}` : ""}
                   </span>
 
                   {/* дії: реакція й відповідь (ховер на десктопі, завжди на телефоні) */}
@@ -668,7 +678,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                   >
                     <button
                       type="button"
-                      aria-label="Реакція"
+                      aria-label={t("chat.react")}
                       onClick={() => setPickerFor((v) => (v === m.id ? null : m.id))}
                       className="grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
@@ -676,7 +686,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                     </button>
                     <button
                       type="button"
-                      aria-label="Відповісти"
+                      aria-label={t("chat.reply")}
                       onClick={() => setReplyTo(m)}
                       className="grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
@@ -685,7 +695,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                     {m.senderId === meId && m.content.trim() && !m.id.startsWith("local-") && (
                       <button
                         type="button"
-                        aria-label="Редагувати"
+                        aria-label={t("chat.edit")}
                         onClick={() => beginEdit(m)}
                         className="grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
                       >
@@ -695,7 +705,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                     {canDelete(m) && (
                       <button
                         type="button"
-                        aria-label="Видалити"
+                        aria-label={t("chat.delete")}
                         onClick={() => void removeMessage(m)}
                         className="grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                       >
@@ -767,13 +777,12 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
 
       {blocked ? (
         <div className="shrink-0 border-t p-4 text-center text-sm text-muted-foreground">
-          Ви заблокували @{conversation.user.username}. Писати одне одному не
-          можна.{" "}
+          {t("chat.blockedNotice", { username: conversation.user.username })}{" "}
           <button
             onClick={() => block(conversation.user, false)}
             className="font-medium text-foreground underline-offset-4 hover:underline"
           >
-            Розблокувати
+            {t("chat.unblock")}
           </button>
         </div>
       ) : (
@@ -788,11 +797,10 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
             <div className="mx-auto mb-2 flex max-w-2xl items-center gap-2 rounded-lg border bg-subtle px-3 py-1.5 text-xs">
               <CornerUpLeft className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                Відповідаєте{" "}
-                {replyTo.senderId === meId ? "собі" : conversation.group?.members.find((u) => u.id === replyTo.senderId)?.name ?? conversation.user.name}:{" "}
-                {messageSummary(replyTo.content, replyTo.attachments).slice(0, 90) || "вкладення"}
+                {t("chat.replying")} {replyTo.senderId === meId ? t("chat.yourself") : conversation.group?.members.find((u) => u.id === replyTo.senderId)?.name ?? conversation.user.name}:{" "}
+                {messageSummary(replyTo.content, replyTo.attachments, t("chat.story")).slice(0, 90) || t("chat.attachment")}
               </span>
-              <button type="button" aria-label="Скасувати відповідь" onClick={() => setReplyTo(null)} className="rounded p-0.5 hover:bg-muted">
+              <button type="button" aria-label={t("chat.cancelReply")} onClick={() => setReplyTo(null)} className="rounded p-0.5 hover:bg-muted">
                 <X className="size-3.5" />
               </button>
             </div>
@@ -811,12 +819,12 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                     <span className="block truncate">{a.name}</span>
                     <span className="text-muted-foreground">{formatBytes(a.size)}</span>
                   </span>
-                  <button type="button" aria-label="Прибрати" onClick={() => setPending((p) => p.filter((x) => x.path !== a.path))} className="absolute top-1 right-1 rounded p-0.5 hover:bg-muted">
+                  <button type="button" aria-label={t("chat.removeAttachment")} onClick={() => setPending((p) => p.filter((x) => x.path !== a.path))} className="absolute top-1 right-1 rounded p-0.5 hover:bg-muted">
                     <X className="size-3" />
                   </button>
                 </span>
               ))}
-              {uploading && <span className="self-center text-xs text-muted-foreground">Завантаження…</span>}
+              {uploading && <span className="self-center text-xs text-muted-foreground">{t("chat.uploading")}</span>}
             </div>
           )}
           <div className="mx-auto flex max-w-2xl items-end gap-2 rounded-xl border bg-subtle p-1.5 pl-2 transition-colors focus-within:border-ring">
@@ -827,12 +835,12 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                   <span className="relative inline-flex size-2.5 rounded-full bg-destructive" />
                 </span>
                 <span className="font-mono tabular">{formatVoice(recSeconds)}</span>
-                <span className="text-muted-foreground">Запис голосового…</span>
+                <span className="text-muted-foreground">{t("chat.recording")}</span>
                 <span className="ml-auto flex items-center gap-1">
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label="Скасувати запис" className="rounded-lg text-destructive" onClick={cancelRecording}>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={t("chat.cancelRecording")} className="rounded-lg text-destructive" onClick={cancelRecording}>
                     <Trash2 />
                   </Button>
-                  <Button type="button" size="icon-sm" aria-label="Надіслати голосове" className="rounded-lg" onClick={sendRecording}>
+                  <Button type="button" size="icon-sm" aria-label={t("chat.sendVoice")} className="rounded-lg" onClick={sendRecording}>
                     <ArrowUp />
                   </Button>
                 </span>
@@ -843,7 +851,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Прикріпити"
+                  aria-label={t("chat.attach")}
                   className="rounded-lg"
                   disabled={uploading}
                   onClick={() => fileRef.current?.click()}
@@ -855,7 +863,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Записати голосове"
+                  aria-label={t("chat.recordVoice")}
                   className="rounded-lg"
                   disabled={uploading}
                   onClick={startRecording}
@@ -872,8 +880,8 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                     }
                   }}
                   rows={1}
-                  placeholder="Повідомлення…"
-                  aria-label="Повідомлення"
+                  placeholder={t("chat.messagePlaceholder")}
+                  aria-label={t("chat.messageAria")}
                   className="field-sizing-content max-h-40 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-sm outline-none placeholder:text-muted-foreground"
                 />
                 <EmojiPicker onPick={(e) => setText((t) => t + e)} />
@@ -881,7 +889,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                   type="submit"
                   size="icon-sm"
                   disabled={(!text.trim() && !pending.length) || uploading}
-                  aria-label="Надіслати"
+                  aria-label={t("chat.send")}
                   className="rounded-lg"
                 >
                   <ArrowUp />

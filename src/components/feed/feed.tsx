@@ -2,39 +2,43 @@
 
 import { useMemo, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { ArrowUp, Check } from "lucide-react"
+import { ArrowUp, Check, Search } from "lucide-react"
 import type { FeedTab, Post } from "@/types"
 import { useInfiniteFeed } from "@/hooks/useInfiniteFeed"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import Link from "next/link"
 import { Composer } from "./composer"
 import { FeedTuner } from "./feed-tuner"
 import { StoriesBar } from "@/components/stories/stories-bar"
 import { PostCard, PostSkeleton } from "./post-card"
 import { FeedTunerContext } from "./post-meta"
+import { useI18n } from "@/lib/i18n/context"
+import type { MessageKey } from "@/lib/i18n/messages"
 
-const TABS: { value: FeedTab; label: string }[] = [
-  { value: "for-you", label: "Потік" },
-  { value: "following", label: "Коло" },
+const TABS: { value: FeedTab; labelKey: MessageKey }[] = [
+  { value: "for-you", labelKey: "feed.tab.forYou" },
+  { value: "following", labelKey: "feed.tab.following" },
 ]
 
 export function FeedTabs({ value, onChange }: { value: FeedTab; onChange: (v: FeedTab) => void }) {
+  const t = useI18n().t
   return (
-    <div role="tablist" aria-label="Стрічка" className="flex flex-1 gap-1 rounded-full bg-subtle p-1">
-      {TABS.map((t) => {
-        const active = t.value === value
+    <div role="tablist" aria-label={t("feed.aria")} className="flex flex-1 gap-1 rounded-full bg-subtle p-1">
+      {TABS.map((tab) => {
+        const active = tab.value === value
         return (
           <button
-            key={t.value}
+            key={tab.value}
             role="tab"
             aria-selected={active}
-            onClick={() => onChange(t.value)}
+            onClick={() => onChange(tab.value)}
             className={cn(
               "h-8 flex-1 rounded-full text-[13.5px] font-medium transition-colors",
               active ? "bg-card text-foreground shadow-[0_1px_3px_rgb(0_0_0/0.35)]" : "text-muted-foreground hover:text-foreground"
             )}
           >
-            {t.label}
+            {t(tab.labelKey)}
           </button>
         )
       })}
@@ -45,6 +49,7 @@ export function FeedTabs({ value, onChange }: { value: FeedTab; onChange: (v: Fe
 function FeedList({ tab }: { tab: FeedTab }) {
   const { posts, firstPage, loading, hasMore, sentinelRef, prepend, settle, error, retry, newCount, clearNew } = useInfiniteFeed(tab)
   const [freshIds, setFreshIds] = useState<Set<string>>(new Set())
+  const { t, tp } = useI18n()
 
   const onPublish = (post: Post) => {
     setFreshIds((s) => new Set(s).add(post.id))
@@ -83,13 +88,13 @@ function FeedList({ tab }: { tab: FeedTab }) {
             className="z-20 mx-auto -mb-2 flex items-center gap-1.5 rounded-full border bg-background/95 px-3.5 py-1.5 text-xs font-medium shadow-md backdrop-blur"
           >
             <ArrowUp className="size-3.5 text-brand" />
-            {newCount} {newCount === 1 ? "новий допис" : "нових дописів"} — від вашого останнього візиту
+            {tp("feed.newPosts", newCount)} {t("feed.newPostsSuffix")}
           </motion.button>
         )}
       </AnimatePresence>
       {tab === "following" && posts.length > 0 && (
         <p className="mx-3 my-2.5 rounded-xl bg-subtle/60 px-3 py-2 text-xs text-muted-foreground">
-          Лише ті, кого ви читаєте, від нових до старих. Без алгоритму.
+          {t("feed.followingHint")}
         </p>
       )}
       <div>
@@ -116,8 +121,23 @@ function FeedList({ tab }: { tab: FeedTab }) {
 
       {error && (
         <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-          <p className="text-sm text-muted-foreground">Не вдалося завантажити стрічку: {error}</p>
-          <Button variant="secondary" size="sm" onClick={() => void retry()}>Спробувати ще</Button>
+          <p className="text-sm text-muted-foreground">{t("feed.error", { error })}</p>
+          <Button variant="secondary" size="sm" onClick={() => void retry()}>{t("common.retry")}</Button>
+        </div>
+      )}
+
+      {!loading && !error && posts.length === 0 && (
+        <div className="flex flex-col items-center gap-3 px-4 py-16 text-center">
+          <span className="inline-flex size-10 items-center justify-center rounded-full border text-muted-foreground">
+            <Search className="size-4" />
+          </span>
+          <p className="text-sm font-medium">{tab === "following" ? t("feed.emptyFollowingTitle") : t("feed.emptyForYouTitle")}</p>
+          <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">
+            {tab === "following" ? t("feed.emptyFollowingBody") : t("feed.emptyForYouBody")}
+          </p>
+          <Button asChild size="sm" variant="secondary" className="rounded-full">
+            <Link href="/explore">{t("feed.findPeople")}</Link>
+          </Button>
         </div>
       )}
 
@@ -128,8 +148,8 @@ function FeedList({ tab }: { tab: FeedTab }) {
           <span className="inline-flex size-9 items-center justify-center rounded-full border text-muted-foreground">
             <Check className="size-4" />
           </span>
-          <p className="text-sm font-medium">Ви все переглянули</p>
-          <p className="text-xs text-muted-foreground">Нові дописи з’являться тут автоматично.</p>
+          <p className="text-sm font-medium">{t("feed.allSeen")}</p>
+          <p className="text-xs text-muted-foreground">{t("feed.allSeenBody")}</p>
         </div>
       )}
     </>

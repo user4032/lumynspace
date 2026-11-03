@@ -6,6 +6,8 @@ import type { ChatStorySnapshot } from "@/types"
 import { SparkIcon } from "@/components/icons"
 import { UserAvatar } from "@/components/user-avatar"
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/lib/i18n/context"
+import { INTL_LOCALES } from "@/lib/i18n/config"
 
 const isVideo = (mime: string) => mime.startsWith("video/")
 
@@ -23,11 +25,12 @@ export function StoryReplyCard({
   mine: boolean
   onOpen: (story: ChatStorySnapshot) => void
 }) {
+  const { t } = useI18n()
   return (
     <button
       type="button"
       onClick={() => onOpen(story)}
-      aria-label={`Відкрити історію ${story.author.name}`}
+      aria-label={t("chat.openStory", { name: story.author.name })}
       className={cn(
         "group/story relative block w-[7.75rem] shrink-0 overflow-hidden rounded-xl border text-left transition-transform active:scale-[0.98]",
         mine ? "border-brand/30" : "border-border/70",
@@ -48,7 +51,7 @@ export function StoryReplyCard({
         )}
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/25" />
         <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/45 px-1.5 py-0.5 text-[9.5px] font-medium tracking-wide text-white/90 uppercase backdrop-blur">
-          <SparkIcon className="size-2.5 text-amber-300" /> Історія
+          <SparkIcon className="size-2.5 text-amber-300" /> {t("chat.story")}
         </span>
         {isVideo(story.mime) && (
           <span className="pointer-events-none absolute inset-0 grid place-items-center">
@@ -81,6 +84,7 @@ export function StorySnapshotViewer({
   unavailable?: boolean
   onClose: () => void
 }) {
+  const { t, locale } = useI18n()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose()
@@ -94,19 +98,19 @@ export function StorySnapshotViewer({
       className="fixed inset-0 z-[60] flex flex-col bg-black/95 text-white"
       role="dialog"
       aria-modal="true"
-      aria-label={`Історія ${story.author.name}`}
+      aria-label={t("chat.openStory", { name: story.author.name })}
     >
       <div className="flex shrink-0 items-center gap-2.5 px-4 pt-4 pb-2">
         <UserAvatar user={storyAuthor(story)} size="md" className="rounded-full ring-1 ring-white/30" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{story.author.name}</p>
           <p className="truncate text-[11px] text-white/60">
-            @{story.author.username} · {formatDate(story.createdAt)}
+            @{story.author.username} · {formatDate(story.createdAt, locale)}
           </p>
         </div>
         <button
           type="button"
-          aria-label="Закрити"
+          aria-label={t("common.close")}
           onClick={onClose}
           className="grid size-8 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white"
         >
@@ -140,8 +144,8 @@ export function StorySnapshotViewer({
               <span className="grid size-11 place-items-center rounded-full bg-white/10">
                 <SparkIcon className="size-5 text-amber-300" />
               </span>
-              <span className="text-sm font-semibold">Історія вже недоступна</span>
-              <span className="text-xs text-white/60">Історії живуть 24 години — це збережене прев&apos;ю у чаті.</span>
+              <span className="text-sm font-semibold">{t("chat.storyUnavailable")}</span>
+              <span className="text-xs text-white/60">{t("chat.storyUnavailableDesc")}</span>
             </span>
           )}
         </div>
@@ -150,8 +154,13 @@ export function StorySnapshotViewer({
   )
 }
 
-function formatDate(iso: string) {
+function formatDate(iso: string, locale: keyof typeof INTL_LOCALES) {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ""
-  return date.toLocaleDateString("uk-UA", { day: "numeric", month: "long", year: "numeric" })
+  return date.toLocaleDateString(INTL_LOCALES[locale], {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/Kyiv",
+  })
 }

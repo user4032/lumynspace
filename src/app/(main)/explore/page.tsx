@@ -9,12 +9,15 @@ import { UserAvatar } from "@/components/user-avatar"
 import { VerifiedBadge } from "@/components/verified-badge"
 import { FollowButton } from "@/components/profile/follow-button"
 import { photos, trends, users } from "@/lib/mock-data"
-import { formatCount, plural } from "@/lib/format"
+import { formatCount } from "@/lib/format"
 import { isMockMode } from "@/lib/env"
 import { listRecentPhotos, listSuggestedPeople, listTrends, searchAll } from "@/lib/queries"
 import { CommunityIcon } from "@/components/community-icon"
 import { PostCard } from "@/components/feed/post-card"
 import type { Trend, User } from "@/types"
+import { getT } from "@/lib/i18n/server"
+import type { Translator } from "@/lib/i18n/server"
+import type { Locale } from "@/lib/i18n/config"
 
 export const metadata: Metadata = { title: "Огляд" }
 
@@ -26,27 +29,28 @@ const readQuery = async (searchParams: SearchParams) => {
 }
 
 async function LiveExplore({ searchParams }: { searchParams: SearchParams }) {
+  const { t, tp, locale } = await getT()
   const q = await readQuery(searchParams)
-  if (q) return <SearchResultsView query={q} />
+  if (q) return <SearchResultsView query={q} t={t} tp={tp} locale={locale} />
   const [people, photos, trends] = await Promise.all([listSuggestedPeople(6), listRecentPhotos(12), listTrends(10)])
-  return <ExploreSections trends={trends} people={people} photos={photos.map((p) => p.src)} />
+  return <ExploreSections trends={trends} people={people} photos={photos.map((p) => p.src)} t={t} tp={tp} locale={locale} />
 }
 
-async function SearchResultsView({ query }: { query: string }) {
+async function SearchResultsView({ query, t, tp, locale }: { query: string; t: Translator["t"]; tp: Translator["tp"]; locale: Locale }) {
   const { people, communities, posts } = await searchAll(query)
   const nothing = people.length + communities.length + posts.length === 0
   return (
     <>
       <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
-        <h2 className="min-w-0 truncate text-[17px] font-semibold tracking-tight">Результати для «{query}»</h2>
+        <h2 className="min-w-0 truncate text-[17px] font-semibold tracking-tight">{t("explore.resultsFor", { query })}</h2>
         <Link href="/explore" className="flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          <X className="size-4" /> Скинути
+          <X className="size-4" /> {t("explore.reset")}
         </Link>
       </div>
-      {nothing && <p className="p-8 text-center text-sm text-muted-foreground">Нічого не знайдено. Спробуйте інший запит.</p>}
+      {nothing && <p className="p-8 text-center text-sm text-muted-foreground">{t("explore.nothingFound")}</p>}
       {people.length > 0 && (
         <section className="border-b p-4">
-          <h3 className="mb-3 text-sm font-semibold text-muted-foreground">Люди</h3>
+          <h3 className="mb-3 text-sm font-semibold text-muted-foreground">{t("explore.people")}</h3>
           <ul className="space-y-1">
             {people.map((u) => (
               <li key={u.id} className="flex items-center gap-3 rounded-lg p-2 hover:bg-subtle">
@@ -65,7 +69,7 @@ async function SearchResultsView({ query }: { query: string }) {
       )}
       {communities.length > 0 && (
         <section className="border-b p-4">
-          <h3 className="mb-3 text-sm font-semibold text-muted-foreground">Спільноти</h3>
+          <h3 className="mb-3 text-sm font-semibold text-muted-foreground">{t("communities.title")}</h3>
           <ul className="space-y-1">
             {communities.map((c) => (
               <li key={c.id}>
@@ -74,7 +78,7 @@ async function SearchResultsView({ query }: { query: string }) {
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1 truncate text-sm font-medium">{c.name} {c.isPrivate && <Lock className="size-3 text-muted-foreground" />}</span>
                     <span className="block truncate text-xs text-muted-foreground">
-                      {formatCount(c.members)} {plural(c.members, ["учасник", "учасники", "учасників"])}
+                      {formatCount(c.members, locale)} {tp("communities.members", c.members)}
                     </span>
                   </span>
                 </Link>
@@ -85,7 +89,7 @@ async function SearchResultsView({ query }: { query: string }) {
       )}
       {posts.length > 0 && (
         <section>
-          <h3 className="px-4 pt-4 pb-1 text-sm font-semibold text-muted-foreground">Дописи</h3>
+          <h3 className="px-4 pt-4 pb-1 text-sm font-semibold text-muted-foreground">{t("explore.posts")}</h3>
           {posts.map((p, i) => <PostCard key={p.id} post={p} index={i} />)}
         </section>
       )}
@@ -95,10 +99,11 @@ async function SearchResultsView({ query }: { query: string }) {
 
 async function SearchInput({ searchParams }: { searchParams: SearchParams }) {
   const q = isMockMode ? "" : await readQuery(searchParams)
-  return <SearchField defaultValue={q} />
+  const { t } = await getT()
+  return <SearchField defaultValue={q} placeholder={t("explore.searchPlaceholder")} />
 }
 
-function SearchField({ defaultValue = "" }: { defaultValue?: string }) {
+function SearchField({ defaultValue = "", placeholder }: { defaultValue?: string; placeholder: string }) {
   return (
     <Form action="/explore" className="p-3" role="search">
       <label className="flex h-10 items-center gap-2.5 rounded-full border bg-subtle px-4 text-sm focus-within:border-ring">
@@ -108,7 +113,7 @@ function SearchField({ defaultValue = "" }: { defaultValue?: string }) {
           name="q"
           defaultValue={defaultValue}
           maxLength={60}
-          placeholder="Пошук людей, дописів, спільнот, #тегів"
+          placeholder={placeholder}
           className="flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
         />
       </label>
@@ -116,17 +121,18 @@ function SearchField({ defaultValue = "" }: { defaultValue?: string }) {
   )
 }
 
-export default function ExplorePage({ searchParams }: { searchParams: SearchParams }) {
+export default async function ExplorePage({ searchParams }: { searchParams: SearchParams }) {
+  const { t, tp, locale } = await getT()
   return (
     <>
       <PageHeader>
-        <Suspense fallback={<SearchField />}>
+        <Suspense fallback={<SearchField placeholder={t("explore.searchPlaceholder")} />}>
           <SearchInput searchParams={searchParams} />
         </Suspense>
       </PageHeader>
 
       {isMockMode ? (
-        <ExploreSections trends={trends} people={users.slice(1, 7)} photos={photos} />
+        <ExploreSections trends={trends} people={users.slice(1, 7)} photos={photos} t={t} tp={tp} locale={locale} />
       ) : (
         <Suspense fallback={<div className="space-y-2 p-4" aria-hidden><div className="shimmer h-10 rounded" /><div className="shimmer h-24 rounded-lg" /></div>}>
           <LiveExplore searchParams={searchParams} />
@@ -136,14 +142,14 @@ export default function ExplorePage({ searchParams }: { searchParams: SearchPara
   )
 }
 
-function ExploreSections({ trends, people, photos }: { trends: Trend[]; people: User[]; photos: string[] }) {
+function ExploreSections({ trends, people, photos, t, tp, locale }: { trends: Trend[]; people: User[]; photos: string[]; t: Translator["t"]; tp: Translator["tp"]; locale: Locale }) {
   return (
     <>
       <section className="border-b">
         <h2 className="flex items-center gap-2 px-4 pt-4 pb-2 text-[17px] font-semibold tracking-tight">
-          <TrendingUp className="size-4" /> Тренди для вас
+          <TrendingUp className="size-4" /> {t("explore.trendingForYou")}
         </h2>
-        {trends.length === 0 && <p className="px-4 pt-1 pb-4 text-sm text-muted-foreground">Трендів поки немає</p>}
+        {trends.length === 0 && <p className="px-4 pt-1 pb-4 text-sm text-muted-foreground">{t("explore.noTrends")}</p>}
         <ul>
           {trends.map((t, i) => (
             <li key={t.tag}>
@@ -154,7 +160,7 @@ function ExploreSections({ trends, people, photos }: { trends: Trend[]; people: 
                   <span className="block font-semibold">#{t.tag}</span>
                 </span>
                 <span className="font-mono text-xs text-muted-foreground">
-                  {formatCount(t.posts)} {plural(t.posts, ["допис", "дописи", "дописів"])}
+                  {formatCount(t.posts, locale)} {tp("explore.postsCount", t.posts)}
                 </span>
               </Link>
             </li>
@@ -163,8 +169,8 @@ function ExploreSections({ trends, people, photos }: { trends: Trend[]; people: 
       </section>
 
       <section className="border-b p-4">
-        <h2 className="mb-3 text-[17px] font-semibold tracking-tight">Люди</h2>
-        {people.length === 0 && <p className="text-sm text-muted-foreground">Поки нікого порадити</p>}
+        <h2 className="mb-3 text-[17px] font-semibold tracking-tight">{t("explore.people")}</h2>
+        {people.length === 0 && <p className="text-sm text-muted-foreground">{t("explore.noPeople")}</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           {people.map((u) => (
             <div key={u.id} className="flex items-start gap-3 rounded-lg border p-3">
@@ -185,8 +191,8 @@ function ExploreSections({ trends, people, photos }: { trends: Trend[]; people: 
       </section>
 
       <section className="p-4">
-        <h2 className="mb-3 text-[17px] font-semibold tracking-tight">Медіа</h2>
-        {photos.length === 0 && <p className="text-sm text-muted-foreground">Фото поки немає</p>}
+        <h2 className="mb-3 text-[17px] font-semibold tracking-tight">{t("explore.media")}</h2>
+        {photos.length === 0 && <p className="text-sm text-muted-foreground">{t("explore.noPhotos")}</p>}
         <div className="grid grid-cols-3 gap-1.5">
           {photos.map((src, i) => (
             <div key={i} className="relative aspect-square overflow-hidden rounded-md bg-muted">

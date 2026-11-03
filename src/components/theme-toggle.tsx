@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react"
 import { flushSync } from "react-dom"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useT } from "@/lib/i18n/context"
 import { cn } from "@/lib/utils"
 
 const subscribe = () => () => {}
@@ -49,6 +50,7 @@ export function useThemeTransition() {
 }
 
 export function ThemeToggle() {
+  const t = useT()
   const { resolvedTheme } = useTheme()
   const mounted = useMounted()
   const switchTheme = useThemeTransition()
@@ -60,7 +62,7 @@ export function ThemeToggle() {
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Перемкнути тему"
+          aria-label={t("common.theme")}
           onClick={(e) => {
             const r = e.currentTarget.getBoundingClientRect()
             switchTheme(isDark ? "light" : "dark", { x: r.left + r.width / 2, y: r.top + r.height / 2 })
@@ -77,23 +79,24 @@ export function ThemeToggle() {
           </motion.span>
         </Button>
       </TooltipTrigger>
-      <TooltipContent>{isDark ? "Світла тема" : "Темна тема"}</TooltipContent>
+      <TooltipContent>{t(isDark ? "settings.theme.light" : "settings.theme.dark")}</TooltipContent>
     </Tooltip>
   )
 }
 
 /** Сегментований перемикач теми (як у футері vercel.com) */
 export function ThemeSwitcher({ className }: { className?: string }) {
+  const t = useT()
   const { theme } = useTheme()
   const switchTheme = useThemeTransition()
   const mounted = useMounted()
   const options = [
-    { value: "system", icon: Laptop, label: "Системна" },
-    { value: "light", icon: Sun, label: "Світла" },
-    { value: "dark", icon: Moon, label: "Темна" },
+    { value: "system", icon: Laptop, label: t("settings.theme.system") },
+    { value: "light", icon: Sun, label: t("settings.theme.light") },
+    { value: "dark", icon: Moon, label: t("settings.theme.dark") },
   ]
   return (
-    <div role="radiogroup" aria-label="Тема" className={cn("inline-flex items-center rounded-full border p-0.5", className)}>
+    <div role="radiogroup" aria-label={t("common.theme")} className={cn("inline-flex items-center rounded-full border p-0.5", className)}>
       {options.map((o) => {
         const active = mounted && theme === o.value
         return (

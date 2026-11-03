@@ -10,11 +10,13 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { createGroupConversation, searchPeople } from "@/lib/actions/social"
 import { isMockMode } from "@/lib/env"
+import { useI18n } from "@/lib/i18n/context"
 
 type Person = { id: string; username: string; name: string; avatarUrl: string | null }
 
 /** «Нове повідомлення»: пряма розмова (нік) або група (назва + люди) */
 export function NewMessageDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  const { t } = useI18n()
   const router = useRouter()
   const [tab, setTab] = useState<"dm" | "group">("dm")
   const [q, setQ] = useState("")
@@ -50,13 +52,13 @@ export function NewMessageDialog({ open, onOpenChange }: { open: boolean; onOpen
   }
 
   const createGroup = () => {
-    if (isMockMode) return toast("Групи працюють лише з Supabase")
+    if (isMockMode) return toast(t("chat.groupSupabaseOnly"))
     startTransition(async () => {
       const res = await createGroupConversation(groupTitle, picked.map((p) => p.id))
       if (res.ok && res.data) {
         close()
         router.push(`/messages/${res.data}`)
-      } else toast.error(res.ok ? "Не вдалося створити групу" : res.error)
+      } else toast.error(res.ok ? t("chat.createGroupFailed") : res.error)
     })
   }
 
@@ -67,15 +69,15 @@ export function NewMessageDialog({ open, onOpenChange }: { open: boolean; onOpen
     <Dialog open={open} onOpenChange={(v) => (v ? onOpenChange(v) : close())}>
       <DialogContent className="gap-3 sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Нове повідомлення</DialogTitle>
-          <DialogDescription>Пряма розмова або група для кількох людей.</DialogDescription>
+          <DialogTitle>{t("chat.newMessage")}</DialogTitle>
+          <DialogDescription>{t("chat.newDialogDescription")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex gap-1 rounded-lg bg-muted p-1 text-sm" role="tablist">
           {(
             [
-              { key: "dm", label: "Одна людина" },
-              { key: "group", label: "Група" },
+              { key: "dm", label: t("chat.onePerson") },
+              { key: "group", label: t("chat.group") },
             ] as const
           ).map((t) => (
             <button
@@ -101,7 +103,7 @@ export function NewMessageDialog({ open, onOpenChange }: { open: boolean; onOpen
               value={groupTitle}
               maxLength={80}
               onChange={(e) => setGroupTitle(e.target.value)}
-              placeholder="Назва групи"
+              placeholder={t("chat.groupName")}
               className="flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
             />
           </label>
@@ -112,7 +114,7 @@ export function NewMessageDialog({ open, onOpenChange }: { open: boolean; onOpen
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={tab === "dm" ? "Кому написати?" : "Кого додати до групи?"}
+            placeholder={tab === "dm" ? t("chat.searchDm") : t("chat.searchGroup")}
             className="flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
           />
         </label>
@@ -161,12 +163,12 @@ export function NewMessageDialog({ open, onOpenChange }: { open: boolean; onOpen
               </li>
             )
           })}
-          {!loading && people.length === 0 && <li className="px-2 py-6 text-center text-sm text-muted-foreground">Нікого не знайдено</li>}
+          {!loading && people.length === 0 && <li className="px-2 py-6 text-center text-sm text-muted-foreground">{t("chat.noPeople")}</li>}
         </ul>
 
         {tab === "group" && (
           <Button className="rounded-full" disabled={!groupTitle.trim() || !picked.length || pending} onClick={createGroup}>
-            {pending ? <Loader2 className="animate-spin" /> : `Створити групу${picked.length ? ` · ${picked.length + 1}` : ""}`}
+            {pending ? <Loader2 className="animate-spin" /> : `${t("chat.createGroup")}${picked.length ? ` · ${picked.length + 1}` : ""}`}
           </Button>
         )}
       </DialogContent>

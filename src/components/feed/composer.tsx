@@ -27,19 +27,23 @@ import { cn } from "@/lib/utils"
 import { isMockMode } from "@/lib/env"
 import { POST_MEDIA_ACCEPT, imageSize, isVideoFile, uploadImage, videoSize } from "@/lib/storage"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { useI18n } from "@/lib/i18n/context"
 
 const MAX = 500
+/** міні-блог: чисто текстовий допис — до 2000 символів (check у 0001) */
+const TEXT_MAX = 2000
 const MOCK_IMAGES = ["/mock/post-1.jpg", "/mock/post-2.jpg", "/mock/post-3.jpg", "/mock/post-4.jpg"]
 
 /** SVG-кільце ліміту: акцент → бурштин (≤ 40) → червоне (≤ 10 і понад ліміт) */
-function CharRing({ count }: { count: number }) {
+function CharRing({ count, limit = MAX }: { count: number; limit?: number }) {
+  const { t } = useI18n()
   const r = 9
   const c = 2 * Math.PI * r
-  const pct = Math.min(count / MAX, 1)
-  const left = MAX - count
+  const pct = Math.min(count / limit, 1)
+  const left = limit - count
   const color = left <= 10 ? "var(--destructive)" : left <= 40 ? "var(--glow)" : "var(--brand)"
   return (
-    <span className="relative inline-flex size-6 items-center justify-center" aria-label={`Залишилось ${left} символів`}>
+    <span className="relative inline-flex size-6 items-center justify-center" aria-label={t("composer.charsLeft", { left })}>
       <motion.svg viewBox="0 0 24 24" className="size-6 -rotate-90" animate={{ scale: left <= 40 ? 1.12 : 1 }}>
         <circle cx="12" cy="12" r={r} fill="none" stroke="var(--border)" strokeWidth="2" />
         <motion.circle
@@ -66,6 +70,7 @@ function CharRing({ count }: { count: number }) {
 /** Перемикач Glow: іскра, що «загоряється» */
 function GlowToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
   const reduce = useReducedMotion()
+  const { t } = useI18n()
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -73,7 +78,7 @@ function GlowToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => v
           type="button"
           role="switch"
           aria-checked={on}
-          aria-label="Glow-допис"
+          aria-label={t("composer.glowAria")}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => onChange(!on)}
           className={cn(
@@ -103,11 +108,15 @@ function GlowToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => v
               <SparkIcon filled={on} className={cn("size-4", on && "drop-shadow-[0_0_6px_var(--glow)]")} />
             </motion.span>
           </span>
-          <span>{on ? `Glow · ${GLOW.baseHours} год` : "Glow"}</span>
+          <span>{on ? t("composer.glowHoursLabel", { hours: GLOW.baseHours }) : t("composer.glowLabel")}</span>
         </button>
       </TooltipTrigger>
       <TooltipContent className="max-w-64 text-balance">
-        Glow-допис живе {GLOW.baseHours} год. Кожне світло — +{GLOW.hoursPerLight} год, {GLOW.permanentAt} світла — і він лишається назавжди.
+        {t("composer.glowTooltip", {
+          hours: GLOW.baseHours,
+          perLight: GLOW.hoursPerLight,
+          permanentAt: GLOW.permanentAt,
+        })}
       </TooltipContent>
     </Tooltip>
   )
@@ -145,12 +154,13 @@ function AudiencePicker({
 }) {
   const closeCount = useViewer((s) => s.closeFriends.length)
   const circles = useMyCircles(!isMockMode)
+  const { t, tp } = useI18n()
   const options = [
-    { value: "public" as const, label: "Усі", hint: "Будь-хто в Lumyn", icon: <Globe2 className="size-4" /> },
+    { value: "public" as const, label: t("composer.audience.everyone"), hint: t("composer.audience.everyoneHint"), icon: <Globe2 className="size-4" /> },
     {
       value: "close_friends" as const,
-      label: "Близькі друзі",
-      hint: `${closeCount} ${closeCount === 1 ? "людина" : "людей"} зі списку`,
+      label: t("composer.audience.close"),
+      hint: tp("composer.audience.closeHint", closeCount),
       icon: <CloseFriendsIcon className="size-4 text-close" />,
     },
   ]
@@ -172,7 +182,7 @@ function AudiencePicker({
         <ChevronDown className="size-3.5 opacity-60" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-60">
-        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Хто побачить допис</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t("composer.audience.title")}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {options.map((o) => (
           <DropdownMenuItem key={o.value} onSelect={() => onChange(o.value, null)} className="py-2">
@@ -190,7 +200,7 @@ function AudiencePicker({
             <Users2 className="size-4" />
             <span className="flex-1">
               <span className="block text-sm">{c.name}</span>
-              <span className="block text-xs text-muted-foreground">Лише люди з цього кола</span>
+              <span className="block text-xs text-muted-foreground">{t("composer.audience.circleHint")}</span>
             </span>
             {value === "circle" && circleId === c.id && <Check className="size-4" />}
           </DropdownMenuItem>
@@ -203,13 +213,13 @@ function AudiencePicker({
 export function Composer({
   onPublish,
   onSettled,
-  placeholder = "Що нового?",
+  placeholder,
   compact = false,
   communityId = null,
   replyTo = null,
   quote = null,
   onCancelQuote,
-  submitLabel = "Опублікувати",
+  submitLabel,
   focusSignal = 0,
   surface = "flat",
 }: {
@@ -230,6 +240,9 @@ export function Composer({
   surface?: "flat" | "card"
 }) {
   const me = useMe()
+  const { t } = useI18n()
+  const placeholderText = placeholder ?? t("composer.placeholder")
+  const submitText = submitLabel ?? t("composer.publish")
   const [text, setText] = useState("")
   const [image, setImage] = useState<string | null>(null)
   const [code, setCode] = useState<{ lang: string; code: string } | null>(null)
@@ -277,7 +290,9 @@ export function Composer({
   }, [open, dirty, compact])
 
   const pollValid = !poll || poll.filter((o) => o.trim()).length >= 2
-  const canPost = (text.trim().length > 0 || image || code?.code.trim() || poll) && text.length <= MAX && pollValid && !pending && !uploading
+  const limit = !image && !poll && !code ? TEXT_MAX : MAX
+
+  const canPost = (text.trim().length > 0 || image || code?.code.trim() || poll) && text.length <= limit && pollValid && !pending && !uploading
   const showTools = !compact || text.length > 0 || image || code || poll || open
 
   const reset = () => {
@@ -295,7 +310,7 @@ export function Composer({
   const handleFile = async (file: File) => {
     if (!file) return
     if (file.size > 25 * 1024 * 1024) {
-      toast.error("Файл завеликий. Максимум 25 МБ")
+      toast.error(t("composer.toast.tooBig"))
       return
     }
     setUploading(true)
@@ -390,12 +405,12 @@ export function Composer({
       if (!res.ok) onSettled?.(optimisticPost.id, null)
       if (res.ok)
         toast.success(
-          replyTo ? "Відповідь надіслано" : optimisticPost.mode === "glow" ? "Glow-допис світиться" : "Допис опубліковано",
+          replyTo ? t("composer.toast.replySent") : optimisticPost.mode === "glow" ? t("composer.toast.glowPosted") : t("composer.toast.posted"),
           {
             description: res.mock
-              ? "Демо-режим: збережено лише локально"
+              ? t("composer.toast.mockDesc")
               : optimisticPost.mode === "glow"
-                ? `Згасне через ${GLOW.baseHours} год, якщо не отримає світла`
+                ? t("composer.toast.glowDesc", { hours: GLOW.baseHours })
                 : undefined,
           }
         )
@@ -437,7 +452,7 @@ export function Composer({
               }}
               className="flex min-w-0 flex-1 items-center gap-3 text-left"
             >
-              <span className="flex-1 truncate text-[15px] text-muted-foreground">{placeholder}</span>
+              <span className="flex-1 truncate text-[15px] text-muted-foreground">{placeholderText}</span>
               <span className="inline-flex items-center gap-1 text-muted-foreground">
                 <span className="inline-flex size-8 items-center justify-center rounded-full"><ImageIcon className="size-4" /></span>
                 <span className="inline-flex size-8 items-center justify-center rounded-full text-glow"><SparkIcon className="size-4" /></span>
@@ -457,9 +472,9 @@ export function Composer({
                   if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit()
                   if (e.key === "Escape" && !dirty && !compact) setOpen(false)
                 }}
-                placeholder={mode === "glow" ? "Щось на сьогодні — згасне за добу, якщо не засвітиться…" : placeholder}
+                placeholder={mode === "glow" ? t("composer.glowPlaceholder") : placeholderText}
                 rows={1}
-                aria-label="Текст допису"
+                aria-label={t("composer.textAria")}
                 className={cn(
                   "field-sizing-content block max-h-[50vh] min-h-[44px] w-full resize-none bg-transparent pt-1.5 text-[17px] leading-[1.5] outline-none placeholder:text-muted-foreground/80",
                   compact && "min-h-9 pt-1.5 text-[15px]"
@@ -482,7 +497,7 @@ export function Composer({
                     )}
                     <button
                       onClick={() => setImage(null)}
-                      aria-label="Прибрати зображення"
+                      aria-label={t("composer.removeImage")}
                       className="absolute top-2 right-2 inline-flex size-7 items-center justify-center rounded-full bg-black/70 text-white backdrop-blur transition-colors hover:bg-black"
                     >
                       <X className="size-4" />
@@ -501,21 +516,21 @@ export function Composer({
                       <select
                         value={code.lang}
                         onChange={(e) => setCode({ ...code, lang: e.target.value })}
-                        aria-label="Мова коду"
+                        aria-label={t("composer.codeLangAria")}
                         className="bg-transparent font-mono text-xs text-muted-foreground outline-none"
                       >
                         {["tsx", "ts", "js", "sql", "rust", "py", "css", "bash"].map((l) => (
                           <option key={l} value={l}>{l}</option>
                         ))}
                       </select>
-                      <button onClick={() => setCode(null)} aria-label="Прибрати код" className="text-muted-foreground hover:text-foreground">
+                      <button onClick={() => setCode(null)} aria-label={t("composer.removeCode")} className="text-muted-foreground hover:text-foreground">
                         <X className="size-4" />
                       </button>
                     </div>
                     <textarea
                       value={code.code}
                       onChange={(e) => setCode({ ...code, code: e.target.value })}
-                      placeholder="// вставте код"
+                      placeholder={t("composer.codePlaceholder")}
                       spellCheck={false}
                       className="field-sizing-content block min-h-24 w-full resize-none bg-transparent p-3 font-mono text-[12.5px] leading-[1.7] outline-none"
                     />
@@ -535,18 +550,18 @@ export function Composer({
                         value={opt}
                         maxLength={40}
                         onChange={(e) => setPoll(poll.map((o, j) => (j === i ? e.target.value : o)))}
-                        placeholder={`Варіант ${i + 1}`}
+                        placeholder={t("composer.poll.option", { n: i + 1 })}
                         className="h-9 w-full rounded-md border bg-background px-3 text-sm outline-none focus:border-ring"
                       />
                     ))}
                     <div className="flex items-center justify-between">
                       {poll.length < 4 ? (
                         <Button variant="ghost" size="xs" onClick={() => setPoll([...poll, ""])}>
-                          <Plus /> Додати варіант
+                          <Plus /> {t("composer.poll.add")}
                         </Button>
                       ) : <span />}
                       <Button variant="ghost" size="xs" onClick={() => setPoll(null)} className="text-destructive hover:text-destructive">
-                        Прибрати опитування
+                        {t("composer.poll.remove")}
                       </Button>
                     </div>
                   </motion.div>
@@ -562,7 +577,7 @@ export function Composer({
                     {onCancelQuote && (
                       <button
                         type="button"
-                        aria-label="Прибрати цитату"
+                        aria-label={t("composer.removeQuote")}
                         onClick={onCancelQuote}
                         className="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
                       >
@@ -570,7 +585,7 @@ export function Composer({
                       </button>
                     )}
                   </div>
-                  <p className="mt-1.5 line-clamp-3 text-sm leading-snug text-foreground/80">{quote.content || "(медіа-допис)"}</p>
+                  <p className="mt-1.5 line-clamp-3 text-sm leading-snug text-foreground/80">{quote.content || t("composer.quoteMedia")}</p>
                 </div>
               )}
 
@@ -587,21 +602,21 @@ export function Composer({
                       <div className="-ml-2 flex items-center">
                         {/* у демо — випадкове стокове фото; справжнє завантаження з'явиться разом із Supabase Storage */}
                         {isMockMode ? (
-                          <ToolButton label="Зображення" onClick={() => setImage(MOCK_IMAGES[Math.floor(Date.now() / 1000) % MOCK_IMAGES.length])}>
+                          <ToolButton label={t("composer.tools.image")} onClick={() => setImage(MOCK_IMAGES[Math.floor(Date.now() / 1000) % MOCK_IMAGES.length])}>
                             <ImageIcon />
                           </ToolButton>
                         ) : (
                           <>
-                            <ToolButton label={uploading ? "Завантаження…" : "Зображення"} active={!!image} onClick={() => fileRef.current?.click()}>
+                            <ToolButton label={uploading ? t("composer.tools.uploading") : t("composer.tools.image")} active={!!image} onClick={() => fileRef.current?.click()}>
                               {uploading ? <Loader2 className="animate-spin" /> : <ImageIcon />}
                             </ToolButton>
                             <input ref={fileRef} type="file" accept={POST_MEDIA_ACCEPT} hidden onChange={onPickImage} />
                           </>
                         )}
-                        <ToolButton label="Блок коду" active={!!code} onClick={() => setCode(code ? null : { lang: "tsx", code: "" })}>
+                        <ToolButton label={t("composer.tools.code")} active={!!code} onClick={() => setCode(code ? null : { lang: "tsx", code: "" })}>
                           <Code2 />
                         </ToolButton>
-                        <ToolButton label="Опитування" active={!!poll} onClick={() => setPoll(poll ? null : ["", ""])}>
+                        <ToolButton label={t("composer.tools.poll")} active={!!poll} onClick={() => setPoll(poll ? null : ["", ""])}>
                           <BarChart3 />
                         </ToolButton>
                           <EmojiPicker onPick={(e) => setText((t) => t + e)} />
@@ -620,7 +635,7 @@ export function Composer({
                         )}
                       </div>
                       <div className="ml-auto flex items-center gap-3">
-                        {text.length > 0 && <CharRing count={text.length} />}
+                        {text.length > 0 && <CharRing count={text.length} limit={limit} />}
                         {text.length > 0 && <span className="h-6 w-px bg-border" />}
                         <Button
                           size="sm"
@@ -628,7 +643,7 @@ export function Composer({
                           onClick={submit}
                           className={cn("rounded-full px-4", mode === "glow" && topLevel && "bg-glow text-black hover:bg-glow/90")}
                         >
-                          {mode === "glow" && topLevel ? "Засвітити" : submitLabel}
+                          {mode === "glow" && topLevel ? t("composer.glowPublish") : submitText}
                         </Button>
                       </div>
                     </div>

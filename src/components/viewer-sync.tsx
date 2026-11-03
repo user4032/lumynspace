@@ -2,6 +2,7 @@
 
 import { useEffect } from "react"
 import { useRouter } from "next/navigation"
+import type { RealtimeChannel } from "@supabase/supabase-js"
 import { isMockMode } from "@/lib/env"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { PUBLIC_PROFILE_COLUMNS, profileRowToUser, readFeedPrefs, readWidgets, type PublicProfileRow } from "@/lib/profiles"
@@ -22,6 +23,7 @@ export function ViewerSync() {
     const supabase = getSupabaseBrowserClient()
     if (!supabase) return
     let cancelled = false
+    let followsChannel: RealtimeChannel | null = null
 
     void (async () => {
       const { data: auth } = await supabase.auth.getUser()
@@ -90,7 +92,7 @@ export function ViewerSync() {
       if (!row.onboarded_at && !window.location.pathname.startsWith("/onboarding")) router.replace("/onboarding")
 
       // Realtime синхронізація «кого читаю»
-      const channel = supabase
+      followsChannel = supabase
         .channel(`follows-sync:${me}`)
         .on(
           "postgres_changes",
@@ -112,16 +114,12 @@ export function ViewerSync() {
             }
           }
         )
-        .subscribe()
-
-      return () => {
-        cancelled = true
-        void supabase.removeChannel(channel)
-      }
+      followsChannel.subscribe()
     })()
 
     return () => {
       cancelled = true
+      if (followsChannel) void supabase.removeChannel(followsChannel)
     }
     // профіль тягнемо раз на монтування layout; навігація всередині (main) не перезавантажує
     // eslint-disable-next-line react-hooks/exhaustive-deps

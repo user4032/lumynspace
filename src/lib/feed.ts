@@ -6,6 +6,45 @@ import { mapFeedRow, resolveFeedRows } from "./feed-map"
 
 export { mapFeedRow }
 
+async function followedActivityRows(
+  supabase: NonNullable<ReturnType<typeof getSupabaseBrowserClient>>,
+  before?: string | null,
+  includeReposts = false,
+  includeSelf = true,
+) {
+  const { data: auth } = await supabase.auth.getUser()
+  const userId = auth.user?.id
+  if (!userId) return { rows: [] as FeedPostRow[], hasMore: false, nextBefore: before ?? null }
+  const { data: follows } = await supabase
+    .from("follows")
+    .select("following_id")
+    .eq("follower_id", userId)
+    .eq("status", "accepted")
+  const authorIds = [...new Set([...(includeSelf ? [userId] : []), ...(follows ?? []).map((row) => row.following_id)])]
+  if (!authorIds.length) return { rows: [] as FeedPostRow[], hasMore: false, nextBefore: before ?? null }
+
+  const repliesQuery = supabase.from("feed_posts").select("*").in("author_id", authorIds).not("reply_to", "is", null)
+  const repostsQuery = includeReposts
+    ? supabase.from("feed_posts").select("*").in("author_id", authorIds).not("repost_of", "is", null).is("reply_to", null)
+    : null
+  if (before) {
+    repliesQuery.lt("created_at", before)
+    repostsQuery?.lt("created_at", before)
+  }
+  const [repliesRes, repostsRes] = await Promise.all([
+    repliesQuery.order("created_at", { ascending: false }).limit(13),
+    repostsQuery?.order("created_at", { ascending: false }).limit(13) ?? Promise.resolve({ data: [] }),
+  ])
+  const reposts = (repostsRes.data ?? []) as FeedPostRow[]
+  const replies = (repliesRes.data ?? []) as FeedPostRow[]
+  const rows = [...reposts, ...replies]
+  return {
+    rows,
+    hasMore: reposts.length === 13 || replies.length === 13,
+    nextBefore: rows.length ? rows.map((row) => row.created_at).sort()[0] : before ?? null,
+  }
+}
+
 /**
  * Одна сторінка стрічки.
  *  • «Для тебе» — RPC for_you_feed (ваги з profiles.feed_prefs, причина показу) + feed_posts.
@@ -23,21 +62,21 @@ export async function fetchFeedPage(tab: FeedTab, q: FeedQuery): Promise<FeedPag
     const { data, error } = await supabase.rpc("following_feed", { p_limit: PAGE_SIZE, p_before: q.before ?? null })
     if (error) throw error
     const rows = (data ?? []) as FeedPostRow[]
-    const posts = await resolveFeedRows(supabase, rows)
-    return { posts, nextCursor: rows.length === PAGE_SIZE ? q.cursor + 1 : null }
+    const activity = await followedActivityRows(supabase, q.before)
+    const posts = (await resolveFeedRows(supabase, [...rows, ...activity.rows]))
+      .sort((a, b) => Date.parse(b.feedActivityAt ?? b.createdAt) - Date.parse(a.feedActivityAt ?? a.createdAt))
+    const nextBefore = [...rows, ...activity.rows].map((row) => row.created_at).sort()[0] ?? q.before ?? null
+    return { posts, nextCursor: rows.length === PAGE_SIZE || activity.hasMore ? q.cursor + 1 : null, nextBefore }
   }
 
-  // Ранжування на сервері; offset = вже показані (після зміни тюнера список переранжовується)
-  const offset = q.exclude?.length ?? 0
+  // Ранжування на сервері; cursor рахує сторінки рекомендацій окремо від social activity.
+  const offset = q.cursor * PAGE_SIZE
   const { data: ranked, error } = await supabase.rpc("for_you_feed", { p_limit: PAGE_SIZE, p_offset: offset })
   if (error) throw error
   const order = (ranked ?? []) as ForYouRow[]
-  if (!order.length) return { posts: [], nextCursor: null }
-
-  const { data: rows, error: e2 } = await supabase
-    .from("feed_posts")
-    .select("*")
-    .in("id", order.map((r) => r.post_id))
+  const { data: rows, error: e2 } = order.length
+    ? await supabase.from("feed_posts").select("*").in("id", order.map((r) => r.post_id))
+    : { data: [], error: null }
   if (e2) throw e2
   const byId = new Map(((rows ?? []) as FeedPostRow[]).map((r) => [r.id, r]))
 
@@ -51,11 +90,13 @@ export async function fetchFeedPage(tab: FeedTab, q: FeedQuery): Promise<FeedPag
   const actorById = new Map((actors.data ?? []).map((a) => [a.id, a]))
   const commById = new Map((comms.data ?? []).map((c) => [c.id, c]))
 
-  const posts = (await resolveFeedRows(supabase, order.flatMap((r) => {
+  const rankedRows = order.flatMap((r) => {
     const row = byId.get(r.post_id)
     if (!row) return []
     return [row]
-  })))
+  })
+  const activity = await followedActivityRows(supabase, q.before, true, false)
+  const posts = (await resolveFeedRows(supabase, [...rankedRows, ...activity.rows]))
     .map((base) => {
       const r = order.find((o) => o.post_id === base.id)
       if (!r?.reason) return base
@@ -70,5 +111,5 @@ export async function fetchFeedPage(tab: FeedTab, q: FeedQuery): Promise<FeedPag
     })
     .filter((p) => !q.hiddenAuthors?.includes(p.author.id))
 
-  return { posts, nextCursor: order.length === PAGE_SIZE ? q.cursor + 1 : null }
+  return { posts, nextCursor: order.length === PAGE_SIZE || activity.hasMore ? q.cursor + 1 : null, nextBefore: activity.nextBefore }
 }

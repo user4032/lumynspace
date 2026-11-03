@@ -34,13 +34,9 @@ function Clip({ post, index }: { post: Post; index: number }) {
   const now = useNow()
 
   useEffect(() => {
-    if (!openComments || replies.length || loadingReplies) return
-    setLoadingReplies(true)
+    if (!openComments || replies.length) return
     const supabase = getSupabaseBrowserClient()
-    if (!supabase) {
-      setLoadingReplies(false)
-      return
-    }
+    if (!supabase) return
     void supabase
       .from("feed_posts")
       .select("*")
@@ -54,7 +50,7 @@ function Clip({ post, index }: { post: Post; index: number }) {
         }
         setLoadingReplies(false)
       })
-  }, [openComments, post.id, replies.length, loadingReplies])
+  }, [openComments, post.id, replies.length])
 
   useEffect(() => {
     const el = videoRef.current
@@ -140,6 +136,7 @@ function Clip({ post, index }: { post: Post; index: number }) {
           aria-label={`${formatCount(post.replies)} відповідей`}
           onClick={(e) => {
             e.stopPropagation()
+            if (!replies.length && getSupabaseBrowserClient()) setLoadingReplies(true)
             setOpenComments(true)
           }}
           className="flex flex-col items-center gap-1 transition-opacity hover:opacity-80"

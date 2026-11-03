@@ -19,8 +19,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { LightButton } from "./light-button"
+import { useI18n } from "@/lib/i18n/context"
 
 function AnimatedCount({ value, className }: { value: number; className?: string }) {
+  const { locale } = useI18n()
   return (
     <span className={cn("relative inline-flex h-4 min-w-[1ch] overflow-hidden text-[13px] tabular", className)}>
       <AnimatePresence mode="popLayout" initial={false}>
@@ -32,7 +34,7 @@ function AnimatedCount({ value, className }: { value: number; className?: string
           transition={{ duration: 0.2, ease: "easeOut" }}
           className="leading-4"
         >
-          {value > 0 ? formatCount(value) : ""}
+          {value > 0 ? formatCount(value, locale) : ""}
         </motion.span>
       </AnimatePresence>
     </span>
@@ -73,20 +75,21 @@ function ActionButton({
 
 /** Меню «Поділитися»: посилання + картка-картинка 1080×1350 для сторіс */
 export function ShareMenu({ post, iconClass, children }: { post: Post; iconClass?: string; children?: React.ReactNode }) {
+  const { t } = useI18n()
   const copy = async () => {
     const url = `${window.location.origin}/post/${post.id}`
     await navigator.clipboard?.writeText(url).catch(() => {})
-    toast.success("Посилання скопійовано")
+    toast.success(t("post.share.copied"))
   }
   const copyEmbed = async () => {
     const html = `<iframe src="${window.location.origin}/embed/${post.id}" width="550" height="320" style="border:0;border-radius:12px;overflow:hidden" loading="lazy" title="Допис у Lumyn"></iframe>`
     await navigator.clipboard?.writeText(html).catch(() => {})
-    toast.success("Код для вбудовування скопійовано")
+    toast.success(t("post.share.embedCopied"))
   }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label="Поділитися"
+        aria-label={t("post.share")}
         onClick={(e) => e.stopPropagation()}
         className="group/action inline-flex h-8 items-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -97,22 +100,22 @@ export function ShareMenu({ post, iconClass, children }: { post: Post; iconClass
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60" onClick={(e) => e.stopPropagation()}>
-        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Поділитися</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t("post.share")}</DropdownMenuLabel>
         <DropdownMenuItem onSelect={() => void copy()}>
-          <Link2 /> Копіювати посилання
+          <Link2 /> {t("post.share.copyLink")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void copyEmbed()}>
-          <Code2 /> Копіювати код для вбудовування
+          <Code2 /> {t("post.share.copyEmbed")}
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <a href={`/api/share/${post.id}?download=1`} download={`lumyn-${post.id}.png`} onClick={() => toast("Готуємо картинку 1080×1350…")}>
-            <Download /> Зберегти як картинку
+          <a href={`/api/share/${post.id}?download=1`} download={`lumyn-${post.id}.png`} onClick={() => toast(t("post.share.preparing"))}>
+            <Download /> {t("post.share.saveImage")}
           </a>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <a href={`/api/share/${post.id}`} target="_blank" rel="noreferrer">
-            <ImageIcon /> Переглянути картку для сторіс
+            <ImageIcon /> {t("post.share.previewCard")}
           </a>
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -120,7 +123,7 @@ export function ShareMenu({ post, iconClass, children }: { post: Post; iconClass
   )
 }
 
-type LightProps = { lights: number; lit: boolean; toggle: () => void }
+type LightProps = { lights: number; lit: boolean; toggle: () => void; expired?: boolean }
 
 export function PostActions({
   post,
@@ -138,6 +141,7 @@ export function PostActions({
   onReply?: () => void
 }) {
   const router = useRouter()
+  const { t } = useI18n()
   const [counts, setCounts] = useState({ reposts: post.reposts, reposted: post.reposted })
   const [optimistic, setOptimistic] = useOptimistic(counts)
   const [, startTransition] = useTransition()
@@ -151,7 +155,7 @@ export function PostActions({
       if (!res.ok) {
         viewerActions.toggle("bookmarks", post.id, !next)
         toast.error(res.error)
-      } else toast(next ? "Додано в закладки" : "Видалено із закладок")
+      } else toast(next ? t("post.toast.saved") : t("post.toast.removed"))
     })
   }
 
@@ -167,7 +171,7 @@ export function PostActions({
       const res = await toggleRepost(post.id, next.reposted)
       if (res.ok) {
         setCounts(next)
-        toast(next.reposted ? "Репост додано у вашу стрічку" : "Репост скасовано")
+        toast(next.reposted ? t("post.toast.reposted") : t("post.toast.repostUndone"))
       } else toast.error(res.error)
     })
   }
@@ -177,7 +181,7 @@ export function PostActions({
 
   return (
     <div className={cn("flex items-center justify-between", size === "lg" ? "max-w-none" : "max-w-[440px]")}>
-      <ActionButton label="Відповісти" onClick={reply} className="hover:text-foreground">
+      <ActionButton label={t("post.reply")} onClick={reply} className="hover:text-foreground">
         <span className={cn(hoverBg, "group-hover/action:bg-muted")}>
           <MessageCircle className={icon} />
         </span>
@@ -185,7 +189,7 @@ export function PostActions({
       </ActionButton>
 
       <ActionButton
-        label="Репост"
+        label={t("post.repost")}
         active={optimistic.reposted}
         onClick={repost}
         className={cn("hover:text-foreground", optimistic.reposted && "text-foreground")}
@@ -200,9 +204,15 @@ export function PostActions({
         <AnimatedCount value={optimistic.reposts} />
       </ActionButton>
 
-      <LightButton lit={light.lit} count={light.lights} onToggle={light.toggle} size={size} />
+      <LightButton
+        lit={light.lit}
+        count={light.lights}
+        onToggle={light.toggle}
+        size={size}
+        disabled={light.expired}
+      />
 
-      <ActionButton label="Перегляди" className="hidden hover:text-foreground sm:inline-flex">
+      <ActionButton label={t("post.views")} className="hidden hover:text-foreground sm:inline-flex">
         <span className={cn(hoverBg, "group-hover/action:bg-muted")}>
           <BarChart3 className={icon} />
         </span>
@@ -211,7 +221,7 @@ export function PostActions({
 
       <div className="flex items-center">
         <ActionButton
-          label="Зберегти"
+          label={t("post.save")}
           active={saved}
           onClick={bookmark}
           className={cn("ml-0 pr-0 hover:text-foreground", saved && "text-foreground")}

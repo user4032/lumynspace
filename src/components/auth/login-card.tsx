@@ -1,0 +1,100 @@
+"use client"
+
+import { useState } from "react"
+import Link from "next/link"
+import { AnimatePresence, motion } from "framer-motion"
+import { ArrowRight, Info } from "lucide-react"
+import { EmailAuthForm } from "@/components/auth/email-form"
+import { OAuthButtons } from "@/components/oauth-buttons"
+import { isSupabaseConfigured } from "@/lib/env"
+import { useT } from "@/lib/i18n/context"
+
+type Mode = "login" | "signup"
+
+const EASE = [0.22, 1, 0.36, 1] as const
+const SWAP = {
+  enter: (direction: number) => ({ opacity: 0, x: direction > 0 ? 28 : -28, filter: "blur(8px)" }),
+  center: { opacity: 1, x: 0, filter: "blur(0px)" },
+  exit: (direction: number) => ({ opacity: 0, x: direction > 0 ? -28 : 28, filter: "blur(8px)" }),
+}
+
+/** Мінімалістична форма входу/реєстрації з анімованим перемиканням режимів. */
+export function LoginCard() {
+  const t = useT()
+  const [state, setState] = useState<{ mode: Mode; direction: number }>({ mode: "login", direction: 0 })
+  const { mode, direction } = state
+
+  const switchMode = (nextMode: Mode) => {
+    if (nextMode === mode) return
+    setState({ mode: nextMode, direction: nextMode === "signup" ? 1 : -1 })
+  }
+
+  return (
+    <div className="w-full max-w-[360px]">
+      <AnimatePresence mode="wait" initial={false} custom={direction}>
+        <motion.div
+          key={mode}
+          custom={direction}
+          variants={SWAP}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          transition={{ duration: 0.3, ease: EASE }}
+        >
+          <div>
+            <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.045em] text-foreground sm:text-[32px]">
+              {t(mode === "login" ? "login.title" : "login.signupTitle")}
+            </h1>
+            <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
+              {t(mode === "login" ? "login.firstTime" : "login.haveAccount")}{" "}
+              <button
+                type="button"
+                onClick={() => switchMode(mode === "login" ? "signup" : "login")}
+                className="font-medium text-foreground underline-offset-4 transition-colors hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              >
+                {t(mode === "login" ? "login.signupAction" : "login.loginAction")}
+              </button>
+              .
+            </p>
+          </div>
+
+          <div className="mt-7">
+            <OAuthButtons />
+          </div>
+
+          <div className="my-6 flex items-center gap-3" aria-hidden>
+            <span className="h-px flex-1 bg-border" />
+            <span className="text-[11px] tracking-[0.14em] text-muted-foreground/80 uppercase">{t("login.or")}</span>
+            <span className="h-px flex-1 bg-border" />
+          </div>
+
+          <EmailAuthForm mode={mode} />
+        </motion.div>
+      </AnimatePresence>
+
+      {!isSupabaseConfigured && (
+        <div className="mt-6 rounded-xl border border-border bg-card p-3.5 text-sm">
+          <p className="flex items-center gap-2 font-medium text-foreground">
+            <Info className="size-4 text-muted-foreground" /> {t("login.disabledTitle")}
+          </p>
+          <p className="mt-1.5 leading-relaxed text-muted-foreground">{t("login.disabledBody")}</p>
+          <Link href="/" className="mt-3 inline-flex items-center gap-1 font-medium text-foreground hover:underline">
+            {t("login.openDemo")} <ArrowRight className="size-3.5" />
+          </Link>
+        </div>
+      )}
+
+      <p className="mt-8 text-center text-[11px] leading-relaxed text-balance text-muted-foreground/80">
+        {t("login.termsPrefix")}{" "}
+        <Link href="/terms" className="text-muted-foreground underline underline-offset-2 hover:text-foreground">
+          {t("login.terms")}
+        </Link>{" "}
+        {t("login.and")}{" "}
+        <Link href="/privacy" className="text-muted-foreground underline underline-offset-2 hover:text-foreground">
+          {t("login.privacy")}
+        </Link>
+        .
+      </p>
+    </div>
+  )
+}

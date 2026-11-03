@@ -15,34 +15,42 @@ import { Switch } from "@/components/ui/switch"
 import { UserAvatar } from "@/components/user-avatar"
 import { useMounted, useThemeTransition } from "@/components/theme-toggle"
 import { BannerArt } from "@/components/profile/profile-banner"
-import { STATUS_ICONS, STATUS_ICON_KEYS, StatusIcon, isStatusIconKey } from "@/components/status-icon"
+import {
+  STATUS_ICON_KEYS,
+  STATUS_LABEL_KEYS,
+  StatusIcon,
+  isStatusIconKey,
+} from "@/components/status-icon"
 import { Segmented } from "@/components/settings/settings-nav"
 import { ProfilePhotos } from "@/components/settings/profile-photos"
 import { DeleteAccountButton } from "@/components/settings/delete-account"
+import { LanguageSwitcher } from "@/components/language-switcher"
 import { currentUser, followingIds, users } from "@/lib/mock-data"
 import { ACCENTS, accentVars, isHexColor } from "@/lib/accent"
-import { remainingLabel } from "@/lib/glow"
+import { remainingMs } from "@/lib/glow"
 import { useNow } from "@/hooks/useNow"
 import { useMe, useViewer, viewerActions } from "@/lib/viewer-store"
 import { updateProfile } from "@/lib/actions/viewer"
 import { isMockMode } from "@/lib/env"
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/lib/i18n/context"
+import type { MessageKey } from "@/lib/i18n/messages"
 
 
-const BANNERS: { value: BannerStyle; label: string }[] = [
-  { value: "aurora", label: "Аврора" },
-  { value: "mesh", label: "Меш" },
-  { value: "grid", label: "Сітка" },
-  { value: "solid", label: "Заливка" },
-  { value: "image", label: "Фото" },
+const BANNERS: { value: BannerStyle; labelKey: MessageKey }[] = [
+  { value: "aurora", labelKey: "settings.banner.aurora" },
+  { value: "mesh", labelKey: "settings.banner.mesh" },
+  { value: "grid", labelKey: "settings.banner.grid" },
+  { value: "solid", labelKey: "settings.banner.solid" },
+  { value: "image", labelKey: "settings.banner.image" },
 ]
 
 const EXPIRY = [
-  { value: "1h", label: "1 год", ms: 3_600_000 },
-  { value: "4h", label: "4 год", ms: 4 * 3_600_000 },
-  { value: "24h", label: "24 год", ms: 24 * 3_600_000 },
-  { value: "7d", label: "7 днів", ms: 7 * 24 * 3_600_000 },
-  { value: "never", label: "Назавжди", ms: 0 },
+  { value: "1h", labelKey: "settings.expiry.1h", ms: 3_600_000 },
+  { value: "4h", labelKey: "settings.expiry.4h", ms: 4 * 3_600_000 },
+  { value: "24h", labelKey: "settings.expiry.24h", ms: 24 * 3_600_000 },
+  { value: "7d", labelKey: "settings.expiry.7d", ms: 7 * 24 * 3_600_000 },
+  { value: "never", labelKey: "settings.expiry.never", ms: 0 },
 ] as const
 type ExpiryKey = (typeof EXPIRY)[number]["value"]
 
@@ -79,6 +87,16 @@ function useDebouncedSave() {
 function StylePreview() {
   const me = useMe()
   const now = useNow()
+  const { t } = useI18n()
+  const ms = remainingMs(me.statusExpiresAt, now)
+  const statusLeft =
+    ms === Infinity || !me.statusExpiresAt
+      ? ""
+      : ms <= 0
+        ? t("glow.expired")
+        : Math.round(ms / 60_000) < 60
+          ? t("glow.remainingMinutes", { m: Math.round(ms / 60_000) })
+          : t("glow.remainingHours", { h: Math.floor(ms / 3_600_000) })
   return (
     <div style={accentVars(me.accentColor)} className="overflow-hidden rounded-xl border bg-background">
       <div className="relative h-24">
@@ -91,7 +109,7 @@ function StylePreview() {
             <UserAvatar user={me} size="xl" className="relative size-16 rounded-full ring-4 ring-background" />
           </span>
           <motion.span layout className="rounded-full px-3 py-1 text-xs font-medium" style={{ background: "var(--accent-user)", color: "var(--accent-user-fg)" }}>
-            Читати
+            {t("settings.style.readButton")}
           </motion.span>
         </div>
         <p className="mt-2 text-sm font-semibold">{me.name}</p>
@@ -100,7 +118,7 @@ function StylePreview() {
           <p className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs" style={{ borderColor: "color-mix(in oklab, var(--accent-user) 35%, var(--border))" }}>
             {isStatusIconKey(me.statusIcon) ? <StatusIcon icon={me.statusIcon} className="size-3 text-[var(--accent-user)]" /> : <Quote className="size-3 shrink-0 text-[var(--accent-user)]" />}
             <span className="truncate">{me.status}</span>
-            {me.statusExpiresAt && <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{remainingLabel(me.statusExpiresAt, now)}</span>}
+            {me.statusExpiresAt && <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{statusLeft}</span>}
           </p>
         )}
       </div>
@@ -112,6 +130,8 @@ export function SettingsView() {
   const { theme } = useTheme()
   const switchTheme = useThemeTransition()
   const mounted = useMounted()
+  const { t } = useI18n()
+  const [lastfmHintBefore, lastfmHintAfter = ""] = t("settings.style.lastfmHint").split("Last.fm")
   const { profile, people = [] } = useViewer()
   const me = useMe()
   const now = useNow()
@@ -148,7 +168,7 @@ export function SettingsView() {
     const patch = { name: name.trim() || profile.name, bio, status: status.trim(), statusExpiresAt, statusIcon: status.trim() ? statusIcon : null }
     viewerActions.updateProfile(patch)
     const res = await updateProfile(patch)
-    if (res.ok) toast.success("Профіль збережено", { description: res.mock && isMockMode ? "Демо-режим: збережено в цьому браузері" : undefined })
+    if (res.ok) toast.success(t("settings.profile.saved"), { description: res.mock && isMockMode ? t("settings.profile.savedDemo") : undefined })
     else toast.error(res.error)
   }
 
@@ -156,7 +176,7 @@ export function SettingsView() {
   const toggleTop = (id: string) => {
     const has = profile.top4.includes(id)
     if (!has && profile.top4.length >= 4) {
-      toast("У топі лише 4 місця", { description: "Приберіть когось, щоб додати нову людину." })
+      toast(t("settings.style.top4Limit"), { description: t("settings.style.top4LimitDesc") })
       return
     }
     style({ top4: has ? profile.top4.filter((x) => x !== id) : [...profile.top4, id] })
@@ -167,27 +187,27 @@ export function SettingsView() {
     <>
       <Card id="profile" className="scroll-mt-20 gap-0 py-0">
         <CardHeader className="pt-5">
-          <CardTitle>Профіль</CardTitle>
-          <CardDescription>Так вас бачать інші. Нік змінюється лише під час реєстрації.</CardDescription>
+          <CardTitle>{t("settings.profile.title")}</CardTitle>
+          <CardDescription>{t("settings.profile.desc")}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 pt-4 pb-5 sm:grid-cols-2">
           {!isMockMode && <ProfilePhotos />}
           <div className="grid gap-1.5">
-            <Label htmlFor="name">Ім&apos;я</Label>
+            <Label htmlFor="name">{t("settings.profile.name")}</Label>
             <Input id="name" value={name} maxLength={50} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="username">Нік</Label>
+            <Label htmlFor="username">{t("settings.profile.username")}</Label>
             <div className="flex h-9 overflow-hidden rounded-md border border-input bg-subtle">
               <span className="flex items-center border-r px-3 font-mono text-xs text-muted-foreground">lumyn.space/</span>
               <input id="username" value={profile.username} readOnly className="min-w-0 flex-1 bg-transparent px-3 text-sm text-muted-foreground outline-none" />
             </div>
           </div>
           <div className="grid gap-1.5 sm:col-span-2">
-            <Label htmlFor="status">Статус</Label>
+            <Label htmlFor="status">{t("settings.profile.status")}</Label>
             <div className="relative">
               <Quote className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input id="status" value={status} maxLength={140} onChange={(e) => setStatus(e.target.value)} className="pl-8" placeholder="чим живете зараз?" />
+              <Input id="status" value={status} maxLength={140} onChange={(e) => setStatus(e.target.value)} className="pl-8" placeholder={t("settings.profile.statusPlaceholder")} />
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {STATUS_ICON_KEYS.map((k) => (
                   <button
@@ -196,41 +216,41 @@ export function SettingsView() {
                     aria-pressed={statusIcon === k}
                     onClick={() => {
                       setStatusIcon(statusIcon === k ? null : k)
-                      if (!status.trim()) setStatus(STATUS_ICONS[k].label)
+                      if (!status.trim()) setStatus(t(STATUS_LABEL_KEYS[k]))
                     }}
                     className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs hover:bg-muted", statusIcon === k && "border-foreground bg-muted")}
                   >
-                    <StatusIcon icon={k} className="size-3.5" />
-                    {STATUS_ICONS[k].label}
+                    <StatusIcon icon={k} className="size-3.5" label={t(STATUS_LABEL_KEYS[k])} />
+                    {t(STATUS_LABEL_KEYS[k])}
                   </button>
                 ))}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Timer className="size-3.5" /> Зникне через</span>
-              <Segmented id="expiry" value={expiry} onChange={setExpiry} options={EXPIRY.map((e) => ({ value: e.value, label: e.label }))} />
+              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Timer className="size-3.5" /> {t("settings.profile.expiresIn")}</span>
+              <Segmented id="expiry" value={expiry} onChange={setExpiry} options={EXPIRY.map((e) => ({ value: e.value, label: t(e.labelKey) }))} />
             </div>
           </div>
           <div className="grid gap-1.5 sm:col-span-2">
-            <Label htmlFor="bio">Про себе</Label>
+            <Label htmlFor="bio">{t("settings.profile.bio")}</Label>
             <Textarea id="bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={300} className="min-h-24" />
           </div>
         </CardContent>
         <CardFooter className="justify-between py-3">
           <span className="text-sm text-muted-foreground tabular">{bio.length}/300</span>
-          <Button size="sm" onClick={saveProfile}>Зберегти</Button>
+          <Button size="sm" onClick={saveProfile}>{t("common.save")}</Button>
         </CardFooter>
       </Card>
 
       <Card id="style" className="scroll-mt-20 gap-0 py-0">
         <CardHeader className="pt-5">
-          <CardTitle>Стиль профілю</CardTitle>
-          <CardDescription>Акцент фарбує банер, кнопки й підсвітку ваших дописів у чужих стрічках. Зберігається одразу.</CardDescription>
+          <CardTitle>{t("settings.style.title")}</CardTitle>
+          <CardDescription>{t("settings.style.desc")}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6 pt-4 pb-5 lg:grid-cols-[1fr_260px]">
           <div className="space-y-6">
             <div>
-              <Label className="mb-2.5">Акцент</Label>
+              <Label className="mb-2.5">{t("settings.style.accent")}</Label>
               <div className="flex flex-wrap items-center gap-2.5">
                 {ACCENTS.map((a) => {
                   const active = profile.accentColor === a.value
@@ -242,16 +262,16 @@ export function SettingsView() {
                     </button>
                   )
                 })}
-                <label className="relative grid size-9 cursor-pointer place-items-center rounded-full border border-dashed text-muted-foreground transition-colors hover:text-foreground" title="Свій колір">
+                <label className="relative grid size-9 cursor-pointer place-items-center rounded-full border border-dashed text-muted-foreground transition-colors hover:text-foreground" title={t("settings.style.customColor")}>
                   <Pipette className="size-4" />
-                  <input type="color" value={profile.accentColor} onChange={(e) => isHexColor(e.target.value) && style({ accentColor: e.target.value.toLowerCase() })} className="absolute inset-0 cursor-pointer opacity-0" aria-label="Свій колір" />
+                  <input type="color" value={profile.accentColor} onChange={(e) => isHexColor(e.target.value) && style({ accentColor: e.target.value.toLowerCase() })} className="absolute inset-0 cursor-pointer opacity-0" aria-label={t("settings.style.customColor")} />
                 </label>
                 <span className="font-mono text-xs text-muted-foreground">{profile.accentColor}</span>
               </div>
             </div>
 
             <div style={accentVars(profile.accentColor)}>
-              <Label className="mb-2.5">Банер</Label>
+              <Label className="mb-2.5">{t("settings.style.banner")}</Label>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                 {BANNERS.map((b) => {
                   const active = profile.bannerStyle === b.value
@@ -260,7 +280,7 @@ export function SettingsView() {
                       <span className={cn("relative block h-14 overflow-hidden rounded-lg ring-offset-2 ring-offset-background transition-shadow", active ? "ring-2 ring-[var(--accent-user)]" : "ring-1 ring-border group-hover:ring-foreground/30")}>
                         <BannerArt style={b.value} coverUrl={isMockMode ? currentUser.coverUrl : me.coverUrl} />
                       </span>
-                      <span className={cn("mt-1.5 block text-xs", active ? "font-medium" : "text-muted-foreground")}>{b.label}</span>
+                      <span className={cn("mt-1.5 block text-xs", active ? "font-medium" : "text-muted-foreground")}>{t(b.labelKey)}</span>
                     </button>
                   )
                 })}
@@ -268,10 +288,10 @@ export function SettingsView() {
             </div>
 
             <div>
-              <Label className="mb-1">Топ-4</Label>
-              <p className="mb-2.5 text-xs text-muted-foreground">Четверо людей на видноті у профілі. Порядок — як оберете.</p>
+              <Label className="mb-1">{t("settings.style.top4")}</Label>
+              <p className="mb-2.5 text-xs text-muted-foreground">{t("settings.style.top4Desc")}</p>
               <div className="flex flex-wrap gap-2">
-                {candidates.length === 0 && <p className="text-xs text-muted-foreground">Підпишіться на когось — і тут з&apos;являться люди для Топ-4.</p>}
+                {candidates.length === 0 && <p className="text-xs text-muted-foreground">{t("settings.style.top4Empty")}</p>}
                 {candidates.map((u) => {
                   const idx = profile.top4.indexOf(u.id)
                   const on = idx >= 0
@@ -282,7 +302,7 @@ export function SettingsView() {
                         {on && <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute -top-1 -right-1 grid size-3.5 place-items-center rounded-full bg-foreground font-mono text-[9px] text-background">{idx + 1}</motion.span>}
                       </span>
                       {u.name.split(" ")[0]}
-                      {isMockMode && followingIds.has(u.id) && !on && <span className="text-[10px] text-muted-foreground">· читаєте</span>}
+                      {isMockMode && followingIds.has(u.id) && !on && <span className="text-[10px] text-muted-foreground">· {t("settings.style.reading")}</span>}
                     </button>
                   )
                 })}
@@ -290,13 +310,13 @@ export function SettingsView() {
             </div>
 
             <div>
-              <Label className="mb-2.5"><Music2 className="size-4" /> Зараз грає</Label>
+              <Label className="mb-2.5"><Music2 className="size-4" /> {t("settings.style.nowPlaying")}</Label>
               <div className="flex flex-wrap items-center gap-2">
                 <Input
                   value={lastfm}
                   maxLength={15}
-                  placeholder="Нік у Last.fm"
-                  aria-label="Нік у Last.fm"
+                  placeholder={t("settings.style.lastfmPlaceholder")}
+                  aria-label={t("settings.style.lastfmPlaceholder")}
                   className="max-w-56"
                   onChange={(e) => setLastfm(e.target.value)}
                   onBlur={() => {
@@ -305,17 +325,17 @@ export function SettingsView() {
                   }}
                 />
                 <span className="text-xs text-muted-foreground">
-                  Підключіть Spotify/Apple Music до <a href="https://www.last.fm/settings/applications" target="_blank" rel="noreferrer" className="underline">Last.fm</a> — трек підтягнеться сам. Або введіть вручну:
+                  {lastfmHintBefore}<a href="https://www.last.fm/settings/applications" target="_blank" rel="noreferrer" className="underline">Last.fm</a>{lastfmHintAfter}
                 </span>
               </div>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <Input value={track.title} maxLength={60} placeholder="Трек" onChange={(e) => setTrack((t) => ({ ...t, title: e.target.value }))} onBlur={() => style({ nowPlaying: track.title.trim() ? { title: track.title.trim(), artist: track.artist.trim() } : null })} />
-                <Input value={track.artist} maxLength={60} placeholder="Виконавець" onChange={(e) => setTrack((t) => ({ ...t, artist: e.target.value }))} onBlur={() => style({ nowPlaying: track.title.trim() ? { title: track.title.trim(), artist: track.artist.trim() } : null })} />
+                <Input value={track.title} maxLength={60} placeholder={t("settings.style.track")} onChange={(e) => setTrack((t) => ({ ...t, title: e.target.value }))} onBlur={() => style({ nowPlaying: track.title.trim() ? { title: track.title.trim(), artist: track.artist.trim() } : null })} />
+                <Input value={track.artist} maxLength={60} placeholder={t("settings.style.artist")} onChange={(e) => setTrack((t) => ({ ...t, artist: e.target.value }))} onBlur={() => style({ nowPlaying: track.title.trim() ? { title: track.title.trim(), artist: track.artist.trim() } : null })} />
               </div>
             </div>
           </div>
           <div className="lg:sticky lg:top-20 lg:self-start">
-            <p className="mb-2 text-xs font-medium text-muted-foreground">Попередній перегляд</p>
+            <p className="mb-2 text-xs font-medium text-muted-foreground">{t("settings.style.preview")}</p>
             <StylePreview />
           </div>
         </CardContent>
@@ -323,8 +343,8 @@ export function SettingsView() {
 
       <Card id="appearance" className="scroll-mt-20 gap-0 py-0">
         <CardHeader className="pt-5">
-          <CardTitle>Тема</CardTitle>
-          <CardDescription>Як виглядає Lumyn на цьому пристрої.</CardDescription>
+          <CardTitle>{t("settings.theme.title")}</CardTitle>
+          <CardDescription>{t("settings.theme.desc")}</CardDescription>
         </CardHeader>
         <CardContent className="grid grid-cols-3 gap-3 pt-4 pb-5">
           {(["system", "light", "dark"] as const).map((m) => {
@@ -334,20 +354,30 @@ export function SettingsView() {
                 <div className={cn("relative rounded-lg p-0.5 transition-shadow", active ? "ring-2 ring-brand" : "ring-1 ring-transparent group-hover:ring-border")}>
                   <ThemePreview mode={m} />
                 </div>
-                <p className={cn("mt-2 text-sm", active ? "font-medium" : "text-muted-foreground")}>{m === "system" ? "Як у системі" : m === "light" ? "Світла" : "Темна"}</p>
+                <p className={cn("mt-2 text-sm", active ? "font-medium" : "text-muted-foreground")}>{t(m === "system" ? "settings.theme.system" : m === "light" ? "settings.theme.light" : "settings.theme.dark")}</p>
               </button>
             )
           })}
         </CardContent>
       </Card>
 
+      <Card id="language" className="scroll-mt-20 gap-0 py-0">
+        <CardHeader className="pt-5">
+          <CardTitle>{t("settings.language.title")}</CardTitle>
+          <CardDescription>{t("settings.language.desc")}</CardDescription>
+        </CardHeader>
+        <CardContent className="pt-2 pb-5">
+          <LanguageSwitcher variant="list" />
+        </CardContent>
+      </Card>
+
       <Card id="notifications" className="scroll-mt-20 gap-0 py-0">
         <CardHeader className="pt-5">
-          <CardTitle>Сповіщення</CardTitle>
-          <CardDescription>Лише справжні події. Без «вас давно не було», без стріків і фейкових лічильників.</CardDescription>
+          <CardTitle>{t("settings.notifications.title")}</CardTitle>
+          <CardDescription>{t("settings.notifications.desc")}</CardDescription>
         </CardHeader>
         <CardContent className="divide-y pt-2 pb-2">
-          {[["Світло на ваших дописах", true], ["Відповіді та згадки", true], ["Нові читачі й запити", true], ["Друзі приєдналися до Lumyn", true], ["Особисті повідомлення", true]].map(([label, on]) => (
+          {[[t("settings.notifications.light"), true], [t("settings.notifications.replies"), true], [t("settings.notifications.follows"), true], [t("settings.notifications.friends"), true], [t("settings.notifications.messages"), true]].map(([label, on]) => (
             <label key={label as string} className="flex items-center justify-between py-3 text-sm">
               {label}
               <Switch defaultChecked={on as boolean} />
@@ -358,12 +388,12 @@ export function SettingsView() {
 
       <Card id="danger" className="scroll-mt-20 gap-0 border-destructive/40 py-0">
         <CardHeader className="pt-5">
-          <CardTitle>Видалити акаунт</CardTitle>
-          <CardDescription>Профіль, дописи й повідомлення буде видалено назавжди. Цю дію неможливо скасувати.</CardDescription>
+          <CardTitle>{t("settings.danger.title")}</CardTitle>
+          <CardDescription>{t("settings.danger.desc")}</CardDescription>
         </CardHeader>
         <CardFooter className="mt-5 justify-between border-destructive/30 bg-destructive/5 py-3">
-          {isMockMode ? <Button variant="ghost" size="sm" onClick={() => { viewerActions.reset(); toast("Демо-дані скинуто") }}>Скинути демо</Button> : <span />}
-          {isMockMode ? <Button variant="destructive" size="sm" onClick={() => toast.error("У демо-режимі акаунт не видаляється")}>Видалити акаунт</Button> : <DeleteAccountButton />}
+          {isMockMode ? <Button variant="ghost" size="sm" onClick={() => { viewerActions.reset(); toast(t("settings.danger.resetToast")) }}>{t("settings.danger.resetDemo")}</Button> : <span />}
+          {isMockMode ? <Button variant="destructive" size="sm" onClick={() => toast.error(t("settings.danger.deleteDemo"))}>{t("settings.danger.delete")}</Button> : <DeleteAccountButton />}
         </CardFooter>
       </Card>
     </>

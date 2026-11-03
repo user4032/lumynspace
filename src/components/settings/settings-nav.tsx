@@ -3,22 +3,27 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { motion } from "framer-motion"
-import { Palette, Shield, ChartColumn, Frame } from "lucide-react"
+import { Palette, Shield, ChartColumn, Frame, type LucideIcon } from "lucide-react"
 import { CloseFriendsIcon } from "@/components/icons"
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/lib/i18n/context"
+import type { MessageKey } from "@/lib/i18n/messages"
 
-export const SETTINGS_NAV = [
-  { href: "/settings", label: "Профіль і стиль", icon: Palette },
-  { href: "/settings/frames", label: "Рамки", icon: Frame },
-  { href: "/settings/analytics", label: "Ваша активність", icon: ChartColumn },
-  { href: "/settings/privacy", label: "Приватність і безпека", icon: Shield },
-  { href: "/settings/close-friends", label: "Близькі друзі", icon: CloseFriendsIcon },
-] as const
+type SettingsNavIcon = LucideIcon | typeof CloseFriendsIcon
+
+export const SETTINGS_NAV: { href: string; labelKey: MessageKey; icon: SettingsNavIcon }[] = [
+  { href: "/settings", labelKey: "settings.nav.profile", icon: Palette },
+  { href: "/settings/frames", labelKey: "settings.nav.frames", icon: Frame },
+  { href: "/settings/analytics", labelKey: "settings.nav.analytics", icon: ChartColumn },
+  { href: "/settings/privacy", labelKey: "settings.nav.privacy", icon: Shield },
+  { href: "/settings/close-friends", labelKey: "settings.nav.closeFriends", icon: CloseFriendsIcon },
+]
 
 export function SettingsNav() {
   const pathname = usePathname()
+  const { t } = useI18n()
   return (
-    <nav aria-label="Розділи налаштувань" className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 md:sticky md:top-20 md:mx-0 md:h-fit md:flex-col md:gap-0.5 md:px-0">
+    <nav aria-label={t("settings.navAria")} className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 md:sticky md:top-20 md:mx-0 md:h-fit md:flex-col md:gap-0.5 md:px-0">
       {SETTINGS_NAV.map((s) => {
         const active = pathname === s.href
         const Icon = s.icon
@@ -40,7 +45,7 @@ export function SettingsNav() {
               />
             )}
             <Icon className="relative size-4" />
-            <span className="relative">{s.label}</span>
+            <span className="relative">{t(s.labelKey)}</span>
           </Link>
         )
       })}

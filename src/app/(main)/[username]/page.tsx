@@ -7,7 +7,7 @@ import { PostSkeleton } from "@/components/feed/post-card"
 import { MockMeOr404 } from "@/components/profile/mock-me-or-404"
 import { isMockMode } from "@/lib/env"
 import { getProfileByUsername, getProfilePage, getUserCommunities } from "@/lib/queries"
-import { communities, currentUser, followingIds, getUserByUsername, photos, postsByUser, users } from "@/lib/mock-data"
+import { communities, currentUser, followingIds, getUserByUsername, photos, postsByUser, repliesByUser, users } from "@/lib/mock-data"
 import { formatCount, plural } from "@/lib/format"
 import type { Post } from "@/types"
 
@@ -65,6 +65,7 @@ async function Profile({ params }: { params: PageProps<"/[username]">["params"] 
         following={data.following}
         requested={data.requested}
         posts={data.posts}
+        replies={data.replies}
         reposts={data.reposts}
         friends={data.friends}
         top4Users={data.top4}
@@ -96,6 +97,7 @@ async function Profile({ params }: { params: PageProps<"/[username]">["params"] 
       isMe={isMe}
       following={followingIds.has(user.id)}
       posts={postsByUser(user.id)}
+      replies={repliesByUser(user.id)}
       reposts={[]}
       friends={users.filter((u) => u.id !== user.id && !u.isPrivate)}
       photos={photos}

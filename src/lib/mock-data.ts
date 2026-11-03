@@ -658,15 +658,21 @@ const pool = () => (poolCache ??= buildPool())
 /** Ранжований / хронологічний список для вкладки. */
 export function feedFor(tab: FeedTab, prefs: FeedPrefs = { social: 0.5, media: 0.5 }): Post[] {
   const visible = pool().filter((x) => !x.replyTo)
+  const activityReplies = visible
+    .flatMap((post) => repliesFor(post.id)
+      .filter((reply) => followingIds.has(reply.author.id))
+      .map((reply) => ({ ...reply, replyContext: post })))
   if (tab === "following") {
-    return visible
+    return [...visible
       .filter((x) => followingIds.has(x.author.id))
+      , ...activityReplies]
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
   }
-  return visible
+  const recommended = visible
     .map((post) => ({ post, score: scorePost(post, prefs) }))
     .sort((a, b) => b.score - a.score)
     .map(({ post }) => ({ ...post, reason: reasonFor(post) }))
+  return [...activityReplies.slice(0, 6), ...recommended]
 }
 
 export function getMockFeedPage(tab: FeedTab, q: FeedQuery): FeedPage {
@@ -708,6 +714,11 @@ export const postsByUser = (userId: string) => {
     }),
   ]
 }
+
+export const repliesByUser = (userId: string) =>
+  pool().flatMap((post) => repliesFor(post.id)
+    .filter((reply) => reply.author.id === userId)
+    .map((reply) => ({ ...reply, replyContext: post })))
 
 export const postsByCommunity = (slug: string) =>
   pool().filter((x) => x.community?.slug === slug).slice(0, 8)
