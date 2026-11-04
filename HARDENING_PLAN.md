@@ -1,6 +1,6 @@
 # Lumyn: hardening execution
 
-Baseline: branch `codex/hardening-20261103`, snapshot `261b51e`. Existing source changes are preserved. Production release `decf39030d61f59293f11b554bc6e77b16133387` passed all 24 tests, full lint, TypeScript, runtime audit (0), Linux build, candidate and local/public HTTP checks on 4 November 2026. Backup: `/home/ubuntu/lumyn.before-decf39030d61f59293f11b554bc6e77b16133387`. Deployment tooling/documentation may have later commits; `/api/health` and `release.json` identify the exact deployed application source.
+Baseline: branch `codex/hardening-20261103`, snapshot `261b51e`. Existing source changes are preserved. Production release `c8076770f5c81f3ffc44e937735b37da45456d77` passed all 26 tests, full lint, TypeScript, runtime audit (0), Linux build, candidate and local/public HTTP checks on 4 November 2026. Backup: `/home/ubuntu/lumyn.before-c8076770f5c81f3ffc44e937735b37da45456d77`. Deployment tooling/documentation may have later commits; `/api/health` and `release.json` identify the exact deployed application source.
 
 | Step | Status | Exit criterion |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Baseline: branch `codex/hardening-20261103`, snapshot `261b51e`. Existing source
 | 8. Product consistency | Streak card removed; following terminology aligned and deployed | Browser verification pending |
 | 9. Draft recovery | Device-local account/context drafts implemented | Browser navigation/reload, logout/switch, storage failure tests |
 | 10. Network reliability | Request generation and signed-URL refresh implemented/tested | Real browser slow/offline and long-open chat checks |
-| 11. Regression and monitoring | 24 tests plus updates SQL scenarios; CI/health/logging implemented | CI execution and operator alerting pending |
+| 11. Regression and monitoring | 26 tests plus updates SQL scenarios; CI/health/logging implemented | CI execution and operator alerting pending |
 | 12. Controlled deployment | Versioned artifact, candidate, production/public checks and preserved app backup verified | Rollback drill, DB restore and pilot pending |
 
 Supabase schema changes require management access. Native Chrome automation could not verify the current URL and stopped; no dashboard changes have been made. SQL will be supplied as reviewable migrations and tested locally before application. A separate Supabase project and real-user pilot require external setup/participation; they must not be reported as completed without verification.
@@ -29,4 +29,4 @@ The user's existing 2FA happy path works according to their manual check. The au
 
 4 November incident follow-up: `for_you_feed` returned HTTP 405 after the request guard tried to increment a write counter in PostgREST's READ ONLY transaction for a STABLE RPC invoked with POST. Reproduced SQLSTATE 25006 in the isolated test. The guard now checks transaction access mode before updating counters; MFA/account checks still run for read-only calls. `supabase/fix-read-only-rpc.sql` was tested and the user reported `Success` applying it, then confirmed that posts appeared again. Full production schema state has not been inspected through management access.
 
-React #418 also had a concrete HTML cause: StoryEntry nested its add button inside the avatar button. The controls are now siblings, with an SSR-to-DOM hydration regression and independent click-action checks. All 26 tests pass; application deployment is in progress for this follow-up.
+React #418 also had a concrete HTML cause: StoryEntry nested its add button inside the avatar button. The controls are now siblings, with an SSR-to-DOM hydration regression and independent click-action checks. All 26 tests pass and the application fix was deployed as `c807677` with successful candidate and public HTTP verification. This is a DOM regression test, not a claim that every authenticated flow was manually exercised in Chrome.
