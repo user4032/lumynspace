@@ -348,7 +348,7 @@ export function LandingView() {
     <Link href="/privacy" className="hover:text-foreground">Конфіденційність</Link>
     <Link href="/guidelines" className="hover:text-foreground">Правила спільноти</Link>
     </div>
-  <span>Хмельницький</span>
+  <span>OZHKHVSKI</span>
 </footer>
     </div>
   )

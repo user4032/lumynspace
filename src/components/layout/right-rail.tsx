@@ -189,7 +189,7 @@ export async function RightRail() {
         <Link href="/contact" className="hover:text-foreground">{tr.t("footer.contact")}</Link>
         <Link href="/terms" className="hover:text-foreground">{tr.t("footer.terms")}</Link>
         <Link href="/privacy" className="hover:text-foreground">{tr.t("footer.privacy")}</Link>
-        <span className="w-full pt-1 opacity-70">© 2026 Lumyn</span>
+        <span className="w-full pt-1 opacity-70">© 2026 Lumyn · OZHKHVSKI</span>
       </footer>
     </aside>
   )

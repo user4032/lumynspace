@@ -61,6 +61,7 @@ export function UserAvatar({
   showOnline = false,
   frame,
   frameExpiresAt,
+  borderless = false,
 }: {
   user: Pick<User, "username" | "name" | "avatarUrl" | "online"> & Partial<Pick<User, "frame" | "frameExpiresAt">>
   size?: keyof typeof sizes
@@ -69,6 +70,7 @@ export function UserAvatar({
   /** явна рамка (перекриває user.frame) */
   frame?: string | null
   frameExpiresAt?: string | null
+  borderless?: boolean
 }) {
   const [broken, setBroken] = useState<string | null>(null)
   const rawAvatar = user.avatarUrl ?? null
@@ -114,7 +116,7 @@ export function UserAvatar({
           style={{ backgroundImage: avatarGradient(user.username) }}
         />
       )}
-      <span className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-foreground/10" />
+      {!borderless && <span className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-foreground/10" />}
       {!activeFrame && showOnline && user.online && (
         <span className={cn("absolute right-0 bottom-0 rounded-full bg-emerald-500 ring-background", dots[size])} />
       )}

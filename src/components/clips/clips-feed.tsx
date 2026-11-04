@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
-import { Clapperboard, MessageCircle, Volume2, VolumeX, X } from "lucide-react"
+import { Clapperboard, MessageCircle, X } from "lucide-react"
 import type { Post } from "@/types"
 import { UserAvatar } from "@/components/user-avatar"
 import { VerifiedBadge } from "@/components/verified-badge"
@@ -20,12 +20,11 @@ import { cn } from "@/lib/utils"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { resolveFeedRows } from "@/lib/feed-map"
 import type { FeedPostRow } from "@/types/database"
+import { ClipAudioControls, ClipMedia, type ClipAudio } from "./clip-media"
 
 /** Один кліп: вертикальне відео на весь екран, автовідтворення при скролі */
-function Clip({ post, index }: { post: Post; index: number }) {
+function Clip({ post, index, audio }: { post: Post; index: number; audio: ClipAudio }) {
   const video = post.media.find((m) => m.type === "video")
-  const videoRef = useRef<HTMLVideoElement | null>(null)
-  const [muted, setMuted] = useState(true)
   const [flash, setFlash] = useState(0)
   const [openComments, setOpenComments] = useState(false)
   const [replies, setReplies] = useState<Post[]>([])
@@ -52,30 +51,7 @@ function Clip({ post, index }: { post: Post; index: number }) {
       })
   }, [openComments, post.id, replies.length])
 
-  useEffect(() => {
-    const el = videoRef.current
-    if (!el) return
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting && e.intersectionRatio > 0.6) void el.play().catch(() => undefined)
-          else el.pause()
-        }
-      },
-      { threshold: [0, 0.6, 1] }
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-
   if (video?.type !== "video") return null
-
-  const togglePlay = () => {
-    const el = videoRef.current
-    if (!el) return
-    if (el.paused) void el.play().catch(() => undefined)
-    else el.pause()
-  }
 
   return (
     <section
@@ -91,45 +67,15 @@ function Clip({ post, index }: { post: Post; index: number }) {
         />
       )}
 
-      {/* розмите тло-заливка: горизонтальні відео без чорних смуг */}
-      <video
-        src={video.url}
-        muted
-        loop
-        playsInline
-        autoPlay
-        preload="metadata"
-        aria-hidden
-        className="absolute inset-0 size-full scale-110 object-cover blur-2xl brightness-[0.35] saturate-150"
-      />
-      <video
-        ref={videoRef}
-        src={video.url}
-        muted={muted}
-        loop
-        playsInline
-        preload={index < 2 ? "auto" : "metadata"}
-        onClick={togglePlay}
-        className="relative h-full w-full cursor-pointer object-contain"
-      />
+      <ClipMedia src={video.url} audio={audio} preload={index < 2 ? "auto" : "metadata"} />
 
       {/* затемнення під текстом */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/75 to-transparent" />
 
-      {/* звук */}
-      <button
-        type="button"
-        aria-label={muted ? "Увімкнути звук" : "Вимкнути звук"}
-        onClick={() => setMuted((m) => !m)}
-        className="absolute top-3 right-3 z-20 grid size-9 place-items-center rounded-full bg-black/50 text-white backdrop-blur transition-colors hover:bg-black/70"
-      >
-        {muted ? <VolumeX className="size-4.5" /> : <Volume2 className="size-4.5" />}
-      </button>
-
       {/* дії праворуч */}
       <div className="absolute right-2.5 bottom-24 z-20 flex flex-col items-center gap-4 text-white">
         <div className="flex flex-col items-center gap-1">
-          <LightButton lit={light.lit} count={light.lights} onToggle={light.toggle} size="lg" className="text-white hover:text-white" />
+          <LightButton lit={light.lit} count={light.lights} onToggle={light.toggle} size="lg" layout="stacked" className="text-white hover:text-white" />
         </div>
         <button
           type="button"
@@ -152,7 +98,7 @@ function Clip({ post, index }: { post: Post; index: number }) {
       {/* автор і опис */}
       <div className="absolute inset-x-0 bottom-0 z-20 p-4 pb-6 pr-20 text-white">
         <Link href={`/${post.author.username}`} className="flex items-center gap-2.5">
-          <UserAvatar user={post.author} size="lg" className="ring-2 ring-white/25" />
+          <UserAvatar user={post.author} size="lg" borderless />
           <span className="min-w-0">
             <span className="flex items-center gap-1 truncate text-sm font-semibold">
               {post.author.name}
@@ -223,10 +169,12 @@ function Clip({ post, index }: { post: Post; index: number }) {
 /** Стрічка кліпів: вертикальний snap-скрол, як у Shorts/Reels */
 export function ClipsFeed({ posts }: { posts: Post[] }) {
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const [audio, setAudio] = useState<ClipAudio>({ muted: true, volume: 1 })
 
   useEffect(() => {
     // хапає клавіші ↑/↓ для перемикання кліпів
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable=true], [role=slider]"))) return
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return
       const el = containerRef.current
       if (!el) return
@@ -254,13 +202,16 @@ export function ClipsFeed({ posts }: { posts: Post[] }) {
     )
 
   return (
-    <div
-      ref={containerRef}
-      className="no-scrollbar h-[calc(100dvh-3.5rem-4rem)] snap-y snap-mandatory overflow-y-auto overscroll-contain md:h-[calc(100dvh-3.5rem)]"
-    >
-      {posts.map((p, i) => (
-        <Clip key={p.clientKey ?? p.id} post={p} index={i} />
-      ))}
+    <div className="relative h-[calc(100dvh-3.5rem-4rem)] bg-black md:h-[calc(100dvh-3.5rem)]">
+      <ClipAudioControls audio={audio} onChange={setAudio} />
+      <div
+        ref={containerRef}
+        className="no-scrollbar h-full snap-y snap-mandatory overflow-y-auto overscroll-contain"
+      >
+        {posts.map((p, i) => (
+          <Clip key={p.clientKey ?? p.id} post={p} index={i} audio={audio} />
+        ))}
+      </div>
     </div>
   )
 }

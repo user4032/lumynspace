@@ -102,7 +102,7 @@ export function LegalShell({ children }: { children: React.ReactNode }) {
         <div className="border-t border-border/60">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-5 py-4 text-xs text-muted-foreground">
             <span>© {mounted ? new Date().getFullYear() : 2026} Lumyn. Усі права захищено.</span>
-            <span>Зроблено в Хмельницькому 🇺🇦</span>
+            <span>OZHKHVSKI</span>
           </div>
         </div>
       </footer>

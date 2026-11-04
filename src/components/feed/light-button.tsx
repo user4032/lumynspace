@@ -24,6 +24,7 @@ export function LightButton({
   size = "md",
   disabled = false,
   className,
+  layout = "inline",
 }: {
   lit: boolean
   count: number
@@ -32,6 +33,7 @@ export function LightButton({
   /** Glow-допис згас: світло вже не зарахується. */
   disabled?: boolean
   className?: string
+  layout?: "inline" | "stacked"
 }) {
   const { t, locale } = useI18n()
   const reduce = useReducedMotion()
@@ -66,13 +68,14 @@ export function LightButton({
         onToggle()
       }}
       className={cn(
-        "group/light -ml-2 inline-flex h-8 items-center gap-1 rounded-full pr-2 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring",
+        "group/light inline-flex items-center gap-1 rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+        layout === "stacked" ? "flex-col hover:opacity-80" : "-ml-2 h-8 pr-2 hover:bg-muted/60",
         lit ? "text-glow" : "text-muted-foreground hover:text-glow",
         disabled && "cursor-not-allowed opacity-50 hover:bg-transparent hover:text-muted-foreground",
         className
       )}
     >
-      <span className="relative inline-flex p-1.5">
+      <span className={cn("relative inline-flex", layout === "stacked" ? "size-11 items-center justify-center rounded-full bg-black/40 backdrop-blur" : "p-1.5")}>
         {/* лише іскри на клік — без постійного кола, кільця чи світіння */}
         <AnimatePresence>
           {burst > 0 && lit && (
@@ -101,7 +104,7 @@ export function LightButton({
       <span
         className={cn(
           "relative inline-flex h-4 min-w-[1ch] overflow-hidden text-[13px] tabular",
-          lit ? "text-glow" : "text-muted-foreground",
+          layout === "stacked" ? "font-mono text-[11px] text-white" : lit ? "text-glow" : "text-muted-foreground",
         )}
       >
         <AnimatePresence mode="popLayout" initial={false}>
@@ -113,7 +116,7 @@ export function LightButton({
             transition={{ duration: 0.2, ease: "easeOut" }}
             className="leading-4"
           >
-            {count > 0 ? formatCount(count, locale) : ""}
+            {count > 0 || layout === "stacked" ? formatCount(count, locale) : ""}
           </motion.span>
         </AnimatePresence>
       </span>
