@@ -4,9 +4,10 @@ import { useRef, useState, type KeyboardEvent } from "react"
 import { Bold, Braces, Code2, Eye, Heading2, Heading3, HelpCircle, Italic, Link2, List, ListChecks, ListOrdered, Minus, PenLine, Quote, Strikethrough, Table2, Underline, EyeOff, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import { FormattedTextarea } from "@/components/post-text-editor"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ArticleBody } from "./article-body"
+import { RichText } from "@/components/feed/rich-text"
 import { ArticleTableBuilder } from "./article-table-builder"
 import { formatInline, formatLines, insertArticleBlock, MAX_ARTICLE_LENGTH, serializeArticleTable, tableAtSelection, type ArticleTable, type InlineFormat, type LineFormat, type TextEdit } from "@/lib/article-editor"
 
@@ -90,8 +91,8 @@ export function ArticleComposer({ content, onChange, title, summary, categoryLab
         <Button type="button" variant="secondary" size="sm" className="ml-1" disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={openTable}><Table2 /> Таблиця</Button>
       </div>}
       {help && <div className="border-b bg-brand/5 px-4 py-3 text-xs leading-6 text-muted-foreground"><p>Виділіть текст і натисніть кнопку. Повторне натискання знімає форматування.</p><p className="mt-1 font-mono">**жирний** · _курсив_ · ++підкреслений++ · ~~закреслений~~ · ||спойлер|| · `код`</p><p>## Заголовок · &gt; цитата · - список · 1. нумерований · - [ ] чекліст</p><p>Для зміни таблиці поставте курсор усередину її тексту й натисніть «Таблиця».</p></div>}
-      {preview ? <div className="min-h-80 p-5"><p className="mb-4 text-xs text-muted-foreground">Попередній перегляд · {categoryLabel}</p><h2 className="mb-4 text-2xl font-semibold wrap-anywhere">{title || "Заголовок статті"}</h2>{summary && <p className="mb-6 text-muted-foreground wrap-anywhere">{summary}</p>}{content.trim() ? <ArticleBody content={content} /> : <p className="text-sm text-muted-foreground">Додайте текст, щоб побачити його тут.</p>}</div>
-        : <><label htmlFor="update-content" className="sr-only">Текст статті</label><Textarea ref={textRef} id="update-content" value={content} onChange={(e) => { setError(""); onChange(e.target.value) }} onSelect={remember} onKeyDown={shortcut} maxLength={MAX_ARTICLE_LENGTH} aria-describedby="update-content-hint" placeholder="Розкажіть, що змінилося. Виділіть текст, щоб додати форматування…" className="min-h-80 resize-y rounded-none border-0 bg-transparent p-5 text-[15px] leading-7 shadow-none focus-visible:ring-inset" /><div id="update-content-hint" className="flex flex-wrap justify-between gap-2 px-5 pb-3 text-xs text-muted-foreground"><span>Виділіть текст → виберіть форматування</span><span>{content.length}/50 000</span></div></>}
+      {preview ? <div className="min-h-80 p-5"><p className="mb-4 text-xs text-muted-foreground">Попередній перегляд · {categoryLabel}</p><h2 className="mb-4 text-2xl font-semibold wrap-anywhere">{title || "Заголовок статті"}</h2>{summary && <p className="mb-6 text-muted-foreground wrap-anywhere"><RichText text={summary}/></p>}{content.trim() ? <ArticleBody content={content} /> : <p className="text-sm text-muted-foreground">Додайте текст, щоб побачити його тут.</p>}</div>
+        : <><label htmlFor="update-content" className="sr-only">Текст статті</label><FormattedTextarea ref={textRef} id="update-content" value={content} onValueChange={(value) => { setError(""); onChange(value) }} onSelect={remember} onKeyDown={shortcut} maxLength={MAX_ARTICLE_LENGTH} aria-describedby="update-content-hint" placeholder="Розкажіть, що змінилося. Виділіть текст, щоб додати форматування…" className="min-h-80 resize-y rounded-none border-0 bg-transparent p-5 text-[15px] leading-7 shadow-none focus-visible:ring-inset" /><div id="update-content-hint" className="flex flex-wrap justify-between gap-2 px-5 pb-3 text-xs text-muted-foreground"><span>Виділіть текст → виберіть форматування</span><span>{content.length}/50 000</span></div></>}
     </div>
     {error && !link && !table && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {table && <ArticleTableBuilder initial={table.initial} error={error} onClose={() => { setTable(null); setError("") }} onInsert={(value) => { if (apply(insertArticleBlock(content, table.start, table.end, serializeArticleTable(value)))) setTable(null) }} />}

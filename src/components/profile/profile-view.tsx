@@ -32,6 +32,7 @@ import { PostCard } from "@/components/feed/post-card"
 import { PhotoLightbox } from "@/components/feed/photo-lightbox"
 import { formatCount, formatFullDate, formatJoined, plural } from "@/lib/format"
 import { Hint } from "@/components/ui/tooltip"
+import { RichText } from "@/components/feed/rich-text"
 import { cn } from "@/lib/utils"
 import { accentVars, DEFAULT_ACCENT } from "@/lib/accent"
 import { remainingLabel } from "@/lib/glow"
@@ -279,7 +280,7 @@ export function ProfileView({
           </motion.p>
         )}
 
-        {!isBlocked && user.bio && <p className="mt-3 text-[15px] leading-relaxed">{user.bio}</p>}
+        {!isBlocked && user.bio && <p className="mt-3 text-[15px] leading-relaxed"><RichText text={user.bio}/></p>}
 
         {!isBlocked && (
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-muted-foreground">

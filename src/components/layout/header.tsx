@@ -10,7 +10,6 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -21,7 +20,7 @@ import { useMe, viewerActions } from "@/lib/viewer-store"
 import { CloseFriendsIcon } from "@/components/icons"
 import { isMockMode } from "@/lib/env"
 import { signOut } from "@/lib/actions/auth"
-import { Kbd, useCommandMenu } from "./command-menu"
+import { useCommandMenu } from "./command-menu"
 import { useUnreadCounts } from "@/hooks/useUnreadCounts"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { useT } from "@/lib/i18n/context"
@@ -71,10 +70,6 @@ function AuthenticatedHeader() {
           >
             <Search className="size-4" />
             <span className="hidden flex-1 truncate text-left sm:inline">{t("nav.searchPlaceholder")}</span>
-            <span className="hidden items-center gap-1 sm:flex">
-              <Kbd>⌘</Kbd>
-              <Kbd>K</Kbd>
-            </span>
           </button>
         </div>
 
@@ -116,12 +111,12 @@ function AuthenticatedHeader() {
               <DropdownMenuGroup>
                 <DropdownMenuItem asChild>
                   <Link href={`/${me.username}`}>
-                    <User /> {t("nav.profile")} <DropdownMenuShortcut>⇧P</DropdownMenuShortcut>
+                    <User /> {t("nav.profile")}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link href="/settings">
-                    <Settings /> {t("nav.settings")} <DropdownMenuShortcut>⌘,</DropdownMenuShortcut>
+                    <Settings /> {t("nav.settings")}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>

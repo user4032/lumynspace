@@ -1,5 +1,7 @@
 "use client"
 
+import { articlePlainText } from "@/lib/article-markdown"
+
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { UserAvatar } from "@/components/user-avatar"
@@ -74,7 +76,7 @@ function ProfileEmbedCard({ url }: { url: string }) {
             {data.verified && <VerifiedBadge className="size-3.5 shrink-0" />}
           </span>
           <span className={cn("block truncate text-xs", muted)}>@{data.username}</span>
-          {data.bio && <span className={cn("mt-0.5 line-clamp-2 text-[11.5px] leading-snug", muted)}>{data.bio}</span>}
+          {data.bio && <span className={cn("mt-0.5 line-clamp-2 text-[11.5px] leading-snug", muted)}>{articlePlainText(data.bio)}</span>}
           <span className={cn("mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px]", muted)}>
             <span>
               <b className="font-semibold text-foreground tabular">{formatCount(data.followers, locale)}</b>{" "}

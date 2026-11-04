@@ -30,7 +30,6 @@ import { PostMenu } from "./post-menu"
 import { CloseFriendsChip, CommunityLink, GlowBadge, PermanentBadge, ReasonChip } from "./post-meta"
 import { RichText } from "./rich-text"
 import { PostTextEditor } from "@/components/post-text-editor"
-import { articlePlainText } from "@/lib/article-markdown"
 import { BuilderPostContext } from "@/components/projects/builder-post-context"
 import { useI18n } from "@/lib/i18n/context"
 import { useMe } from "@/lib/viewer-store"
@@ -93,13 +92,15 @@ export function PostMediaView({ post }: { post: Post }) {
 }
 
 export function QuotedPost({ quote }: { quote: NonNullable<Post["quote"]> }) {
+  const router=useRouter()
   const now = useNow()
   const { locale, t } = useI18n()
   const image = quote.media.find((media) => media.type === "image")
   return (
-    <Link
-      href={`/post/${quote.id}`}
-      onClick={(e) => e.stopPropagation()}
+    <div
+      role="link" tabIndex={0}
+      onClick={event=>{event.stopPropagation();if((event.target as HTMLElement).closest("a,button,input") || window.getSelection()?.toString())return;router.push(`/post/${quote.id}`)}}
+      onKeyDown={event=>{if(event.target===event.currentTarget && event.key==="Enter"){event.preventDefault();event.stopPropagation();router.push(`/post/${quote.id}`)}}}
       className="mt-3 block rounded-xl border px-3 py-2.5 transition-colors hover:bg-subtle/60"
     >
       <span className="flex items-center gap-1.5 text-[13px]">
@@ -110,7 +111,7 @@ export function QuotedPost({ quote }: { quote: NonNullable<Post["quote"]> }) {
         <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{now ? timeAgo(quote.createdAt, now, locale) : ""}</span>
       </span>
       <span className="mt-1 block line-clamp-6 text-sm leading-snug whitespace-pre-wrap text-foreground/80">
-        {articlePlainText(quote.content) || t("post.mediaPost")}
+        {quote.content ? <RichText text={quote.content}/> : t("post.mediaPost")}
       </span>
       {image?.type === "image" && (
         <Image
@@ -123,7 +124,7 @@ export function QuotedPost({ quote }: { quote: NonNullable<Post["quote"]> }) {
           className="mt-2 max-h-48 w-full rounded-lg border object-cover"
         />
       )}
-    </Link>
+    </div>
   )
 }
 

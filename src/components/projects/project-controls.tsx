@@ -48,7 +48,7 @@ export function ProjectForm({ owner,project }: { owner:string;project?:BuilderPr
     </div>}
     <fieldset disabled={pending} className="space-y-4">
       <label className="block text-sm">Назва<input required maxLength={100} value={value.title} onChange={e=>patch("title",e.target.value)} className={field}/></label>
-      <label className="block text-sm">Що створюєте й для кого<textarea rows={4} maxLength={3000} value={value.description} onChange={e=>patch("description",e.target.value)} className={field}/></label>
+      <label className="block text-sm">Що створюєте й для кого<PostTextEditor rows={4} maxLength={3000} value={value.description} onValueChange={text=>patch("description",text)} className={field}/></label>
       <label className="block text-sm">Демо · необов’язково<input type="url" placeholder="https://…" maxLength={500} value={value.demo_url} onChange={e=>patch("demo_url",e.target.value)} className={field}/></label>
       <label className="block text-sm">Репозиторій · необов’язково<input type="url" placeholder="https://…" maxLength={500} value={value.repository_url} onChange={e=>patch("repository_url",e.target.value)} className={field}/></label>
       <p className="text-xs text-muted-foreground">Сторінку бачать користувачі Lumyn. Для приватного профілю — ваші схвалені читачі та запрошені автори.</p>
@@ -116,7 +116,7 @@ export function ProjectUpdateForm({ id,owner }: { id:string;owner:string }) {
     <fieldset disabled={pending} className="space-y-3">
       <div className="space-y-1 text-sm"><p>Формат</p><ChoiceMenu label="Формат оновлення проєкту" value={value.kind} disabled={pending} options={Object.entries(BUILD_KINDS).map(([value,label])=>({value,label}))} onValueChange={kind=>setValue(current=>({...current,kind:kind as BuildKind,requestId:undefined}))}/></div>
       <label className="block text-sm">Що змінилося<PostTextEditor className={field} rows={4} required maxLength={2000} value={value.content} onValueChange={content=>setValue(current=>({...current,content,requestId:undefined}))}/></label>
-      <label className="block text-sm">Запитання до читачів · необов’язково<textarea className={field} rows={2} maxLength={500} placeholder="Що саме перевірити? Для кого зроблено? Яка відповідь допоможе вам далі?" value={value.question} onChange={e=>setValue(current=>({...current,question:e.target.value,requestId:undefined}))}/></label>
+      <label className="block text-sm">Запитання до читачів · необов’язково<PostTextEditor className={field} rows={2} maxLength={500} placeholder="Що саме перевірити? Для кого зроблено? Яка відповідь допоможе вам далі?" value={value.question} onValueChange={question=>setValue(current=>({...current,question,requestId:undefined}))}/></label>
       <p className="text-xs text-muted-foreground">Постійний допис у вашому профілі та журналі проєкту. Для приватного проєкту публікує власник.</p>
       <Button disabled={!draft.ready || !!draft.recovery || !value.content.trim()}>{pending ? "Публікуємо…" : "Опублікувати оновлення"}</Button>
     </fieldset>

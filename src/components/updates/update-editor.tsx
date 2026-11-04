@@ -7,7 +7,7 @@ import { ArrowLeft, Loader2, Save, Send, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import { FormattedTextarea } from "@/components/post-text-editor"
 import { confirm } from "@/components/ui/confirm-dialog"
 import { ArticleComposer } from "./article-composer"
 import { deleteUpdate, saveUpdate } from "@/lib/actions/updates"
@@ -113,7 +113,7 @@ export function UpdateEditor({ article, ownerId }: { article?: UpdateArticle; ow
       <fieldset disabled={pending || !draft.ready || !!draft.recovery} className="min-w-0 space-y-5 disabled:opacity-70">
         <div className="space-y-2"><label htmlFor="update-title" className="text-sm font-medium">Заголовок <span className="text-muted-foreground">*</span></label><Input id="update-title" value={title} onChange={(e) => change({ title: e.target.value })} maxLength={160} required placeholder="Що нового в Lumyn?" className="h-12 text-base" /></div>
         <div className="space-y-2"><label htmlFor="update-category" className="block text-sm font-medium">Тип оновлення</label><select id="update-category" value={category} onChange={(e) => change({ category: e.target.value as UpdateCategory })} className="h-10 w-full rounded-md border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">{Object.entries(updateCategories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
-        <div className="space-y-2"><label htmlFor="update-summary" className="text-sm font-medium">Короткий опис <span className="font-normal text-muted-foreground">· необов’язково</span></label><Textarea id="update-summary" value={summary} onChange={(e) => change({ summary: e.target.value })} maxLength={400} rows={3} placeholder="Одне-два речення для картки статті" /><p className="text-right text-xs text-muted-foreground">{summary.length}/400</p></div>
+        <div className="space-y-2"><label htmlFor="update-summary" className="text-sm font-medium">Короткий опис <span className="font-normal text-muted-foreground">· необов’язково</span></label><FormattedTextarea id="update-summary" value={summary} onValueChange={(summary) => change({ summary })} maxLength={400} rows={3} placeholder="Одне-два речення для картки статті" /><p className="text-right text-xs text-muted-foreground">{summary.length}/400</p></div>
         <ArticleComposer content={content} onChange={(content) => change({ content })} title={title} summary={summary} categoryLabel={updateCategories[category]} disabled={pending} />
       </fieldset>
       {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}

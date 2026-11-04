@@ -3,9 +3,12 @@
 import { useEffect, useRef, useState } from "react"
 import { Download, FileText, Pause, Play, Volume2, VolumeX } from "lucide-react"
 import type { ChatAttachment, ChatStorySnapshot } from "@/types"
-import { formatBytes, LEGACY_IMAGE_RE } from "@/lib/chat-files"
+import { formatBytes } from "@/lib/chat-files"
 import { cn } from "@/lib/utils"
-import { firstProfileUrl, linkifyText } from "@/lib/link-embeds"
+import { firstProfileUrl } from "@/lib/link-embeds"
+import { RichText } from "@/components/feed/rich-text"
+import { textForEmbeds } from "@/lib/article-markdown"
+import { splitMessageText,messageTextSummary } from "@/lib/message-text"
 import { ProfileLinkPreview } from "./profile-link-preview"
 import { StoryReplyCard } from "./story-reply"
 import { useI18n } from "@/lib/i18n/context"
@@ -14,16 +17,13 @@ import { isPrivatePostMediaEnabled, SUPABASE_URL } from "@/lib/env"
 
 /** Текст + старі «голі» посилання на фото (рендеряться як картинки) */
 export function splitLegacy(content: string): { text: string; images: string[] } {
-  const images = content.match(LEGACY_IMAGE_RE) ?? []
-  const text = images.reduce((t, u) => t.replace(u, ""), content).trim()
+  const {text,images}=splitMessageText(content)
   return { text, images: images.map((url) => protectedPostMediaUrl(url, SUPABASE_URL, isPrivatePostMediaEnabled)) }
 }
 
 /** Короткий опис повідомлення для цитати-відповіді. */
 export function messageSummary(content: string, attachments: ChatAttachment[] = [], storyLabel = "Story"): string {
-  const text = splitLegacy(content).text
-  if (attachments.some((a) => a.kind === "story" && a.story)) return text ? `${storyLabel} · ${text}` : storyLabel
-  return text
+  return messageTextSummary(content,attachments,storyLabel)
 }
 
 export function formatVoice(sec?: number) {
@@ -212,7 +212,7 @@ export function MessageBody({
   const files = attachments.filter((a) => a.kind === "file")
   const voices = attachments.filter((a) => a.kind === "audio")
   // Discord-стиль: посилання на профіль Lumyn → картка з останнім дописом
-  const profileUrl = firstProfileUrl(text)
+  const profileUrl = firstProfileUrl(textForEmbeds(text))
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
@@ -261,32 +261,8 @@ export function MessageBody({
           <Download className="size-4 shrink-0" />
         </a>
       ))}
-      {text && <LinkifiedText text={text} />}
+      {text && <RichText text={text} />}
       {profileUrl && <ProfileLinkPreview url={profileUrl} />}
     </div>
-  )
-}
-
-/** Текст із клікабельними http(s)-посиланнями (відкриваються у новій вкладці). */
-function LinkifiedText({ text }: { text: string }) {
-  return (
-    <span className="[overflow-wrap:anywhere] whitespace-pre-wrap">
-      {linkifyText(text).map((part, i) =>
-        part.href ? (
-          <a
-            key={i}
-            href={part.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="font-medium underline decoration-current/40 underline-offset-2 transition-colors hover:decoration-current"
-          >
-            {part.text}
-          </a>
-        ) : (
-          <span key={i}>{part.text}</span>
-        ),
-      )}
-    </span>
   )
 }

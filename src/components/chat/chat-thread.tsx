@@ -1,5 +1,7 @@
 "use client";
 
+import { PostTextEditor } from "@/components/post-text-editor"
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -637,11 +639,11 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                     })()}
                   {editingId === m.id ? (
                     <div className="flex min-w-[13rem] flex-col gap-1.5">
-                      <textarea
+                      <PostTextEditor
                         value={editText}
-                        onChange={(e) => setEditText(e.target.value)}
+                        onValueChange={setEditText}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter" && !e.shiftKey) {
+                          if (!e.nativeEvent.isComposing && e.key === "Enter" && !e.shiftKey) {
                             e.preventDefault();
                             void submitEdit(m);
                           }
@@ -888,11 +890,12 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                 >
                   <Mic />
                 </Button>
-                <textarea
+                <PostTextEditor
                   value={text}
-                  onChange={(e) => onType(e.target.value)}
+                  onValueChange={onType}
+                  maxLength={4000}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
+                    if (!e.nativeEvent.isComposing && e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
                       void send();
                     }

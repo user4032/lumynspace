@@ -1,5 +1,7 @@
 "use client"
 
+import { RichText } from "@/components/feed/rich-text"
+
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState, useTransition } from "react"
@@ -280,7 +282,7 @@ export function ChatInfoPanel({
             <span className="truncate">{user.status}</span>
           </p>
         )}
-        {user.bio && <p className="mt-2 text-sm [overflow-wrap:anywhere]">{user.bio}</p>}
+        {user.bio && <p className="mt-2 text-sm [overflow-wrap:anywhere]"><RichText text={user.bio}/></p>}
         <p className="mt-2 text-xs text-muted-foreground">
           {mutual === null ? "…" : mutual === 0 ? t("chat.mutualNone") : t("chat.mutualCount", { count: mutual })}
         </p>

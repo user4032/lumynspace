@@ -9,7 +9,7 @@ export const CHAT_FILE_LIMIT = 25 * 1024 * 1024
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]
 
 /** Старі повідомлення: публічне посилання Supabase Storage на картинку замість вкладення */
-export const LEGACY_IMAGE_RE = /https:\/\/[^\s]+\/storage\/v1\/object\/public\/[^\s]+\.(?:png|jpe?g|webp|gif)(?:\?[^\s]*)?/gi
+export {LEGACY_IMAGE_RE} from "./message-text"
 
 export function formatBytes(n: number) {
   if (n < 1024) return `${n} Б`

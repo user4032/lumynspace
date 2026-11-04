@@ -12,7 +12,7 @@ import type { BannerStyle } from "@/types"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import { FormattedTextarea } from "@/components/post-text-editor"
 import { Label } from "@/components/ui/label"
 import { UserAvatar } from "@/components/user-avatar"
 import { useMounted, useThemeTransition } from "@/components/theme-toggle"
@@ -235,7 +235,7 @@ export function SettingsView() {
           </div>
           <div className="grid gap-1.5 sm:col-span-2">
             <Label htmlFor="bio">{t("settings.profile.bio")}</Label>
-            <Textarea id="bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={300} className="min-h-24" />
+            <FormattedTextarea id="bio" value={bio} onValueChange={setBio} maxLength={300} className="min-h-24" />
           </div>
         </CardContent>
         <CardFooter className="justify-between py-3">

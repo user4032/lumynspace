@@ -7,12 +7,13 @@ import { getCommunity, postsByCommunity, users } from "@/lib/mock-data"
 import { isMockMode } from "@/lib/env"
 import { getCommunityPage } from "@/lib/queries"
 import type { CommunityRole } from "@/types"
+import { articlePlainText } from "@/lib/article-markdown"
 
 export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Promise<Metadata> {
   const { slug } = await params
   // Supabase: getCommunityPage сам чекає connection() (сесія читає Date.now())
   const c = isMockMode ? getCommunity(slug) : (await getCommunityPage(slug))?.community
-  return { title: c ? c.name : "Спільноту не знайдено", description: c?.description }
+  return { title: c ? c.name : "Спільноту не знайдено", description: c ? articlePlainText(c.description) : undefined }
 }
 
 async function Community({ params }: { params: PageProps<"/c/[slug]">["params"] }) {

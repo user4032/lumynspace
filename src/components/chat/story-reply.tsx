@@ -6,6 +6,7 @@ import type { ChatStorySnapshot } from "@/types"
 import { SparkIcon } from "@/components/icons"
 import { UserAvatar } from "@/components/user-avatar"
 import { cn } from "@/lib/utils"
+import { RichText } from "@/components/feed/rich-text"
 import { useI18n } from "@/lib/i18n/context"
 import { INTL_LOCALES } from "@/lib/i18n/config"
 
@@ -134,8 +135,8 @@ export function StorySnapshotViewer({
           )}
 
           {story.caption && !loading && (
-            <p className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-4 pt-10 pb-4 text-center text-sm">
-              {story.caption}
+            <p className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-4 pt-10 pb-4 text-center text-sm">
+              <RichText text={story.caption}/>
             </p>
           )}
 

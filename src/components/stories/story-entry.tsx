@@ -11,6 +11,7 @@ import { createStory, getStoryFeed } from "@/lib/actions/stories"
 import { uploadImage, POST_MEDIA_ACCEPT } from "@/lib/storage"
 import { isMockMode } from "@/lib/env"
 import { cn } from "@/lib/utils"
+import { FormattedTextarea } from "@/components/post-text-editor"
 import { useMe } from "@/lib/viewer-store"
 import { StoryViewer } from "./story-viewer"
 import { StoryEntryControl } from "./story-entry-control"
@@ -165,12 +166,13 @@ function StoryCreator({ open, onOpenChange, onDone }: { open: boolean; onOpenCha
                 <X className="size-4" />
               </button>
             </div>
-            <input
+            <FormattedTextarea
               value={caption}
               maxLength={200}
-              onChange={(e) => setCaption(e.target.value)}
+              onValueChange={setCaption}
+              rows={1}
               placeholder="Підпис (необов'язково)"
-              className="h-10 rounded-md border bg-subtle px-3 text-sm outline-none focus:border-ring"
+              className="min-h-10 rounded-md border bg-subtle px-3 text-sm outline-none focus:border-ring"
             />
             <div className="flex gap-1 rounded-lg bg-muted p-1 text-sm">
               {[

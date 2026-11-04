@@ -352,7 +352,7 @@ export async function sendMessage(
   for (const m of (members ?? []) as { user_id: string }[]) {
     void pushToUser(m.user_id, {
       title: name,
-      body: text ? text.slice(0, 90) : "Надіслав вкладення",
+      body: text ? articlePlainText(text).slice(0, 90) : "Надіслав вкладення",
       url: `/messages/${conversationId}`,
       tag: `dm:${conversationId}`,
     })
@@ -563,7 +563,7 @@ export async function getProfileEmbed(rawUrl: string): Promise<ProfileEmbed | nu
     avatarUrl: user.avatarUrl ?? null,
     accentColor: user.accentColor ?? "#7c5cff",
     verified: Boolean(user.verified),
-    bio: user.bio,
+    bio: articlePlainText(user.bio),
     followers: user.followers,
     following: user.following,
     postsCount: user.postsCount,

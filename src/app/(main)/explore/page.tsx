@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/layout/page-header"
 import { UserAvatar } from "@/components/user-avatar"
 import { VerifiedBadge } from "@/components/verified-badge"
 import { FollowButton } from "@/components/profile/follow-button"
+import { RichText } from "@/components/feed/rich-text"
 import { photos, trends, users } from "@/lib/mock-data"
 import { formatCount } from "@/lib/format"
 import { isMockMode } from "@/lib/env"
@@ -182,7 +183,7 @@ function ExploreSections({ trends, people, photos, t, tp, locale }: { trends: Tr
                   <span className="truncate">{u.name}</span> {u.verified && <VerifiedBadge className="size-3.5" />}
                 </Link>
                 <p className="truncate text-xs text-muted-foreground">@{u.username}</p>
-                <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{u.bio}</p>
+                <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground"><RichText text={u.bio}/></p>
               </div>
               <FollowButton userId={u.id} size="xs" />
             </div>

@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { PageHeader } from "@/components/layout/page-header"
 import { CommunityIcon } from "@/components/community-icon"
 import { CreateCommunityButton } from "@/components/create-community"
+import { articlePlainText } from "@/lib/article-markdown"
 import { communities } from "@/lib/mock-data"
 import { formatCount } from "@/lib/format"
 import { isMockMode } from "@/lib/env"
@@ -63,7 +64,7 @@ function CommunityLists({ mine, recommended, t, tp, locale }: { mine: Community[
                   <p className="flex items-center gap-1.5 text-sm font-medium">
                     {c.name} {c.isPrivate && <Lock className="size-3 text-muted-foreground" />}
                   </p>
-                  <p className="truncate text-xs text-muted-foreground">{c.description}</p>
+                  <p className="truncate text-xs text-muted-foreground">{articlePlainText(c.description)}</p>
                 </div>
                 {c.role && c.role !== "member" && <Badge variant="outline">{t(c.role === "owner" ? "communities.role.owner" : c.role === "admin" ? "communities.role.admin" : "communities.role.mod")}</Badge>}
                 <span className="hidden font-mono text-xs text-muted-foreground tabular sm:inline">{formatCount(c.members, locale)}</span>
@@ -85,7 +86,7 @@ function CommunityLists({ mine, recommended, t, tp, locale }: { mine: Community[
               <div className="p-3">
                 <CommunityIcon community={c} className="-mt-8 size-10 ring-4 ring-background" />
                 <p className="mt-2 text-sm font-semibold">{c.name}</p>
-                <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{c.description}</p>
+                <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{articlePlainText(c.description)}</p>
                 <p className="mt-2 font-mono text-[11px] text-muted-foreground">
                   {formatCount(c.members, locale)} {tp("communities.members", c.members)}{isMockMode && ` · ${c.postsPerDay} ${t("communities.perDay")}`}
                 </p>

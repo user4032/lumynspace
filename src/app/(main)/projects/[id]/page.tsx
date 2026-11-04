@@ -5,6 +5,7 @@ import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { resolveFeedRows } from "@/lib/feed-map"
 import { ProjectForm,ProjectControls,ProjectAuthors,ProjectUpdateForm } from "@/components/projects/project-controls"
 import { PostCard } from "@/components/feed/post-card"
+import { RichText } from "@/components/feed/rich-text"
 import { Button } from "@/components/ui/button"
 export const metadata={ title:"Проєкт" }
 
@@ -39,7 +40,7 @@ async function Project({ params,searchParams }: { params:Promise<{id:string}>;se
   const failed=collabs.error || following.error || editable.error || updates.error || posts.error || profiles.error
   return <div className="mx-auto max-w-3xl space-y-6 p-5">
     <Link href="/projects" className="text-sm text-muted-foreground hover:underline">← Проєкти</Link>
-    <header className="space-y-4"><h1 className="text-3xl font-semibold break-words">{project.title}</h1><p className="whitespace-pre-wrap text-sm leading-relaxed">{project.description}</p>
+    <header className="space-y-4"><h1 className="text-3xl font-semibold break-words">{project.title}</h1><p className="whitespace-pre-wrap text-sm leading-relaxed"><RichText text={project.description}/></p>
       <div className="flex flex-wrap gap-3 text-sm">{[project.owner_id,...members.filter(row=>row.accepted).map(row=>row.user_id)].map(userId=>{const person=profileById.get(userId);return person ? <Link key={userId} className="text-muted-foreground hover:underline" href={`/${person.username}`}>{person.display_name || `@${person.username}`}</Link> : null})}</div>
       <div className="flex flex-wrap gap-3 text-sm">{project.demo_url && <a href={project.demo_url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Відкрити демо ↗</a>}{project.repository_url && <a href={project.repository_url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Репозиторій ↗</a>}</div>
       <ProjectControls id={id} following={!!following.data} owner={owner} invited={members.some(row=>row.user_id===me && !row.accepted)}/>

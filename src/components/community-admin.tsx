@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import { Textarea } from "@/components/ui/textarea"
+import { FormattedTextarea } from "@/components/post-text-editor"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
   DropdownMenu,
@@ -119,7 +119,7 @@ export function CommunitySettingsDialog({
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="c-desc">Опис і правила</Label>
-              <Textarea id="c-desc" value={description} maxLength={500} onChange={(e) => setDescription(e.target.value)} className="min-h-24" />
+              <FormattedTextarea id="c-desc" value={description} maxLength={500} onValueChange={setDescription} className="min-h-24" />
             </div>
             <label className="flex items-center justify-between gap-4 text-sm">
               <span>

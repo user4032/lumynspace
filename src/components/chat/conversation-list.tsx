@@ -1,5 +1,7 @@
 "use client"
 
+import { articlePlainText } from "@/lib/article-markdown"
+
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
@@ -97,7 +99,7 @@ export function ConversationList({ conversations, activeId, meId = "u_me" }: { c
                   <div className="flex items-center justify-between gap-2">
                     <span className={cn("truncate text-[13px]", c.unread ? "text-foreground" : "text-muted-foreground")}>
                       {last?.senderId === meId && <span className="text-muted-foreground">{t("chat.youPrefix")}</span>}
-                      {!last?.content && last?.attachments?.some((a) => a.kind === "audio") ? t("chat.audioLabel") : !last?.content && last?.attachments?.length ? t("chat.attachmentsSummary") : last?.content}
+                      {!last?.content && last?.attachments?.some((a) => a.kind === "audio") ? t("chat.audioLabel") : !last?.content && last?.attachments?.length ? t("chat.attachmentsSummary") : articlePlainText(last?.content ?? "")}
                     </span>
                     {c.unread > 0 && (
                       <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 font-mono text-[10px] font-semibold text-brand-foreground">

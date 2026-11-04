@@ -25,6 +25,7 @@ import { EmojiPicker } from "@/components/ui/emoji-picker"
 import { StoryEntry } from "@/components/stories/story-entry"
 import { BuilderFormats } from "@/components/projects/builder-formats"
 import { PostTextEditor } from "@/components/post-text-editor"
+import { ComposerLauncher } from "./composer-launcher"
 import { nowISO } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { isMockMode } from "@/lib/env"
@@ -488,6 +489,7 @@ export function Composer({
         setOpen(true); draft.dismiss()
       }}>Відновити</Button><Button size="sm" variant="ghost" onClick={draft.clear}>Відкинути</Button></div></div>}
       <fieldset disabled={pending || !draft.ready || !!draft.recovery} className="min-w-0">
+      <input ref={fileRef} type="file" accept={POST_MEDIA_ACCEPT} hidden onChange={onPickImage} />
       <motion.div
         ref={shellRef}
         layout
@@ -501,23 +503,11 @@ export function Composer({
         )}
       >
         {!compact && !open ? (
-          <motion.div layout="position" className="flex w-full items-center gap-3 py-1.5 pr-2 pl-1.5">
-            {/* своя історія — замість окремого ряду над стрічкою */}
-            {isMockMode || focus ? <UserAvatar user={me} size="md" className="size-8" /> : <StoryEntry />}
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(true)
-                requestAnimationFrame(() => ref.current?.focus())
-              }}
-              className="flex min-w-0 flex-1 items-center gap-3 text-left"
-            >
-              <span className="flex-1 truncate text-[15px] text-muted-foreground">{placeholderText}</span>
-              <span className="inline-flex items-center gap-1 text-muted-foreground">
-                <span className="inline-flex size-8 items-center justify-center rounded-full"><ImageIcon className="size-4" /></span>
-                <span className="inline-flex size-8 items-center justify-center rounded-full text-glow"><SparkIcon className="size-4" /></span>
-              </span>
-            </button>
+          <motion.div layout="position">
+            <ComposerLauncher avatar={isMockMode || focus ? <UserAvatar user={me} size="md" className="size-8"/> : <StoryEntry/>}
+              placeholder={placeholderText} photoLabel={t("composer.tools.image")} glowLabel={t("composer.glowAria")}
+              glow={mode==="glow"} allowGlow={topLevel} disabled={pending || !draft.ready || !!draft.recovery} uploading={uploading} inputRef={fileRef}
+              onOpen={action=>{setOpen(true);if(action==="glow")setMode("glow");requestAnimationFrame(()=>ref.current?.focus())}}/>
           </motion.div>
         ) : (
           <motion.div layout="position" className={cn("flex gap-3", !compact && "p-3")}>
@@ -671,7 +661,6 @@ export function Composer({
                             <ToolButton label={uploading ? t("composer.tools.uploading") : t("composer.tools.image")} active={!!image} onClick={() => fileRef.current?.click()}>
                               {uploading ? <Loader2 className="animate-spin" /> : <ImageIcon />}
                             </ToolButton>
-                            <input ref={fileRef} type="file" accept={POST_MEDIA_ACCEPT} hidden onChange={onPickImage} />
                           </>
                         )}
                         <ToolButton label={t("composer.tools.code")} active={!!code} onClick={() => setCode(code ? null : { lang: "tsx", code: "" })}>

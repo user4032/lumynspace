@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Suspense } from "react"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { Button } from "@/components/ui/button"
+import { RichText } from "@/components/feed/rich-text"
 import { ProjectControls } from "@/components/projects/project-controls"
 
 export const metadata={ title:"Проєкти" }
@@ -35,7 +36,7 @@ async function Projects({ searchParams }: { searchParams:Promise<Record<string,s
     {!!invitations.data?.length && <section className="space-y-3 rounded-xl border p-4"><h2 className="font-medium">Вас запрошують у співавтори</h2>{invitations.data.map(project=><div key={project.id}><Link className="text-sm underline" href={`/projects/${project.id}`}>{project.title}</Link></div>)}</section>}
     <nav aria-label="Добірка проєктів" className="flex flex-wrap gap-2">{[["following","Стежу"],["mine","Мої та спільні"],["all","Знайти проєкти"]].map(([key,label])=><Button key={key} asChild variant={view===key ? "default" : "outline"} size="sm"><Link href={`/projects?view=${key}`} aria-current={view===key ? "page" : undefined}>{label}</Link></Button>)}</nav>
     {!projects.length && <div className="rounded-xl border p-6 text-sm text-muted-foreground">Тут поки немає проєктів. Можна створити свій або знайти проєкт, за яким хочеться стежити.</div>}
-    {projects.map(project=><article key={project.id} className="space-y-3 rounded-xl border bg-card p-4"><Link href={`/projects/${project.id}`} className="text-lg font-medium hover:underline">{project.title}</Link><p className="line-clamp-3 whitespace-pre-wrap text-sm text-muted-foreground">{project.description}</p><ProjectControls id={project.id} following={followIds.includes(project.id)} owner={false} invited={false}/></article>)}
+    {projects.map(project=><article key={project.id} className="space-y-3 rounded-xl border bg-card p-4"><Link href={`/projects/${project.id}`} className="text-lg font-medium hover:underline">{project.title}</Link><p className="line-clamp-3 whitespace-pre-wrap text-sm text-muted-foreground"><RichText text={project.description}/></p><ProjectControls id={project.id} following={followIds.includes(project.id)} owner={false} invited={false}/></article>)}
     {(result.data?.length ?? 0)>20 && <Button asChild variant="outline"><Link href={`/projects?view=${view}&before=${encodeURIComponent(projects.at(-1)!.created_at)}`}>Старіші проєкти</Link></Button>}
   </div>
 }

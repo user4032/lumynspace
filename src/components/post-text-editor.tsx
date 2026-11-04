@@ -1,6 +1,6 @@
 "use client"
 
-import { forwardRef,useImperativeHandle,useLayoutEffect,useRef,useState,type ComponentProps } from "react"
+import { forwardRef,useEffect,useImperativeHandle,useLayoutEffect,useRef,useState,type ComponentProps } from "react"
 import { Bold,Italic,Underline,Strikethrough,EyeOff,Code,Quote,Link2,RemoveFormatting,Scissors,Copy,Clipboard,Undo2,Redo2 } from "lucide-react"
 import { toast } from "sonner"
 import { formatInline,formatLines,type InlineFormat,type TextEdit } from "@/lib/article-editor"
@@ -9,19 +9,20 @@ import { ContextMenu,ContextMenuTrigger,ContextMenuContent,ContextMenuItem,Conte
 import { Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription,DialogFooter } from "./ui/dialog"
 import { Button } from "./ui/button"
 import { Input } from "./ui/input"
+import { cn } from "@/lib/utils"
 
-type Props=Omit<ComponentProps<"textarea">,"value"|"onChange"> & {value:string;onValueChange:(text:string)=>void}
+type Props=Omit<ComponentProps<"textarea">,"value"|"onChange"> & {value:string;onValueChange:(text:string)=>void;onInteractionChange?:(active:boolean)=>void}
 const formats:{kind:InlineFormat;label:string;keys:string;icon:typeof Bold}[]=[
   {kind:"bold",label:"Жирний",keys:"Ctrl+B",icon:Bold},{kind:"italic",label:"Курсив",keys:"Ctrl+I",icon:Italic},
   {kind:"underline",label:"Підкреслений",keys:"Ctrl+U",icon:Underline},{kind:"strike",label:"Закреслений",keys:"Ctrl+Shift+X",icon:Strikethrough},
   {kind:"spoiler",label:"Спойлер",keys:"Ctrl+Shift+S",icon:EyeOff},{kind:"code",label:"Моноширинний",keys:"Ctrl+Shift+M",icon:Code},
 ]
 
-export const PostTextEditor=forwardRef<HTMLTextAreaElement,Props>(function PostTextEditor({value,onValueChange,maxLength=2000,disabled,readOnly,onKeyDown,onSelect,onContextMenu,onBeforeInput,...props},forwardedRef){
+export const PostTextEditor=forwardRef<HTMLTextAreaElement,Props>(function PostTextEditor({value,onValueChange,onInteractionChange,maxLength=2000,disabled,readOnly,onKeyDown,onSelect,onContextMenu,onBeforeInput,...props},forwardedRef){
   const ref=useRef<HTMLTextAreaElement>(null)
   useImperativeHandle(forwardedRef,()=>ref.current!)
   const history=useRef<TextHistory|null>(null)
-  if(!history.current)history.current=new TextHistory(value)
+  if(history.current===null)history.current=new TextHistory(value)
   const selection=useRef({start:0,end:0})
   const pendingSelection=useRef<TextEdit|null>(null)
   const [menuOpen,setMenuOpen]=useState(false)
@@ -29,6 +30,8 @@ export const PostTextEditor=forwardRef<HTMLTextAreaElement,Props>(function PostT
   const [link,setLink]=useState<{label:string;url:string;source:string;start:number;end:number}|null>(null)
   const linkOpening=useRef(false)
   const [linkError,setLinkError]=useState("")
+  const interactionActive=menuOpen || link!==null
+  useEffect(()=>{onInteractionChange?.(interactionActive);return()=>onInteractionChange?.(false)},[interactionActive,onInteractionChange])
   useLayoutEffect(()=>{
     if(pendingSelection.current?.text===value && ref.current){
       const edit=pendingSelection.current
@@ -83,6 +86,8 @@ export const PostTextEditor=forwardRef<HTMLTextAreaElement,Props>(function PostT
           onSelect={event=>{if(!menuOpen)remember();onSelect?.(event)}}
           onContextMenu={event=>{remember();onContextMenu?.(event)}}
           onKeyDown={event=>{
+            onKeyDown?.(event)
+            if(event.defaultPrevented){event.stopPropagation();return}
             if(!event.nativeEvent.isComposing && editable() && (event.ctrlKey || event.metaKey) && !event.altKey){
               remember();const key=event.key.toLowerCase()
               if(key==="z"){event.preventDefault();if(event.shiftKey)redo();else undo()}
@@ -91,7 +96,6 @@ export const PostTextEditor=forwardRef<HTMLTextAreaElement,Props>(function PostT
               else {const format=formats.find(item=>item.keys.toLowerCase().split("+").at(-1)===key && item.keys.includes("Shift")===event.shiftKey);if(format){event.preventDefault();inline(format.kind)}}
             }
             if(event.defaultPrevented)event.stopPropagation()
-            else onKeyDown?.(event)
           }}/>
       </ContextMenuTrigger>
       <ContextMenuContent aria-label="Дії з текстом" onCloseAutoFocus={event=>{event.preventDefault();if(!linkOpening.current)focus()}}>
@@ -132,3 +136,8 @@ export const PostTextEditor=forwardRef<HTMLTextAreaElement,Props>(function PostT
     </Dialog>
   </>
 })
+
+/** The same editor with the standard form-field appearance. */
+export function FormattedTextarea({className,...props}:Props){
+  return <PostTextEditor data-slot="textarea" className={cn("field-sizing-content min-h-16 w-full rounded-md border border-input bg-background px-3 py-2 text-base outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/15 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",className)} {...props}/>
+}

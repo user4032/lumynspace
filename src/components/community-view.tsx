@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input"
 import { CommunityIcon } from "@/components/community-icon"
 import { UserAvatar } from "@/components/user-avatar"
 import { Composer } from "@/components/feed/composer"
+import { RichText } from "@/components/feed/rich-text"
 import { PostCard } from "@/components/feed/post-card"
 import { joinCommunity } from "@/lib/actions/social"
 import { requestToJoin } from "@/lib/actions/communities"
@@ -155,7 +156,7 @@ export function CommunityView({
           {community.isPrivate ? <Lock className="size-3.5" /> : <Globe className="size-3.5" />}
           {community.isPrivate ? "Приватна" : "Публічна"} спільнота · c/{community.slug}
         </p>
-        <p className="mt-3 text-[15px] leading-relaxed">{community.description}</p>
+        <p className="mt-3 text-[15px] leading-relaxed"><RichText text={community.description}/></p>
         <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
           <span><b className="font-semibold tabular">{formatCount(community.members)}</b> <span className="text-muted-foreground">{plural(community.members, ["учасник", "учасники", "учасників"])}</span></span>
           {isMockMode && <span><b className="font-semibold tabular">{community.postsPerDay}</b> <span className="text-muted-foreground">дописів на день</span></span>}
@@ -205,7 +206,7 @@ export function CommunityView({
 
       {tab === "about" && !isMockMode && (
         <p className="px-4 py-16 text-center text-sm text-muted-foreground">
-          {community.description || "Опису й правил поки немає"}
+          <RichText text={community.description || "Опису й правил поки немає"}/>
         </p>
       )}
 

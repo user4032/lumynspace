@@ -10,6 +10,7 @@ import { getProfileByUsername, getProfilePage, getUserCommunities } from "@/lib/
 import { communities, currentUser, followingIds, getUserByUsername, photos, postsByUser, repliesByUser, users } from "@/lib/mock-data"
 import { formatCount, plural } from "@/lib/format"
 import type { Post } from "@/types"
+import { articlePlainText } from "@/lib/article-markdown"
 
 export async function generateMetadata({ params }: PageProps<"/[username]">): Promise<Metadata> {
   // лише під час запиту: Supabase читає сесію (Date.now()) — у пререндері це заборонено
@@ -21,7 +22,8 @@ export async function generateMetadata({ params }: PageProps<"/[username]">): Pr
 
   const title = `${user.name} (@${user.username})`
   const stats = `${formatCount(user.followers)} ${plural(user.followers, ["підписник", "підписники", "підписників"])} · ${formatCount(user.postsCount)} ${plural(user.postsCount, ["допис", "дописи", "дописів"])}`
-  const description = user.bio.trim() ? `${user.bio.trim()} · ${stats}` : `${stats}. ${user.name} у Lumyn.`
+  const bio=articlePlainText(user.bio)
+  const description = bio ? `${bio} · ${stats}` : `${stats}. ${user.name} у Lumyn.`
   const image = `/api/og?u=${encodeURIComponent(user.username)}`
   return {
     title,

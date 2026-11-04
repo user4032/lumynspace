@@ -13,12 +13,14 @@ test("post editor preserves selection across formatting, history and clipboard m
     expose("getComputedStyle",dom.window.getComputedStyle.bind(dom.window));expose("requestAnimationFrame",dom.window.requestAnimationFrame.bind(dom.window));expose("cancelAnimationFrame",dom.window.cancelAnimationFrame.bind(dom.window));expose("IS_REACT_ACT_ENVIRONMENT",true)
     expose("ResizeObserver",class{observe(){}unobserve(){}disconnect(){}})
     let clipboard="вставка",denyWrite=false
+    let interactionActive=false
+    const notifyInteraction=active=>{interactionActive=active}
     Object.defineProperty(dom.window.navigator,"clipboard",{value:{writeText:async text=>{if(denyWrite)throw new Error("denied");clipboard=text},readText:async()=>clipboard}})
     const {PostTextEditor}=await import("../src/components/post-text-editor.tsx")
     const {BuilderFormats}=await import("../src/components/projects/builder-formats.tsx")
     const {Button}=await import("../src/components/ui/button.tsx")
     const {createRoot}=await import("react-dom/client")
-    function App(){const[value,setValue]=useState("текст далі");return React.createElement(React.Fragment,null,React.createElement(PostTextEditor,{value,onValueChange:setValue,maxLength:80,"aria-label":"Допис"}),React.createElement(BuilderFormats,{text:value,onChange:setValue,disabled:false}),React.createElement(Button,{title:"Кастомна підказка"},"Hint"))}
+    function App(){const[value,setValue]=useState("текст далі");return React.createElement(React.Fragment,null,React.createElement(PostTextEditor,{value,onValueChange:setValue,onInteractionChange:notifyInteraction,maxLength:80,"aria-label":"Допис"}),React.createElement(BuilderFormats,{text:value,onChange:setValue,disabled:false}),React.createElement(Button,{title:"Кастомна підказка"},"Hint"))}
     root=createRoot(document.getElementById("root"))
     const settle=()=>new Promise(resolve=>setTimeout(resolve,35))
     await act(async()=>root.render(React.createElement(App)))
@@ -34,8 +36,10 @@ test("post editor preserves selection across formatting, history and clipboard m
     const menuItem=label=>[...document.querySelectorAll('[role="menuitem"]')].find(element=>element.textContent.startsWith(label))
     await menu(2,7)
     assert.ok(document.querySelector('[role="menu"][aria-label="Дії з текстом"]'))
+    assert.equal(interactionActive,true,"story playback can stay paused while the context menu owns focus")
     await act(async()=>{menuItem("Копіювати").click();await settle()})
     assert.equal(clipboard,"текст");assert.equal(editor().value,"**текст** далі")
+    assert.equal(interactionActive,false)
     denyWrite=true;await menu(2,7)
     await act(async()=>{menuItem("Вирізати").click();await settle()})
     assert.equal(editor().value,"**текст** далі","failed cut never deletes text")

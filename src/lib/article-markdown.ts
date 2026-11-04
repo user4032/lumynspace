@@ -75,3 +75,9 @@ export function articlePlainText(content: string) {
     .replace(/^\s{0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+[.)]\s+)/gm, "")
     .replace(/[*_~`]|\+\+|\|/g, "").replace(/\s+/g, " ").trim()
 }
+
+/** Preserve offsets while excluding hidden/literal URLs from automatic embeds. */
+export function textForEmbeds(content:string){
+  return content.replace(/(?<!`)(`+)[^]*?\1(?!`)/g,match=>" ".repeat(match.length))
+    .replace(/\|\|[^]*?\|\|/g,match=>" ".repeat(match.length))
+}

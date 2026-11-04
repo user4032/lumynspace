@@ -9,6 +9,9 @@ import type { StoryActor, StoryGroup, StoryInsights } from "@/types"
 import { SparkIcon } from "@/components/icons"
 import { UserAvatar } from "@/components/user-avatar"
 import { VerifiedBadge } from "@/components/verified-badge"
+import { PostTextEditor } from "@/components/post-text-editor"
+import { RichText } from "@/components/feed/rich-text"
+import { articlePlainText } from "@/lib/article-markdown"
 import {
   deleteStory,
   getStoryInsights,
@@ -48,6 +51,7 @@ export function StoryViewer({
   const [lightPending, setLightPending] = useState(false)
   const [reply, setReply] = useState("")
   const [composerFocused, setComposerFocused] = useState(false)
+  const [editorMenuOpen,setEditorMenuOpen]=useState(false)
   const [reactionOpen, setReactionOpen] = useState(false)
   const [sending, setSending] = useState(false)
   const [lightPulse, setLightPulse] = useState(0)
@@ -94,7 +98,7 @@ export function StoryViewer({
   const story = group?.stories[si]
   const storyId = story?.id
   const isVideo = story?.mime.startsWith("video/") ?? false
-  const paused = composerFocused || reactionOpen || insightsOpen
+  const paused = composerFocused || editorMenuOpen || reactionOpen || insightsOpen
 
   // новий сторіс — чистий композер і закрита статистика
   /* eslint-disable react-hooks/set-state-in-effect -- навмисне скидання тимчасового UI при зміні сторіс */
@@ -143,6 +147,7 @@ export function StoryViewer({
   // Esc
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if(e.defaultPrevented || editorMenuOpen)return
       if (e.key === "Escape") return onClose()
       const target = e.target as HTMLElement | null
       // стрілки в полі відповіді мають рухати каретку, а не гортати сторіс
@@ -324,13 +329,13 @@ export function StoryViewer({
             />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element -- Storage URL
-            <img key={story.id} src={story.mediaUrl} alt={story.caption ?? ""} className="size-full bg-black object-contain" />
+            <img key={story.id} src={story.mediaUrl} alt={articlePlainText(story.caption ?? "")} className="size-full bg-black object-contain" />
           )}
 
           {/* низ: підпис + реакції + відповідь + світло */}
           {(story.caption || !group.isMe) && (
             <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-3 pt-10 pb-3 text-white">
-              {story.caption && <p className="mb-2 text-center text-sm">{story.caption}</p>}
+              {story.caption && <p className="mb-2 text-center text-sm"><RichText text={story.caption}/></p>}
 
               {!group.isMe && (
                 <>
@@ -369,21 +374,23 @@ export function StoryViewer({
 
                   <div className="flex items-center gap-2">
                     <div className="relative min-w-0 flex-1">
-                      <input
+                      <PostTextEditor
                         key={story.id}
                         value={reply}
-                        onChange={(e) => setReply(e.target.value)}
+                        onValueChange={setReply}
+                        onInteractionChange={setEditorMenuOpen}
+                        rows={1}
                         onFocus={() => setComposerFocused(true)}
                         onBlur={() => setComposerFocused(false)}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter") {
+                          if (!e.nativeEvent.isComposing && e.key === "Enter" && !e.shiftKey) {
                             e.preventDefault()
                             void sendReply()
                           }
                         }}
                         maxLength={1000}
                         placeholder="Відповісти на історію…"
-                        className="h-10 w-full rounded-full border border-white/25 bg-white/10 pr-11 pl-4 text-sm text-white outline-none backdrop-blur placeholder:text-white/50 focus:border-white/50"
+                        className="field-sizing-content min-h-10 max-h-28 w-full resize-none rounded-2xl border border-white/25 bg-white/10 py-2 pr-11 pl-4 text-sm text-white outline-none backdrop-blur placeholder:text-white/50 focus:border-white/50"
                       />
                       <AnimatePresence initial={false}>
                         {reply.trim().length > 0 && (
