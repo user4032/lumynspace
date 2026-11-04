@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { LightButton } from "./light-button"
 import { useI18n } from "@/lib/i18n/context"
+import { mediaActionStyles } from "@/components/ui/media-action-styles"
 
 function AnimatedCount({ value, className }: { value: number; className?: string }) {
   const { locale } = useI18n()
@@ -73,7 +74,7 @@ function ActionButton({
   )
 }
 
-export function ShareMenu({ post, iconClass, children }: { post: Post; iconClass?: string; children?: React.ReactNode }) {
+export function ShareMenu({ post, iconClass, children, variant = "inline" }: { post: Post; iconClass?: string; children?: React.ReactNode; variant?: "inline" | "overlay" }) {
   const { t } = useI18n()
   const copy = async () => {
     const url = `${window.location.origin}/post/${post.id}`
@@ -90,13 +91,16 @@ export function ShareMenu({ post, iconClass, children }: { post: Post; iconClass
       <DropdownMenuTrigger
         aria-label={t("post.share")}
         onClick={(e) => e.stopPropagation()}
-        className="group/action inline-flex h-8 items-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className={variant === "overlay" ? mediaActionStyles.button : "group/action inline-flex h-8 items-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"}
       >
-        {children ?? (
+        {children ?? (variant === "overlay" ? <>
+          <span className={mediaActionStyles.circle}><Share className="size-6" /></span>
+          <span className={cn(mediaActionStyles.caption, "text-[10px]")}>{t("post.share")}</span>
+        </> : (
           <span className="rounded-full p-1.5 transition-colors group-hover/action:bg-muted">
             <Share className={iconClass} />
           </span>
-        )}
+        ))}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60" onClick={(e) => e.stopPropagation()}>
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t("post.share")}</DropdownMenuLabel>

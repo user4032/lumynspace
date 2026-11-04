@@ -22,6 +22,7 @@ import { useViewer } from "@/lib/viewer-store"
 import { resolveFeedRows } from "@/lib/feed-map"
 import type { FeedPostRow } from "@/types/database"
 import { ClipAudioControls, ClipMedia, type ClipAudio } from "./clip-media"
+import { mediaActionStyles } from "@/components/ui/media-action-styles"
 
 function ClipPlayback({ src, audio, index }: { src: string; audio: ClipAudio; index: number }) {
   const autoplay = useViewer(s => s.calm.autoplay && !s.calm.focus)
@@ -75,26 +76,24 @@ function Clip({ post, index, audio }: { post: Post; index: number; audio: ClipAu
 
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/75 to-transparent" />
 
-      <div className="absolute right-2.5 bottom-24 z-20 flex flex-col items-center gap-4 text-white">
-        <div className="flex flex-col items-center gap-1">
-          <LightButton lit={light.lit} count={light.lights} onToggle={light.toggle} size="lg" layout="stacked" className="text-white hover:text-white" />
-        </div>
+      <div className="absolute right-1 bottom-28 z-20 flex flex-col items-center gap-3 text-white sm:right-3">
+        <LightButton lit={light.lit} count={light.lights} onToggle={light.toggle} size="lg" layout="stacked" />
         <button
           type="button"
-          aria-label={`${formatCount(post.replies)} відповідей`}
+          aria-label={`Відкрити коментарі: ${formatCount(post.replies)} відповідей`}
           onClick={(e) => {
             e.stopPropagation()
             if (!replies.length && getSupabaseBrowserClient()) setLoadingReplies(true)
             setOpenComments(true)
           }}
-          className="flex flex-col items-center gap-1 transition-opacity hover:opacity-80"
+          className={mediaActionStyles.button}
         >
-          <span className="grid size-11 place-items-center rounded-full bg-black/40 backdrop-blur">
-            <MessageCircle className="size-5.5" />
+          <span className={mediaActionStyles.circle}>
+            <MessageCircle className="size-6" />
           </span>
-          <span data-public-count className="font-mono text-[11px] tabular">{formatCount(post.replies)}</span>
+          <span data-public-count className={mediaActionStyles.caption}>{formatCount(post.replies)}</span>
         </button>
-        <ShareMenu post={post} iconClass="size-5.5" />
+        <ShareMenu post={post} variant="overlay" />
       </div>
 
       <div className="absolute inset-x-0 bottom-0 z-20 p-4 pb-6 pr-20 text-white">

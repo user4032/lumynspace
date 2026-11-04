@@ -7,6 +7,7 @@ import { formatCount } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { useI18n } from "@/lib/i18n/context"
 import { Hint } from "@/components/ui/tooltip"
+import { mediaActionStyles } from "@/components/ui/media-action-styles"
 
 const SPARKS = 8
 
@@ -42,7 +43,7 @@ export function LightButton({
     prevLit.current = lit
   }, [lit, reduce, animate, scope])
 
-  const icon = size === "lg" ? "size-[20px]" : "size-[18px]"
+  const icon = layout === "stacked" ? "size-6" : size === "lg" ? "size-[20px]" : "size-[18px]"
 
   const button = (
     <motion.button
@@ -60,13 +61,13 @@ export function LightButton({
       }}
       className={cn(
         "group/light inline-flex items-center gap-1 rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-        layout === "stacked" ? "flex-col hover:opacity-80" : "-ml-2 h-8 pr-2 hover:bg-muted/60",
-        lit ? "text-glow" : "text-muted-foreground hover:text-glow",
+        layout === "stacked" ? mediaActionStyles.button : "-ml-2 h-8 pr-2 hover:bg-muted/60",
+        lit ? "text-glow" : layout === "stacked" ? "text-white" : "text-muted-foreground hover:text-glow",
         disabled && "cursor-not-allowed opacity-50 hover:bg-transparent hover:text-muted-foreground",
         className
       )}
     >
-      <span className={cn("relative inline-flex", layout === "stacked" ? "size-11 items-center justify-center rounded-full bg-black/40 backdrop-blur" : "p-1.5")}>
+      <span className={cn("relative inline-flex", layout === "stacked" ? mediaActionStyles.circle : "p-1.5", layout === "stacked" && lit && "border-glow/60 bg-amber-950/90 group-hover/media-action:bg-amber-900/90")}>
         <AnimatePresence>
           {burst > 0 && lit && (
             <span key={burst} aria-hidden className="pointer-events-none absolute inset-0">
@@ -95,7 +96,7 @@ export function LightButton({
         data-public-count
         className={cn(
           "relative inline-flex h-4 min-w-[1ch] overflow-hidden text-[13px] tabular",
-          layout === "stacked" ? "font-mono text-[11px] text-white" : lit ? "text-glow" : "text-muted-foreground",
+          layout === "stacked" ? mediaActionStyles.caption : lit ? "text-glow" : "text-muted-foreground",
         )}
       >
         <AnimatePresence mode="popLayout" initial={false}>
