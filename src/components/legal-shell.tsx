@@ -2,8 +2,12 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useEffect, useState } from "react"
+import { ArrowLeft } from "lucide-react"
 import { Logo } from "@/components/logo"
 import { ThemeSwitcher, useMounted } from "@/components/theme-toggle"
+import { Button } from "@/components/ui/button"
+import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
 
 const PAGES = [
@@ -45,6 +49,18 @@ const FOOTER = [
 export function LegalShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const mounted = useMounted()
+  const [signedIn, setSignedIn] = useState(false)
+
+  useEffect(() => {
+    const client = getSupabaseBrowserClient()
+    if (!client) return
+    // INITIAL_SESSION covers an existing login; later events also handle logout.
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+      setSignedIn(Boolean(session?.user && !session.user.is_anonymous))
+    })
+    return () => subscription.unsubscribe()
+  }, [])
+
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
       <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur-xl">
@@ -74,7 +90,19 @@ export function LegalShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main className="flex-1">
+        {signedIn && (
+          <nav aria-label="Повернення в програму" className="mx-auto max-w-5xl px-5 pt-5">
+            <Button asChild variant="outline" size="sm">
+              <Link href="/">
+                <ArrowLeft aria-hidden="true" />
+                Повернутися в програму
+              </Link>
+            </Button>
+          </nav>
+        )}
+        {children}
+      </main>
 
       <footer className="border-t border-border/60">
         <div className="mx-auto grid max-w-5xl gap-8 px-5 py-12 sm:grid-cols-2 lg:grid-cols-4">
