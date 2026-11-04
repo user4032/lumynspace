@@ -24,6 +24,8 @@ The application and SQL are separate releases. Never report local fixture tests 
 4. Promotion preserves the previous directory and checks local/public health, database readiness, demo, login, updates and admin redirects. Failure restores the previous directory. The unrelated PM2 application is never stopped.
 5. Keep `NEXT_PUBLIC_PRIVATE_POST_MEDIA=0` and `ACCOUNT_DELETION_JOBS_ENABLED=0` for the first application release. Account deletion is temporarily unavailable until its worker and recovery procedure are verified.
 
+Open-tab compatibility: `deploymentId` uses the release SHA so Next.js detects older client versions. Ubuntu keeps a stable Server Actions key in `/home/ubuntu/.lumyn-server-actions.key` (mode 600), initially bootstrapped from the active build, never from the source archive. The candidate must preserve `saveUpdate` and `deleteUpdate` action IDs. Do not rotate or print this key during ordinary deployments. The editor saves a local draft before offering a reload for an unavailable action and refuses its automatic reload when device storage fails.
+
 ## Verify the real service boundary
 
 Use two disposable users and an administrator in staging. Enroll MFA for one user; test both a correct code and a wrong/expired code. Verify that an aal1 token for the enrolled user cannot read/write through the application, Data API or Storage. Verify aal2 and an unenrolled account still work. Repeat directly through Realtime; PostgREST's request hook alone does not govern Realtime.

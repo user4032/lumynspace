@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { unstable_isUnrecognizedActionError, useRouter } from "next/navigation"
 import { ArrowLeft, Loader2, Save, Send, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -29,6 +29,7 @@ export function UpdateEditor({ article, ownerId }: { article?: UpdateArticle; ow
   const [content, setContent] = useState(article?.content ?? "")
   const [category, setCategory] = useState<UpdateCategory>(article?.category ?? "improvement")
   const [error, setError] = useState("")
+  const [needsReload, setNeedsReload] = useState(false)
   const [pending, startTransition] = useTransition()
   const draft = useDeviceDraft(ownerId, `update:${article?.id ?? "new"}`, validDraft)
   function change(patch: Partial<ArticleDraft>) {
@@ -42,15 +43,27 @@ export function UpdateEditor({ article, ownerId }: { article?: UpdateArticle; ow
   const dirty = title !== (saved?.title ?? "") || summary !== (saved?.summary ?? "") || content !== (saved?.content ?? "") || category !== (saved?.category ?? "improvement")
 
   useEffect(() => {
-    if (!dirty) return
+    if (!dirty || draft.stored === true) return
     const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = "" }
     window.addEventListener("beforeunload", beforeUnload)
     return () => window.removeEventListener("beforeunload", beforeUnload)
-  }, [dirty])
+  }, [dirty, draft.stored])
+
+  function unavailableAction() {
+    const stored = draft.persist({ title, summary, content, category }, saved?.updated_at ?? null)
+    setNeedsReload(true)
+    setError(stored ? "Lumyn оновився, поки редактор був відкритий. Чернетку збережено на цьому пристрої. Оновіть редактор, відновіть текст і повторіть збереження." : "Lumyn оновився, поки редактор був відкритий. Браузер не дозволив зберегти чернетку: скопіюйте текст і поля статті перед оновленням сторінки.")
+  }
+
+  function reloadEditor() {
+    if (draft.persist({ title, summary, content, category }, saved?.updated_at ?? null)) window.location.reload()
+    else setError("Не вдалося зберегти чернетку на пристрої. Скопіюйте текст і поля статті, потім оновіть сторінку вручну.")
+  }
 
   function submit(status: UpdateStatus) {
     if (pending || !draft.ready || draft.recovery) return
     setError("")
+    setNeedsReload(false)
     startTransition(async () => {
       try {
         const result = await saveUpdate({ title, summary, content, category, status }, saved?.id, saved?.updated_at)
@@ -62,7 +75,8 @@ export function UpdateEditor({ article, ownerId }: { article?: UpdateArticle; ow
         draft.clearIfUnchanged({ title, summary, content, category })
         toast.success(status === "published" ? "Статтю опубліковано" : "Чернетку збережено")
         if (!saved) router.replace(`/admin/updates/${result.article.id}/edit`)
-      } catch {
+      } catch (error) {
+        if (unstable_isUnrecognizedActionError(error)) { unavailableAction(); return }
         setError("Не вдалося зберегти. Перевірте з’єднання та спробуйте ще раз — ваш текст залишається в редакторі.")
       }
     })
@@ -84,7 +98,10 @@ export function UpdateEditor({ article, ownerId }: { article?: UpdateArticle; ow
         toast.success("Статтю видалено")
         draft.clear()
         router.push("/admin/updates")
-      } catch { setError("Не вдалося видалити статтю. Спробуйте ще раз.") }
+      } catch (error) {
+        if (unstable_isUnrecognizedActionError(error)) { unavailableAction(); return }
+        setError("Не вдалося видалити статтю. Спробуйте ще раз.")
+      }
     })
   }
 
@@ -100,6 +117,7 @@ export function UpdateEditor({ article, ownerId }: { article?: UpdateArticle; ow
         <ArticleComposer content={content} onChange={(content) => change({ content })} title={title} summary={summary} categoryLabel={updateCategories[category]} disabled={pending} />
       </fieldset>
       {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
+      {needsReload && <Button type="button" variant="outline" disabled={pending} onClick={reloadEditor}>Оновити редактор зі збереженням чернетки</Button>}
       {draft.stored !== null && <p role="status" className="text-xs text-muted-foreground">{draft.stored ? "Текст збережено на цьому пристрої. Для збереження на сервері натисніть «Зберегти»." : "Браузер не дозволив зберегти чернетку. Збережіть текст на сервері перед виходом."}</p>}
       <fieldset disabled={pending || !draft.ready || !!draft.recovery} className="flex min-w-0 flex-wrap items-center gap-2 border-t pt-5">
         <Button type="submit" variant={saved?.status === "published" ? "brand" : "outline"} disabled={pending || !title.trim()}>{pending ? <Loader2 className="animate-spin" /> : <Save />}{saved?.status === "published" ? "Зберегти зміни" : "Зберегти чернетку"}</Button>

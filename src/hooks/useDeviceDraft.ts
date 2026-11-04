@@ -40,9 +40,11 @@ export function useDeviceDraft<T>(owner: string, scope: string, valid: (value: u
     recovery,
     stored,
     persist(value: T, baseline: string | null) {
-      if (!active.current || !owner || checked !== key) return
+      if (!active.current || !owner || checked !== key) return false
       const storage = localStorageOrNull()
-      setStored(storage ? writeDeviceDraft(storage, owner, scope, value, baseline) : false)
+      const success = storage ? writeDeviceDraft(storage, owner, scope, value, baseline) : false
+      setStored(success)
+      return success
     },
     dismiss() { setRecovery(null) },
     clearIfUnchanged(expected: T) {

@@ -10,6 +10,7 @@ const supabaseHost = (() => {
 })()
 
 const nextConfig: NextConfig = {
+  deploymentId: process.env.LUMYN_RELEASE,
   poweredByHeader: false,
   async headers() {
     return [

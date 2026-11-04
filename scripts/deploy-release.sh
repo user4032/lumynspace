@@ -22,6 +22,19 @@ tar -xzf "$archive" -C "$candidate"
 for name in .env .env.production .env.production.local; do
   if [ -f "$current/$name" ]; then cp -p "$current/$name" "$candidate/$name"; fi
 done
+key_file=/home/ubuntu/.lumyn-server-actions.key
+if [ ! -f "$key_file" ]; then
+  # Bootstrap from the active build so unchanged action IDs survive this rollout.
+  node - "$current/.next/server/server-reference-manifest.json" "$key_file" <<'JS'
+const fs = require('node:fs');
+const manifest = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const key = manifest.encryptionKey;
+if (typeof key !== 'string' || ![16, 24, 32].includes(Buffer.from(key, 'base64').length)) throw new Error('Invalid Server Actions key');
+fs.writeFileSync(process.argv[3], key + '\n', { flag: 'wx', mode: 0o600 });
+JS
+fi
+chmod 600 "$key_file"
+export NEXT_SERVER_ACTIONS_ENCRYPTION_KEY="$(cat "$key_file")"
 cd "$candidate"
 export LUMYN_RELEASE="$release" NEXT_PUBLIC_PRIVATE_POST_MEDIA=0 ACCOUNT_DELETION_JOBS_ENABLED=0
 npm ci --no-fund --no-audit
@@ -30,6 +43,7 @@ npm run lint
 npm run typecheck
 npm audit --omit=dev --audit-level=moderate
 npm run build
+node scripts/verify-action-continuity.mjs "$current/.next/server/server-reference-manifest.json" "$candidate/.next/server/server-reference-manifest.json"
 printf '{"release":"%s","sha256":"%s"}\n' "$release" "$checksum" > release.json
 node scripts/check-candidate.mjs
 # Existing open tabs can finish loading their hashed JS/CSS assets.

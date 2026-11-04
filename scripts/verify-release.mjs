@@ -17,6 +17,7 @@ export async function verifyRelease(origin, release) {
     const response = await read(path)
     assert.equal(response.status, 200, path)
     const text = await response.text()
+    assert.ok(text.includes(`data-dpl-id="${release}"`), `${path}: deployment identity for stale-tab protection`)
     assert.ok(!text.includes('id="__next_error__"'), `${path}: SSR error`)
     if (path === "/updates") {
       assert.ok(text.includes("Стаємо кращими разом."))
