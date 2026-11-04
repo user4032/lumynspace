@@ -411,6 +411,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
   const send = async (voiceAttachments?: ChatAttachment[], preparedConversationId?: string) => {
     if (sendingRef.current || (!voiceAttachments && uploading)) return
     const content = voiceAttachments ? "" : text.trim();
+    const submittedText = text
     const attachments = voiceAttachments ?? pending;
     if (!content && !attachments.length) return;
     const signature = requestFingerprint({ content, attachments, reply: replyTo?.id ?? null })
@@ -449,8 +450,11 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
       toast.error(res.error);
       return;
     }
-    if (!voiceAttachments) { setText(""); setPending([]) }
-    setReplyTo(null)
+    if (!voiceAttachments) {
+      setText(current => current === submittedText ? "" : current)
+      setPending(current => current.filter(item => !attachments.some(sent => sent.path === item.path)))
+    }
+    setReplyTo(current => current?.id === reply ? null : current)
     sendRequest.current = null
     // справжній id (якщо Realtime ще не підмінив оптимістичне повідомлення)
     const savedId = res.data;

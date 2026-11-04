@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
-import { readDeviceDraft, removeDeviceDraft, writeDeviceDraft, type DeviceDraft } from "@/lib/device-drafts"
+import { readDeviceDraft, removeDeviceDraft, removeDeviceDraftIfUnchanged, writeDeviceDraft, type DeviceDraft } from "@/lib/device-drafts"
 
 function localStorageOrNull() {
   try { return window.localStorage } catch { return null }
@@ -45,6 +45,10 @@ export function useDeviceDraft<T>(owner: string, scope: string, valid: (value: u
       setStored(storage ? writeDeviceDraft(storage, owner, scope, value, baseline) : false)
     },
     dismiss() { setRecovery(null) },
+    clearIfUnchanged(expected: T) {
+      const storage = localStorageOrNull()
+      if (owner && storage && removeDeviceDraftIfUnchanged(storage, owner, scope, expected)) { setRecovery(null); setStored(null) }
+    },
     clear() {
       const storage = localStorageOrNull()
       if (owner && storage) removeDeviceDraft(storage, owner, scope)

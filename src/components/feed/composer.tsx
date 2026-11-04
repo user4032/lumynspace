@@ -273,6 +273,8 @@ export function Composer({
   const draft = useDeviceDraft(draftOwner, `post:${communityId ?? "home"}:${replyTo ?? ""}:${quote?.id ?? ""}`, validPostDraft)
   const submitting = useRef(false)
   const request = useRef<{ id: string; signature: string } | null>(null)
+  const latestText = useRef("")
+  useLayoutEffect(() => { latestText.current = requestFingerprint({ text, image, code, poll, mode, audience, circleId, imageMeta }) })
 
   const dirty = text.length > 0 || !!image || !!code || !!poll
   const previousOwner = useRef(draftOwner)
@@ -428,7 +430,9 @@ export function Composer({
     const signature = requestFingerprint(input)
     if (request.current?.signature !== signature) request.current = { id: crypto.randomUUID(), signature }
     const requestId = request.current.id
-    draft.persist({ text, image, code, poll, mode, audience, circleId, imageMeta, request: request.current }, null)
+    const submittedDraft = { text, image, code, poll, mode, audience, circleId, imageMeta, request: request.current }
+    const submittedText = requestFingerprint({ text, image, code, poll, mode, audience, circleId, imageMeta })
+    draft.persist(submittedDraft, null)
     submitting.current = true
     onPublish?.(optimisticPost)
 
@@ -439,10 +443,12 @@ export function Composer({
         onSettled?.(optimisticPost.id, { ...optimisticPost, id: res.data.id, clientKey: optimisticPost.id })
       if (!res.ok) onSettled?.(optimisticPost.id, null)
       if (res.ok) {
-        reset()
-        draft.clear()
+        if (latestText.current === submittedText) {
+          reset()
+          if (!compact) setOpen(false)
+        }
+        draft.clearIfUnchanged(submittedDraft)
         request.current = null
-        if (!compact) setOpen(false)
         toast.success(
           replyTo ? t("composer.toast.replySent") : optimisticPost.mode === "glow" ? t("composer.toast.glowPosted") : t("composer.toast.posted"),
           {

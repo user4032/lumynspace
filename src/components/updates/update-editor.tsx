@@ -59,7 +59,7 @@ export function UpdateEditor({ article, ownerId }: { article?: UpdateArticle; ow
         setTitle(result.article.title)
         setSummary(result.article.summary)
         setContent(result.article.content)
-        draft.clear()
+        draft.clearIfUnchanged({ title, summary, content, category })
         toast.success(status === "published" ? "Статтю опубліковано" : "Чернетку збережено")
         if (!saved) router.replace(`/admin/updates/${result.article.id}/edit`)
       } catch {

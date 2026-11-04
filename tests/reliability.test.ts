@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { draftKey, readDeviceDraft, writeDeviceDraft, removeDeviceDraft } from "../src/lib/device-drafts"
+import { draftKey, readDeviceDraft, writeDeviceDraft, removeDeviceDraft, removeDeviceDraftIfUnchanged } from "../src/lib/device-drafts"
 import { RequestGeneration } from "../src/lib/request-generation"
 import { requestFingerprint, validPostDraft } from "../src/lib/post-request"
 
@@ -27,6 +27,16 @@ test("drafts reject corruption and expiration, and storage failure remains recov
   writeDeviceDraft(store, "alice", "new", { text: "private" }, null)
   assert.equal(readDeviceDraft(store, "alice", "new", valid, Date.now() + 31 * 86400000), null)
   assert.equal(writeDeviceDraft({ ...store, setItem() { throw new Error("quota") } }, "alice", "new", { text: "still in editor" }, null), false)
+})
+test("a late successful request cannot erase a newer draft after navigation", () => {
+  const store = storage()
+  const submitted = { text: "first" }
+  writeDeviceDraft(store, "alice", "post", submitted, null)
+  writeDeviceDraft(store, "alice", "post", { text: "new text after returning" }, null)
+  assert.equal(removeDeviceDraftIfUnchanged(store, "alice", "post", submitted), false)
+  assert.equal(readDeviceDraft(store, "alice", "post", valid)?.value.text, "new text after returning")
+  assert.equal(removeDeviceDraftIfUnchanged(store, "alice", "post", { text: "new text after returning" }), true)
+  assert.equal(readDeviceDraft(store, "alice", "post", valid), null)
 })
 test("delayed old feed responses cannot replace a reset or unlock its pagination", async () => {
   const gate = new RequestGeneration()
