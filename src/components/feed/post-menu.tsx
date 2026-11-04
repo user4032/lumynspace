@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Ban, EyeOff, ExternalLink, Flag, MoreHorizontal, Pencil, Quote, Trash2, User as UserIcon, Volume2, VolumeX } from "lucide-react"
 import type { Post } from "@/types"
 import { deletePost } from "@/lib/actions/posts"
@@ -18,10 +18,15 @@ import { useModeration } from "@/components/moderation/use-moderation"
 import { useMe, useViewer } from "@/lib/viewer-store"
 import { cn } from "@/lib/utils"
 import { useI18n } from "@/lib/i18n/context"
+import { PostDeleteDialog } from "./post-delete-dialog"
 
 export function PostMenu({ post, className, onEdit }: { post: Post; className?: string; onEdit?: () => void }) {
   const [reportOpen, setReportOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting,setDeleting]=useState(false)
+  const [deleteError,setDeleteError]=useState("")
+  const triggerRef=useRef<HTMLButtonElement>(null)
+  const openingDialog=useRef(false)
   const router = useRouter()
   const { t } = useI18n()
   const muted = useViewer((s) => s.muted.includes(post.author.id))
@@ -34,6 +39,7 @@ export function PostMenu({ post, className, onEdit }: { post: Post; className?: 
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
+          ref={triggerRef}
           aria-label={t("post.menu.more")}
           onClick={(e) => e.stopPropagation()}
           className={cn(
@@ -43,7 +49,7 @@ export function PostMenu({ post, className, onEdit }: { post: Post; className?: 
         >
           <MoreHorizontal className="size-4" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56" onClick={(e) => e.stopPropagation()}>
+        <DropdownMenuContent align="end" className="w-56" onClick={(e) => e.stopPropagation()} onCloseAutoFocus={event=>{if(openingDialog.current)event.preventDefault()}}>
           <DropdownMenuItem asChild>
             <Link href={href}>
               <ExternalLink /> {t("post.menu.open")}
@@ -62,7 +68,7 @@ export function PostMenu({ post, className, onEdit }: { post: Post; className?: 
                   <Pencil /> {t("post.menu.edit")}
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDelete(true)}>
+              <DropdownMenuItem variant="destructive" onSelect={() => {openingDialog.current=true;setDeleteError("");setConfirmDelete(true)}}>
                 <Trash2 /> {t("post.menu.delete")}
               </DropdownMenuItem>
             </>
@@ -95,29 +101,19 @@ export function PostMenu({ post, className, onEdit }: { post: Post; className?: 
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {confirmDelete && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70" onClick={() => setConfirmDelete(false)}>
-          <div className="relative z-[101] w-full max-w-sm rounded-xl border bg-card p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-base font-semibold">{t("post.menu.deleteTitle")}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{t("post.menu.deleteBody")}</p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button className="rounded-md px-3 py-1.5 text-sm hover:bg-muted" onClick={() => setConfirmDelete(false)}>
-                {t("common.cancel")}
-              </button>
-              <button
-                className="rounded-md bg-destructive px-3 py-1.5 text-sm text-destructive-foreground"
-                onClick={async () => {
-                  const res = await deletePost(post.id)
-                  if (!res.ok) alert(res.error)
-                  else location.reload()
-                }}
-              >
-                {t("post.menu.delete")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <PostDeleteDialog open={confirmDelete} pending={deleting} error={deleteError} returnFocusRef={triggerRef}
+        onOpenChange={open=>{setConfirmDelete(open);if(!open)openingDialog.current=false}}
+        title={t("post.menu.deleteTitle")} description={t("post.menu.deleteBody")}
+        cancelLabel={t("common.cancel")} deleteLabel={t("post.menu.delete")}
+        onConfirm={async()=>{
+          setDeleting(true);setDeleteError("")
+          try {
+            const result=await deletePost(post.id)
+            if(!result.ok){setDeleteError(result.error);return}
+            openingDialog.current=false;setConfirmDelete(false);location.reload()
+          } catch {setDeleteError("Не вдалося видалити допис. Спробуйте ще раз.")}
+          finally {setDeleting(false)}
+        }}/>
 
       {reportOpen && (
         <ReportDialog
