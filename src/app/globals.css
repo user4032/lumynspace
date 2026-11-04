@@ -5,6 +5,10 @@
 /* Темна тема вмикається класом .dark на будь-якому предку (next-themes ставить його на <html>). */
 @custom-variant dark (&:is(.dark *));
 
+[data-focus="true"] [data-public-count] {
+  display: none !important;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { ArrowUp, Check, Search } from "lucide-react"
 import type { FeedTab, Post } from "@/types"
@@ -15,6 +15,9 @@ import { PostCard, PostSkeleton } from "./post-card"
 import { FeedTunerContext } from "./post-meta"
 import { useI18n } from "@/lib/i18n/context"
 import type { MessageKey } from "@/lib/i18n/messages"
+import { viewerActions, useViewer } from "@/lib/viewer-store"
+import { saveCalmPreferences } from "@/lib/actions/calm"
+import { toast } from "sonner"
 
 const TABS: { value: FeedTab; labelKey: MessageKey }[] = [
   { value: "for-you", labelKey: "feed.tab.forYou" },
@@ -47,7 +50,8 @@ export function FeedTabs({ value, onChange }: { value: FeedTab; onChange: (v: Fe
 }
 
 function FeedList({ tab }: { tab: FeedTab }) {
-  const { posts, firstPage, loading, hasMore, sentinelRef, prepend, settle, error, retry, newCount, clearNew } = useInfiniteFeed(tab)
+  const { posts, firstPage, loading, hasMore, loadNext, prepend, settle, error, retry, newCount, clearNew } = useInfiniteFeed(tab)
+  const focus = useViewer(s => s.calm.focus)
   const [freshIds, setFreshIds] = useState<Set<string>>(new Set())
   const { t, tp } = useI18n()
 
@@ -71,7 +75,7 @@ function FeedList({ tab }: { tab: FeedTab }) {
 
   return (
     <>
-      <StoriesBar />
+      {!focus && <StoriesBar />}
       <Composer surface="card" onPublish={onPublish} onSettled={onSettled} />
       <AnimatePresence initial={false}>
         {newCount > 0 && (
@@ -141,7 +145,12 @@ function FeedList({ tab }: { tab: FeedTab }) {
         </div>
       )}
 
-      <div ref={sentinelRef} aria-hidden className="h-px" />
+      {hasMore && !loading && !error && (
+        <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
+          <p className="text-sm text-muted-foreground">Цю добірку переглянуто. Можна повернутися до своїх справ.</p>
+          <Button variant="outline" onClick={() => void loadNext()}>Показати наступні дописи</Button>
+        </div>
+      )}
 
       {!hasMore && !loading && posts.length > 0 && (
         <div className="flex flex-col items-center gap-2 px-4 py-14 text-center">
@@ -157,7 +166,13 @@ function FeedList({ tab }: { tab: FeedTab }) {
 }
 
 export function Feed() {
-  const [tab, setTab] = useState<FeedTab>("for-you")
+  const preferredTab = useViewer(s => s.calm.feedTab)
+  const focus = useViewer(s => s.calm.focus)
+  const tab: FeedTab = focus ? "following" : preferredTab
+  const setTab = useCallback((value: FeedTab) => {
+    viewerActions.setCalm({ feedTab:value })
+    void saveCalmPreferences({ feedTab:value }).then(result => { if (!result.ok) toast.error("Вкладку змінено, але зберегти вибір в акаунті не вдалося") })
+  },[])
   const [tunerOpen, setTunerOpen] = useState(false)
   const tunerCtx = useMemo(
     () => ({
@@ -167,15 +182,15 @@ export function Feed() {
         setTimeout(() => setTunerOpen(true), 250)
       },
     }),
-    []
+    [setTab]
   )
   return (
     <FeedTunerContext.Provider value={tunerCtx}>
       <div className="sticky top-14 z-30 bg-background/65 px-3 py-2.5 backdrop-blur-xl">
         <div className="flex items-center gap-1.5">
-          <FeedTabs value={tab} onChange={setTab} />
+          {focus ? <p className="flex-1 px-3 py-1.5 text-sm text-muted-foreground">Підписки · Режим фокуса</p> : <FeedTabs value={tab} onChange={setTab} />}
           <AnimatePresence initial={false}>
-            {tab === "for-you" && (
+            {tab === "for-you" && !focus && (
               <motion.div
                 initial={{ opacity: 0, width: 0 }}
                 animate={{ opacity: 1, width: 40 }}

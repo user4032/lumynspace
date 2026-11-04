@@ -8,6 +8,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { PUBLIC_PROFILE_COLUMNS, profileRowToUser, readFeedPrefs, readWidgets, type PublicProfileRow } from "@/lib/profiles"
 import { viewerActions } from "@/lib/viewer-store"
 import type { DmPolicy, User } from "@/types"
+import { readCalmPreferences } from "@/lib/calm-preferences"
 
 const PEOPLE_LIMIT = 200
 
@@ -44,6 +45,7 @@ export function ViewerSync() {
       ])
       // status_icon окремо: якщо міграцію 0009 ще не запущено, решта профілю не ламається
       const iconRes = await supabase.from("profiles").select("status_icon" as "id").eq("id", me).maybeSingle()
+      const calmRes = await supabase.from("user_preferences").select("settings").eq("user_id", me).maybeSingle()
       if (cancelled) return
       const row = profileRes.data as (PublicProfileRow & { feed_prefs: unknown; birth_year: number | null; onboarded_at: string | null; hide_following?: boolean }) | null
       if (!row) return
@@ -65,6 +67,7 @@ export function ViewerSync() {
 
       const self = profileRowToUser(row)
       viewerActions.hydrate({
+        calm: readCalmPreferences(calmRes.data?.settings),
         onboarded: Boolean(row.onboarded_at),
         profile: {
           username: self.username,

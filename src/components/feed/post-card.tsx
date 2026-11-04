@@ -29,6 +29,7 @@ import { PostActions } from "./post-actions"
 import { PostMenu } from "./post-menu"
 import { CloseFriendsChip, CommunityLink, GlowBadge, PermanentBadge, ReasonChip } from "./post-meta"
 import { RichText } from "./rich-text"
+import { BuilderPostContext } from "@/components/projects/builder-post-context"
 import { useI18n } from "@/lib/i18n/context"
 import { useMe } from "@/lib/viewer-store"
 
@@ -354,6 +355,7 @@ export function PostCard({
                         !expanded && shown.content.length > 600 && "line-clamp-[12]",
                       )}
                     >
+                      <BuilderPostContext post={shown} />
                       <RichText text={shown.content} />
                     </p>
                   )}

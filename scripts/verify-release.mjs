@@ -13,7 +13,7 @@ export async function verifyRelease(origin, release) {
   const ready = await read("/api/health/ready")
   assert.equal(ready.status, 200, "database readiness")
   await ready.body?.cancel()
-  for (const path of ["/welcome", "/demo", "/updates", "/login", "/auth/mfa"]) {
+  for (const path of ["/welcome", "/demo", "/updates", "/login", "/auth/mfa", "/about", "/guidelines"]) {
     const response = await read(path)
     assert.equal(response.status, 200, path)
     const text = await response.text()
@@ -28,6 +28,11 @@ export async function verifyRelease(origin, release) {
   const admin = await read("/admin/updates")
   assert.ok([302, 303, 307, 308].includes(admin.status) && admin.headers.get("location")?.includes("/login"), "admin requires authentication")
   await admin.body?.cancel()
+  for (const path of ["/projects", "/projects/new", "/settings/reports"]) {
+    const response = await read(path)
+    assert.ok([302,303,307,308].includes(response.status) && response.headers.get("location")?.includes("/login"), `${path}: requires authentication`)
+    await response.body?.cancel()
+  }
   const invalid = await read("/api/media/post-media/invalid/image.jpg")
   assert.equal(invalid.status, 404, "invalid media paths rejected")
   await invalid.body?.cancel()

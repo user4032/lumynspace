@@ -11,7 +11,7 @@ import { FollowButton } from "@/components/profile/follow-button"
 import { Button } from "@/components/ui/button"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { formatCount, formatFullDate, plural } from "@/lib/format"
-import { GLOW, lifeFraction } from "@/lib/glow"
+import { lifeFraction } from "@/lib/glow"
 import { accentVars } from "@/lib/accent"
 import { cn } from "@/lib/utils"
 import { usePostLight } from "@/hooks/usePostLight"
@@ -24,6 +24,8 @@ import { LightFlash, PostCard, PostEditBox, PostMediaView, QuotedPost, useSpotli
 import { PostMenu } from "./post-menu"
 import { CloseFriendsChip, GlowBadge, PermanentBadge } from "./post-meta"
 import { RichText } from "./rich-text"
+import { BuilderPostContext } from "@/components/projects/builder-post-context"
+import { ThreadMute } from "@/components/thread-mute"
 
 export function PostDetail({ post, replies: initialReplies, guest = false }: { post: Post; replies: Post[]; guest?: boolean }) {
   const [replies, setReplies] = useState(initialReplies)
@@ -77,12 +79,14 @@ export function PostDetail({ post, replies: initialReplies, guest = false }: { p
               {post.audience === "close_friends" && <CloseFriendsChip />}
               {isGlow && (
                 <span className="text-xs text-muted-foreground">
-                  ще {Math.max(0, GLOW.permanentAt - light.lights)} світла до «назавжди»
+                  Автор обрав тимчасовий формат Glow
                 </span>
               )}
             </div>
           )}
 
+          <BuilderPostContext post={shown} />
+          {!guest && <ThreadMute postId={post.id} />}
           <div className={cn(isGlow && "glow-fade")} style={isGlow ? ({ "--life": life } as React.CSSProperties) : undefined}>
             {editing ? (
               <div className="mt-4">
@@ -110,12 +114,10 @@ export function PostDetail({ post, replies: initialReplies, guest = false }: { p
           <p className="mt-4 text-sm text-muted-foreground">
             <time dateTime={post.createdAt}>{formatFullDate(post.createdAt)}</time>
             {shown.edited && <span className="ml-1.5">· змінено</span>}
-            <span className="mx-1.5">·</span>
-            <span className="font-medium text-foreground tabular">{formatCount(views)}</span>{" "}
-            {plural(views, ["перегляд", "перегляди", "переглядів"])}
+            <span data-public-count><span className="mx-1.5">·</span><span className="font-medium text-foreground tabular">{formatCount(views)}</span>{" "}{plural(views, ["перегляд", "перегляди", "переглядів"])}</span>
           </p>
 
-          <div className="mt-3 flex gap-5 border-y py-3 text-sm">
+          <div data-public-count className="mt-3 flex gap-5 border-y py-3 text-sm">
             <span><b className="font-semibold tabular">{formatCount(post.reposts)}</b> <span className="text-muted-foreground">{plural(post.reposts, ["репост", "репости", "репостів"])}</span></span>
             <span><b className="font-semibold tabular">{formatCount(light.lights)}</b> <span className="text-muted-foreground">світла</span></span>
             <span><b className="font-semibold tabular">{formatCount(post.replies)}</b> <span className="text-muted-foreground">{plural(post.replies, ["відповідь", "відповіді", "відповідей"])}</span></span>

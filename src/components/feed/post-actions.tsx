@@ -24,7 +24,7 @@ import { useI18n } from "@/lib/i18n/context"
 function AnimatedCount({ value, className }: { value: number; className?: string }) {
   const { locale } = useI18n()
   return (
-    <span className={cn("relative inline-flex h-4 min-w-[1ch] overflow-hidden text-[13px] tabular", className)}>
+    <span data-public-count className={cn("relative inline-flex h-4 min-w-[1ch] overflow-hidden text-[13px] tabular", className)}>
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={value}

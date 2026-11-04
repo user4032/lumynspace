@@ -26,6 +26,7 @@ import { useUnreadCounts } from "@/hooks/useUnreadCounts"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { useT } from "@/lib/i18n/context"
 import { SidebarToggle } from "./sidebar-controls"
+import { FocusToggle } from "@/components/calm-controls"
 
 export function Header({ guest = false }: { guest?: boolean }) {
   return guest ? <GuestHeader /> : <AuthenticatedHeader />
@@ -78,8 +79,9 @@ function AuthenticatedHeader() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1 lg:w-[300px] lg:justify-end">
-          <LanguageSwitcher />
+          <span className="hidden sm:inline-flex"><LanguageSwitcher /></span>
           <ThemeToggle />
+          <FocusToggle />
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon-sm" asChild className="relative">

@@ -5,6 +5,7 @@ import type { FeedPostRow } from "@/types/database"
 import { hiResAvatarUrl } from "@/lib/avatar"
 import { protectedPostMediaUrl } from "@/lib/media-path"
 import { isPrivatePostMediaEnabled, SUPABASE_URL } from "@/lib/env"
+import { BUILD_KINDS,type BuildKind } from "@/lib/builders"
 
 /** Перетворює рядок view feed_posts у модель UI. */
 export function mapFeedRow(row: FeedPostRow, reason: PostReason | null = null): Post {
@@ -132,5 +133,21 @@ export async function resolveFeedRows(supabase: SupabaseClient<Database>, inputR
     }
   }
 
+  if (result.length) {
+    const ids=result.map(post=>post.id)
+    const [contexts,links]=await Promise.all([
+      supabase.from("post_contexts").select("post_id,kind,question").in("post_id",ids),
+      supabase.from("project_updates").select("post_id,project_id").in("post_id",ids),
+    ])
+    const projectIds=[...new Set((links.data ?? []).map(row=>row.project_id))]
+    const projects=projectIds.length ? await supabase.from("projects").select("id,title").in("id",projectIds) : {data:[]}
+    const projectById=new Map((projects.data ?? []).map(row=>[row.id,row]))
+    for (const post of result) {
+      const context=contexts.data?.find(row=>row.post_id===post.id)
+      const link=links.data?.find(row=>row.post_id===post.id)
+      if (context && Object.hasOwn(BUILD_KINDS,context.kind)) post.buildContext={ kind:context.kind as BuildKind,question:context.question }
+      if (link && projectById.has(link.project_id)) post.project=projectById.get(link.project_id)
+    }
+  }
   return result
 }

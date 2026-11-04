@@ -21,7 +21,7 @@ export function ClipAudioControls({ audio, onChange }: { audio: ClipAudio; onCha
 }
 
 /** Every clip receives the feed's shared audio state; only visible media plays. */
-export function ClipMedia({ src, preload, audio }: { src: string; preload: "auto" | "metadata"; audio: ClipAudio }) {
+export function ClipMedia({ src, preload, audio, autoplay = true }: { src: string; preload: "auto" | "metadata"; audio: ClipAudio; autoplay?: boolean }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const backgroundRef = useRef<HTMLVideoElement>(null)
   useLayoutEffect(() => {
@@ -30,9 +30,10 @@ export function ClipMedia({ src, preload, audio }: { src: string; preload: "auto
   useEffect(() => {
     const video = videoRef.current, background = backgroundRef.current
     if (!video) return
+    if (!autoplay) { video.pause(); background?.pause() }
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
-        if (entry.isIntersecting && entry.intersectionRatio > 0.6) {
+        if (entry.isIntersecting && entry.intersectionRatio > 0.6 && autoplay) {
           void video.play().catch(() => undefined)
           void background?.play().catch(() => undefined)
         } else { video.pause(); background?.pause() }
@@ -40,12 +41,12 @@ export function ClipMedia({ src, preload, audio }: { src: string; preload: "auto
     }, { threshold: [0, 0.6, 1] })
     observer.observe(video)
     return () => { observer.disconnect(); video.pause(); background?.pause() }
-  }, [src])
+  }, [src,autoplay])
   return <>
     <video ref={backgroundRef} src={src} muted loop playsInline preload="metadata" aria-hidden
       className="absolute inset-0 size-full scale-110 object-cover blur-2xl brightness-[0.35] saturate-150" />
-    <video ref={videoRef} src={src} muted={audio.muted} loop playsInline preload={preload}
-      onClick={() => { const video = videoRef.current; if (video?.paused) void video.play().catch(() => undefined); else video?.pause() }}
+    <video ref={videoRef} src={src} muted={audio.muted} loop playsInline preload={preload} controls={!autoplay}
+      onClick={autoplay ? () => { const video = videoRef.current; if (video?.paused) void video.play().catch(() => undefined); else video?.pause() } : undefined}
       className="relative h-full w-full cursor-pointer object-contain" />
   </>
 }

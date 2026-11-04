@@ -1,5 +1,7 @@
 "use client"
 
+import { CalmSettings } from "@/components/calm-controls"
+
 import { useEffect, useRef, useState } from "react"
 import { useTheme } from "next-themes"
 import { motion } from "framer-motion"
@@ -11,7 +13,6 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
 import { UserAvatar } from "@/components/user-avatar"
 import { useMounted, useThemeTransition } from "@/components/theme-toggle"
 import { BannerArt } from "@/components/profile/profile-banner"
@@ -371,20 +372,7 @@ export function SettingsView() {
         </CardContent>
       </Card>
 
-      <Card id="notifications" className="scroll-mt-20 gap-0 py-0">
-        <CardHeader className="pt-5">
-          <CardTitle>{t("settings.notifications.title")}</CardTitle>
-          <CardDescription>{t("settings.notifications.desc")}</CardDescription>
-        </CardHeader>
-        <CardContent className="divide-y pt-2 pb-2">
-          {[[t("settings.notifications.light"), true], [t("settings.notifications.replies"), true], [t("settings.notifications.follows"), true], [t("settings.notifications.friends"), true], [t("settings.notifications.messages"), true]].map(([label, on]) => (
-            <label key={label as string} className="flex items-center justify-between py-3 text-sm">
-              {label}
-              <Switch defaultChecked={on as boolean} />
-            </label>
-          ))}
-        </CardContent>
-      </Card>
+      <CalmSettings />
 
       <Card id="danger" className="scroll-mt-20 gap-0 border-destructive/40 py-0">
         <CardHeader className="pt-5">

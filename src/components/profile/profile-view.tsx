@@ -74,7 +74,7 @@ const TABS: { value: Tab; label: string }[] = [
 function Stat({ value, label, href }: { value: number; label: string; href?: string }) {
   const content = (
     <span className="text-sm">
-      <span className="font-semibold text-foreground tabular">{formatCount(value)}</span>{" "}
+      <span data-public-count className="font-semibold text-foreground tabular">{formatCount(value)}</span>{" "}
       <span className="text-muted-foreground">{label}</span>
     </span>
   )
@@ -301,7 +301,7 @@ export function ProfileView({
         {!isBlocked && (
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
             <span className="flex items-baseline gap-1.5 text-sm">
-              <span className="font-semibold tabular text-foreground">{formatCount(user.postsCount)}</span>
+              <span data-public-count className="font-semibold tabular text-foreground">{formatCount(user.postsCount)}</span>
               <span className="text-muted-foreground">{plural(user.postsCount, ["допис", "дописи", "дописів"])}</span>
             </span>
             <Stat value={user.followers} label={plural(user.followers, ["читач", "читачі", "читачів"])} href={`/${user.username}/followers`} />

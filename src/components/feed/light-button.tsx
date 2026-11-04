@@ -102,6 +102,7 @@ export function LightButton({
         </span>
       </span>
       <span
+        data-public-count
         className={cn(
           "relative inline-flex h-4 min-w-[1ch] overflow-hidden text-[13px] tabular",
           layout === "stacked" ? "font-mono text-[11px] text-white" : lit ? "text-glow" : "text-muted-foreground",

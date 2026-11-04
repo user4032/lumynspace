@@ -23,6 +23,7 @@ import { useMe, useViewer } from "@/lib/viewer-store"
 import { computeExpiry, GLOW } from "@/lib/glow"
 import { EmojiPicker } from "@/components/ui/emoji-picker"
 import { StoryEntry } from "@/components/stories/story-entry"
+import { BuilderFormats } from "@/components/projects/builder-formats"
 import { nowISO } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { isMockMode } from "@/lib/env"
@@ -243,6 +244,7 @@ export function Composer({
   surface?: "flat" | "card"
 }) {
   const me = useMe()
+  const focus = useViewer(s => s.calm.focus)
   const router = useRouter()
   const { t } = useI18n()
   const placeholderText = placeholder ?? t("composer.placeholder")
@@ -500,7 +502,7 @@ export function Composer({
         {!compact && !open ? (
           <motion.div layout="position" className="flex w-full items-center gap-3 py-1.5 pr-2 pl-1.5">
             {/* своя історія — замість окремого ряду над стрічкою */}
-            {isMockMode ? <UserAvatar user={me} size="md" className="size-8" /> : <StoryEntry />}
+            {isMockMode || focus ? <UserAvatar user={me} size="md" className="size-8" /> : <StoryEntry />}
             <button
               type="button"
               onClick={() => {
@@ -538,6 +540,7 @@ export function Composer({
                 )}
               />
 
+              {topLevel && <div className="mt-2 space-y-2"><BuilderFormats text={text} onChange={setText} disabled={pending}/><p className="px-1 text-xs text-muted-foreground">{mode==="permanent" ? "Допис зберігається постійно, незалежно від реакцій." : "Ви обрали тимчасовий формат Glow."}</p></div>}
               <AnimatePresence initial={false}>
                 {image && (
                   <motion.div

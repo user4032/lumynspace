@@ -5,6 +5,7 @@ import type { BannerStyle, DmPolicy, FeedPrefs, User } from "@/types"
 import { currentUser } from "./mock-data"
 import { DEFAULT_ACCENT } from "./accent"
 import { isMockMode } from "./env"
+import { DEFAULT_CALM, readCalmPreferences, type CalmPreferences } from "./calm-preferences"
 
 /**
  * Стан поточного користувача в демо-режимі (localStorage).
@@ -12,6 +13,7 @@ import { isMockMode } from "./env"
  * а server actions з lib/actions/* синхронізують зміни з БД.
  */
 export type ViewerState = {
+  calm: CalmPreferences
   onboarded: boolean
   profile: {
     username: string
@@ -47,6 +49,7 @@ export type ViewerState = {
 }
 
 const DEMO_VIEWER: ViewerState = {
+  calm: DEFAULT_CALM,
   onboarded: true,
   profile: {
     username: currentUser.username,
@@ -70,6 +73,7 @@ const DEMO_VIEWER: ViewerState = {
 
 /** Із Supabase: порожній стан до завантаження профілю (ViewerSync) — без мок-людей. */
 const LIVE_VIEWER: ViewerState = {
+  calm: DEFAULT_CALM,
   onboarded: true,
   profile: {
     username: "",
@@ -110,6 +114,7 @@ function load(): ViewerState {
     return {
       ...DEFAULT_VIEWER,
       ...parsed,
+      calm: readCalmPreferences(parsed.calm),
       profile: { ...DEFAULT_VIEWER.profile, ...parsed.profile },
       feedPrefs: { ...DEFAULT_VIEWER.feedPrefs, ...parsed.feedPrefs },
       privacy: { ...DEFAULT_VIEWER.privacy, ...parsed.privacy },
@@ -154,6 +159,7 @@ export function setViewer(update: (s: ViewerState) => ViewerState) {
 }
 
 export const viewerActions = {
+  setCalm: (patch: Partial<CalmPreferences>) => setViewer(s => ({ ...s, calm: readCalmPreferences({ ...s.calm, ...patch }) })),
   updateProfile: (p: Partial<ViewerState["profile"]>) => setViewer((s) => ({ ...s, profile: { ...s.profile, ...p } })),
   /** Supabase: оновити частину свого profiles-рядка без повного hydrate (напр. рамку) */
   updateSelf: (p: Partial<User>) => setViewer((s) => (s.self ? { ...s, self: { ...s.self, ...p } } : s)),

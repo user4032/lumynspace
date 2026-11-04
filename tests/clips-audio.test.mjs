@@ -23,11 +23,11 @@ test("clip sound and volume survive switching videos, and hidden clips stop", as
     const plays = new Map(), pauses = new Map()
     dom.window.HTMLMediaElement.prototype.play = function () { plays.set(this, (plays.get(this) ?? 0) + 1); return Promise.resolve() }
     dom.window.HTMLMediaElement.prototype.pause = function () { pauses.set(this, (pauses.get(this) ?? 0) + 1) }
-    function Feed() {
+    function Feed({ autoplay = true }) {
       const [audio, setAudio] = useState({ muted: true, volume: 1 })
       return React.createElement(React.Fragment, null,
         React.createElement(ClipAudioControls, { audio, onChange: setAudio }),
-        ...["one.mp4", "two.mp4"].map(src => React.createElement(ClipMedia, { key: src, src, preload: "metadata", audio })))
+        ...["one.mp4", "two.mp4"].map(src => React.createElement(ClipMedia, { key: src, src, preload: "metadata", audio,autoplay })))
     }
     const { createRoot } = await import("react-dom/client")
     root = createRoot(document.getElementById("root"))
@@ -54,6 +54,11 @@ test("clip sound and volume survive switching videos, and hidden clips stop", as
     await act(async () => button.click())
     assert.ok(videos.every(video => video.volume === 0.35 && !video.muted))
     assert.ok([...document.querySelectorAll("video[aria-hidden]")].every(video => video.muted))
+    const playCount=[...plays.values()].reduce((a,b)=>a+b,0)
+    await act(async () => root.render(React.createElement(Feed,{autoplay:false})))
+    await act(async () => observers.slice(-2).forEach(observer=>observer.visible(true)))
+    assert.equal([...plays.values()].reduce((a,b)=>a+b,0),playCount,"turning off autoplay does not restart visible clips")
+    assert.ok(videos.every(video=>video.controls),"manual playback retains native controls")
     await act(async () => root.unmount())
     root = null
     assert.ok(observers.every(observer => observer.disconnected))

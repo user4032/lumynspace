@@ -3,8 +3,27 @@ import type { FeedPostRow, ForYouRow } from "@/types/database"
 import { getMockFeedPage, PAGE_SIZE } from "./mock-data"
 import { getSupabaseBrowserClient } from "./supabase/client"
 import { mapFeedRow, resolveFeedRows } from "./feed-map"
+import { chronologicalPage } from "./feed-page"
 
 export { mapFeedRow }
+
+async function followedProjectRows(supabase:NonNullable<ReturnType<typeof getSupabaseBrowserClient>>,before?:string|null) {
+  const { data:auth }=await supabase.auth.getUser()
+  const me=auth.user?.id
+  if (!me) return {rows:[] as FeedPostRow[],hasMore:false}
+  const follows=await supabase.from("project_follows").select("project_id").eq("user_id",me).limit(1000)
+  if (follows.error) throw follows.error
+  if (!follows.data.length) return {rows:[] as FeedPostRow[],hasMore:false}
+  const query=supabase.from("project_updates").select("post_id,created_at").in("project_id",follows.data.map(row=>row.project_id)).order("created_at",{ascending:false}).limit(PAGE_SIZE)
+  if (before) query.lt("created_at",before)
+  const updates=await query
+  if (updates.error) throw updates.error
+  const ids=updates.data.map(row=>row.post_id)
+  if (!ids.length) return {rows:[] as FeedPostRow[],hasMore:false}
+  const posts=await supabase.from("feed_posts").select("*").in("id",ids)
+  if (posts.error) throw posts.error
+  return {rows:posts.data as FeedPostRow[],hasMore:updates.data.length===PAGE_SIZE}
+}
 
 async function followedActivityRows(
   supabase: NonNullable<ReturnType<typeof getSupabaseBrowserClient>>,
@@ -62,11 +81,12 @@ export async function fetchFeedPage(tab: FeedTab, q: FeedQuery): Promise<FeedPag
     const { data, error } = await supabase.rpc("following_feed", { p_limit: PAGE_SIZE, p_before: q.before ?? null })
     if (error) throw error
     const rows = (data ?? []) as FeedPostRow[]
-    const activity = await followedActivityRows(supabase, q.before)
-    const posts = (await resolveFeedRows(supabase, [...rows, ...activity.rows]))
+    const [activity,projects] = await Promise.all([followedActivityRows(supabase, q.before),followedProjectRows(supabase,q.before)])
+    const page=chronologicalPage([rows,activity.rows,projects.rows],PAGE_SIZE)
+    const posts = (await resolveFeedRows(supabase, page.rows))
       .sort((a, b) => Date.parse(b.feedActivityAt ?? b.createdAt) - Date.parse(a.feedActivityAt ?? a.createdAt))
-    const nextBefore = [...rows, ...activity.rows].map((row) => row.created_at).sort()[0] ?? q.before ?? null
-    return { posts, nextCursor: rows.length === PAGE_SIZE || activity.hasMore ? q.cursor + 1 : null, nextBefore }
+    const nextBefore = page.before ?? q.before ?? null
+    return { posts, nextCursor: rows.length === PAGE_SIZE || activity.hasMore || projects.hasMore || page.overflow ? q.cursor + 1 : null, nextBefore }
   }
 
   // Ранжування на сервері; cursor рахує сторінки рекомендацій окремо від social activity.

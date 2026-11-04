@@ -18,9 +18,15 @@ import { accentVars } from "@/lib/accent"
 import { isMockMode } from "@/lib/env"
 import { cn } from "@/lib/utils"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { useViewer } from "@/lib/viewer-store"
 import { resolveFeedRows } from "@/lib/feed-map"
 import type { FeedPostRow } from "@/types/database"
 import { ClipAudioControls, ClipMedia, type ClipAudio } from "./clip-media"
+
+function ClipPlayback({ src, audio, index }: { src: string; audio: ClipAudio; index: number }) {
+  const autoplay = useViewer(s => s.calm.autoplay && !s.calm.focus)
+  return <ClipMedia src={src} audio={audio} preload={index < 2 ? "auto" : "metadata"} autoplay={autoplay} />
+}
 
 /** Один кліп: вертикальне відео на весь екран, автовідтворення при скролі */
 function Clip({ post, index, audio }: { post: Post; index: number; audio: ClipAudio }) {
@@ -67,7 +73,7 @@ function Clip({ post, index, audio }: { post: Post; index: number; audio: ClipAu
         />
       )}
 
-      <ClipMedia src={video.url} audio={audio} preload={index < 2 ? "auto" : "metadata"} />
+      <ClipPlayback src={video.url} audio={audio} index={index} />
 
       {/* затемнення під текстом */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/75 to-transparent" />
@@ -90,7 +96,7 @@ function Clip({ post, index, audio }: { post: Post; index: number; audio: ClipAu
           <span className="grid size-11 place-items-center rounded-full bg-black/40 backdrop-blur">
             <MessageCircle className="size-5.5" />
           </span>
-          <span className="font-mono text-[11px] tabular">{formatCount(post.replies)}</span>
+          <span data-public-count className="font-mono text-[11px] tabular">{formatCount(post.replies)}</span>
         </button>
         <ShareMenu post={post} iconClass="size-5.5" />
       </div>
@@ -174,7 +180,7 @@ export function ClipsFeed({ posts }: { posts: Post[] }) {
   useEffect(() => {
     // хапає клавіші ↑/↓ для перемикання кліпів
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable=true], [role=slider]"))) return
+      if (e.defaultPrevented || (e.target instanceof Element && e.target.closest("input, textarea, select, video, button, [contenteditable=true], [role=slider]"))) return
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return
       const el = containerRef.current
       if (!el) return

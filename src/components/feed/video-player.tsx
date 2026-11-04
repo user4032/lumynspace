@@ -5,11 +5,13 @@ import { usePathname } from "next/navigation"
 import { Download, Loader2, Maximize2, Minimize2, Pause, Play, Volume1, Volume2, VolumeX } from "lucide-react"
 import type { VideoMedia } from "@/types/database"
 import { cn } from "@/lib/utils"
+import { useViewer } from "@/lib/viewer-store"
 
 const fmt = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00")
 
 /** Плеєр Lumyn: плаваюча панель керування, перемотування, гучність, клавіатура, фулскрін. */
 export function VideoPlayer({ media }: { media: VideoMedia }) {
+  const autoplay = useViewer(s => s.calm.autoplay && !s.calm.focus)
   const ref = useRef<HTMLVideoElement>(null)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(true)
@@ -22,6 +24,10 @@ export function VideoPlayer({ media }: { media: VideoMedia }) {
   const userStarted = useRef(false)
   const barRef = useRef<HTMLDivElement>(null)
   const pathname = usePathname()
+
+  useEffect(() => {
+    if (!autoplay && !userStarted.current) ref.current?.pause()
+  },[autoplay])
 
   // перехід на іншу сторінку сайту — глушимо відео одразу, ще до розмонтування
   useEffect(() => {
@@ -162,7 +168,7 @@ export function VideoPlayer({ media }: { media: VideoMedia }) {
 
   const hover = (on: boolean) => {
     const v = ref.current
-    if (!v || userStarted.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (!v || !autoplay || userStarted.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     if (on) {
       v.muted = true
       void v.play().catch(() => undefined)

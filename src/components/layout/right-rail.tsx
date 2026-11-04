@@ -174,7 +174,7 @@ async function LiveRail({ tr }: { tr: Translator }) {
 export async function RightRail() {
   const tr = await getT()
   return (
-    <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-[300px] shrink-0 flex-col gap-3 overflow-y-auto py-4 pl-5 no-scrollbar lg:flex group-data-[sidebar=open]/sidebar:max-xl:hidden group-has-[[data-layout=wide]]/shell:hidden">
+    <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-[300px] shrink-0 flex-col gap-3 overflow-y-auto py-4 pl-5 no-scrollbar lg:flex group-data-[sidebar=open]/sidebar:max-xl:hidden group-data-[focus=true]/calm:hidden group-has-[[data-layout=wide]]/shell:hidden">
       {isMockMode ? (
         <RailContent trends={mockTrends.slice(0, 4)} people={suggestedUsers.slice(0, 3)} communities={mockCommunities.slice(3, 6)} tr={tr} />
       ) : (

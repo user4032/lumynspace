@@ -40,7 +40,7 @@ function GlowDemo() {
         </span>
       </div>
       <p className="mt-3 text-[15px] leading-relaxed">
-        Допис живе добу. Кожне світло додає годину — аж до 72. На 25 світлах лишається назавжди.
+        Це демо добровільного формату Glow: допис живе добу, світло продовжує його життя. Звичайні дописи зберігаються постійно без умов.
       </p>
       <div className="mt-3 h-1 overflow-hidden rounded-full bg-muted">
         <motion.div className="h-full rounded-full bg-glow" animate={{ width: `${life * 100}%` }} transition={{ type: "spring", stiffness: 200, damping: 25 }} />
@@ -273,7 +273,7 @@ export function LandingView() {
             яка не кричить.
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-lg text-muted-foreground">
-            Замість лайків — світло. Допис живе, доки ним діляться. Стрічку налаштовуєте ви, а не алгоритм, якому вигідно, щоб ви не спали.
+            Замість лайків — світло вдячності. Діліться роботою, ставте запитання й повертайтеся до своїх справ. Стрічку налаштовуєте ви.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Button size="lg" className="rounded-full px-6 shadow-[0_0_50px_-10px_var(--brand)]" asChild>
@@ -291,7 +291,7 @@ export function LandingView() {
 
       <section className="mx-auto grid max-w-5xl gap-4 px-5 pb-20 sm:px-8 md:grid-cols-3">
         {[
-          { n: "01", title: "Світло замість лайків", body: "Нескінченний лічильник нічого не каже. Світло дає допису час — і згасає разом із ним." },
+          { n: "01", title: "Світло замість лайків", body: "Подяка автору без вимоги набрати популярність. Звичайні дописи залишаються, незалежно від кількості реакцій." },
           { n: "02", title: "Стрічка з кермом", body: "Два повзунки: друзі чи нове, текст чи медіа. Кожна картка пояснює, чому ви її бачите." },
           { n: "03", title: "Без темних патернів", body: "Жодних стріків, «вас давно не було» і фейкових сповіщень. Тиша — теж дизайн." },
         ].map((f, i) => (
@@ -314,7 +314,7 @@ export function LandingView() {
           <SectionLabel n="01">Світло</SectionLabel>
           <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">Допис, який дихає</h2>
           <p className="mt-3 text-muted-foreground">
-            24 години життя. Кожне світло — плюс година, стеля 72. Двадцять п&apos;ять — і допис лишається назавжди. Решта тихо зникає, без архівів сорому.
+            Ваші проєкти, запитання й нотатки зберігаються постійно. Для короткої думки можна окремо обрати Glow: тимчасовий допис на 24 години, життя якого продовжує світло. Вибір формату — за вами.
           </p>
         </div>
         <GlowDemo />

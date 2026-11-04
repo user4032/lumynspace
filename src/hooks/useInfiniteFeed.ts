@@ -36,7 +36,7 @@ function newSinceSeen(tab: FeedTab, page: Post[]): number {
 }
 
 /**
- * Нескінченна стрічка: сторінки підвантажуються, коли sentinel потрапляє у viewport.
+ * Стрічка з явним запитом наступної сторінки.
  * Зміна тюнера переранжовує вже завантажене (у демо — миттєво, з анімацією перестановки;
  * із Supabase — перезапитом for_you_feed з новими вагами).
  */
@@ -49,7 +49,6 @@ export function useInfiniteFeed(tab: FeedTab) {
 
   const [state, setState] = useState<State>({ posts: [], cursor: 0, before: null, loading: true, error: null, firstPage: new Set(), newCount: 0 })
   const requests = useRef(new RequestGeneration())
-  const sentinelRef = useRef<HTMLDivElement | null>(null)
   const stateRef = useRef(state)
   const prefsRef = useRef(prefs)
   const hiddenRef = useRef(hiddenAuthors)
@@ -130,20 +129,6 @@ export function useInfiniteFeed(tab: FeedTab) {
     return () => clearTimeout(t)
   }, [prefs, tab, loadMore])
 
-  // спостерігач за кінцем списку
-  useEffect(() => {
-    const el = sentinelRef.current
-    if (!el) return
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) void loadMore(stateRef.current.cursor)
-      },
-      { rootMargin: "600px 0px" }
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [loadMore, state.cursor])
-
   const prepend = useCallback((post: Post) => {
     setState((s) => ({ ...s, posts: [post, ...s.posts] }))
   }, [])
@@ -183,7 +168,7 @@ export function useInfiniteFeed(tab: FeedTab) {
     loading: state.loading,
     error: state.error,
     hasMore: state.cursor !== null,
-    sentinelRef,
+    loadNext: () => loadMore(stateRef.current.cursor),
     prepend,
     settle,
     retry: () => loadMore(state.cursor),

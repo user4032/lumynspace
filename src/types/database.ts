@@ -194,6 +194,7 @@ export type ConversationRow = Timestamps & {
 }
 
 export type ConversationMemberRow = {
+  muted?: boolean
   conversation_id: string
   user_id: string
   joined_at: string
@@ -322,6 +323,13 @@ type Table<Row, Required extends keyof Row> = {
 export type Database = {
   public: {
     Tables: {
+      user_preferences: Table<{ user_id: string; settings: Json }, "user_id">
+      post_thread_mutes: Table<{ user_id: string; post_id: string }, "user_id" | "post_id">
+      projects: Table<{ id: string; owner_id: string; title: string; description: string; demo_url: string; repository_url: string; created_at: string; updated_at: string }, "title">
+      project_collaborators: Table<{ project_id: string; user_id: string; accepted: boolean }, "project_id" | "user_id">
+      project_follows: Table<{ project_id: string; user_id: string }, "project_id">
+      project_updates: Table<{ project_id: string; post_id: string; created_at: string }, "project_id" | "post_id">
+      post_contexts: Table<{ post_id: string; kind: string; question: string }, "post_id" | "kind">
       updates: Table<UpdateArticle, "title">
       profiles: Table<ProfileRow, "id" | "username">
       communities: Table<CommunityRow, "slug" | "name" | "owner_id">
@@ -367,6 +375,10 @@ export type Database = {
       feed_posts: { Row: FeedPostRow; Relationships: [] }
     }
     Functions: {
+      patch_calm_preferences: { Args: { p_patch: Json }; Returns: Json }
+      is_thread_muted: { Args: { p_user: string; p_post: string }; Returns: boolean }
+      can_edit_project: { Args: { p_project: string }; Returns: boolean }
+      publish_project_update: { Args: { p_project: string; p_content: string; p_request: string; p_kind?: string; p_question?: string }; Returns: string }
       can_access_post_media: { Args: { p_name: string }; Returns: boolean }
       request_account_deletion: { Args: { p_username: string }; Returns: string }
       account_deletion_status: { Args: Record<string, never>; Returns: { status: string; created_at: string; completed_at: string | null }[] }

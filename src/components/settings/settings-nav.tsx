@@ -16,6 +16,7 @@ export const SETTINGS_NAV: { href: string; labelKey: MessageKey; icon: SettingsN
   { href: "/settings/frames", labelKey: "settings.nav.frames", icon: Frame },
   { href: "/settings/analytics", labelKey: "settings.nav.analytics", icon: ChartColumn },
   { href: "/settings/privacy", labelKey: "settings.nav.privacy", icon: Shield },
+  { href: "/settings/reports", labelKey: "settings.nav.reports", icon: Shield },
   { href: "/settings/close-friends", labelKey: "settings.nav.closeFriends", icon: CloseFriendsIcon },
 ]
 

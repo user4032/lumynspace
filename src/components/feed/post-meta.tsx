@@ -85,7 +85,6 @@ export function CloseFriendsChip() {
 /** «Glow · ще 7 год» у шапці допису */
 export function GlowBadge({ post, now, className }: { post: Pick<Post, "expiresAt" | "lights">; now: number; className?: string }) {
   const { t } = useI18n()
-  const left = Math.max(0, GLOW.permanentAt - post.lights)
   const ms = remainingMs(post.expiresAt, now)
   const label =
     ms === Infinity
@@ -110,7 +109,6 @@ export function GlowBadge({ post, now, className }: { post: Pick<Post, "expiresA
       </TooltipTrigger>
       <TooltipContent className="max-w-60 text-balance">
         {t("post.glow.tooltip", { perLight: GLOW.hoursPerLight, max: GLOW.maxHours })}
-        {left > 0 ? ` ${t("post.glow.tooltipLeft", { left })}` : ""}
       </TooltipContent>
     </Tooltip>
   )

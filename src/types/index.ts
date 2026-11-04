@@ -72,6 +72,8 @@ export type Poll = {
 }
 
 export type Post = {
+  project?: { id:string;title:string } | null
+  buildContext?: { kind:import("@/lib/builders").BuildKind;question:string } | null
   id: string
   bookmarkCollectionId?: string | null
   /** id оптимістичного допису до збереження — стабільний React key після заміни на справжній id */

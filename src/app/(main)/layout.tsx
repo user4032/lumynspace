@@ -9,6 +9,7 @@ import { Suspense } from "react"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { isMockMode } from "@/lib/env"
 import { SidebarProvider } from "@/components/layout/sidebar-controls"
+import { CalmLayout } from "@/components/calm-controls"
 
 export default function MainLayout({ children }: LayoutProps<"/">) {
   return (
@@ -27,7 +28,7 @@ async function SessionShell({ children }: { children: React.ReactNode }) {
   const claims = client ? await client.auth.getClaims() : null
   const guest = !isMockMode && !claims?.data?.claims?.sub
   return (
-    <>
+    <CalmLayout>
       {!guest && <><ViewerSync /><PushSetup /></>}
       <Header guest={guest} />
       {!guest && <Sidebar />}
@@ -43,6 +44,6 @@ async function SessionShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
       {!guest && <MobileNav />}
-    </>
+    </CalmLayout>
   )
 }
