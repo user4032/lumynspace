@@ -1,6 +1,6 @@
 # Lumyn: hardening execution
 
-Baseline: branch `codex/hardening-20261103`, snapshot `261b51e`. Existing source changes are preserved. The first hardening release `ff7fd72b6fdfdc07b218c4d3e140d5a2c10f50db` passed the Linux candidate and production HTTP checks on 4 November 2026. The final draft-race fix is being packaged as a follow-up release.
+Baseline: branch `codex/hardening-20261103`, snapshot `261b51e`. Existing source changes are preserved. Production release `decf39030d61f59293f11b554bc6e77b16133387` passed all 24 tests, full lint, TypeScript, runtime audit (0), Linux build, candidate and local/public HTTP checks on 4 November 2026. Backup: `/home/ubuntu/lumyn.before-decf39030d61f59293f11b554bc6e77b16133387`. Deployment tooling/documentation may have later commits; `/api/health` and `release.json` identify the exact deployed application source.
 
 | Step | Status | Exit criterion |
 | --- | --- | --- |
@@ -18,6 +18,8 @@ Baseline: branch `codex/hardening-20261103`, snapshot `261b51e`. Existing source
 | 12. Controlled deployment | Versioned artifact, candidate, production/public checks and preserved app backup verified | Rollback drill, DB restore and pilot pending |
 
 Supabase schema changes require management access. Native Chrome automation could not verify the current URL and stopped; no dashboard changes have been made. SQL will be supplied as reviewable migrations and tested locally before application. A separate Supabase project and real-user pilot require external setup/participation; they must not be reported as completed without verification.
+
+The user supplied the verified dashboard address: `https://supabase.com/dashboard/project/vzsybzyqxoevasljkwne`. A later read-only Chrome inventory attempt failed before initialization with `failed to write kernel assets` / missing path, including after a kernel reset. No UI input or SQL execution occurred. The DB-dependent flags remain disabled; account deletion is temporarily unavailable. Management access, hosted staging/restore and real-browser checks remain outstanding.
 
 Prepared: `supabase/preflight-hardening.sql`, atomic `supabase/apply-hardening.sql`, and `docs/hardening-rollout.md`. Schema recovery metadata is explicitly not a native DB/Auth/Storage backup.
 

@@ -12,6 +12,10 @@ candidate="/home/ubuntu/lumyn-candidate-${release}"
 backup="/home/ubuntu/lumyn.before-${release}"
 failed="/home/ubuntu/lumyn.failed-${release}"
 test -s "$current/.next/BUILD_ID"
+previous_release=legacy
+if [ -f "$current/release.json" ]; then
+  previous_release=$(node -e 'const fs=require("node:fs"); const value=JSON.parse(fs.readFileSync(process.argv[1],"utf8")).release; if(!/^[a-f0-9]{40}$/.test(value)) process.exit(1); process.stdout.write(value)' "$current/release.json")
+fi
 test ! -e "$candidate" && test ! -e "$backup" && test ! -e "$failed"
 mkdir "$candidate"
 tar -xzf "$archive" -C "$candidate"
@@ -41,7 +45,7 @@ rollback() {
     if [ -d "$current" ] && [ ! -e "$failed" ]; then mv "$current" "$failed"; fi
     if [ -d "$backup" ] && [ ! -e "$current" ]; then mv "$backup" "$current"; fi
   fi
-  if [ "$stopped" -eq 1 ]; then pm2 restart lumyn >/dev/null || true; fi
+  if [ "$stopped" -eq 1 ]; then LUMYN_RELEASE="$previous_release" pm2 restart lumyn --update-env >/dev/null || true; fi
   printf 'Release failed; previous Lumyn directory restored when necessary.\n' >&2
   exit "$result"
 }
