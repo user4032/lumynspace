@@ -1,6 +1,6 @@
 "use client"
 
-import Image from "next/image"
+import Image from "@/components/media-image"
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion"
 import type { BannerStyle } from "@/types"
 import { cn } from "@/lib/utils"

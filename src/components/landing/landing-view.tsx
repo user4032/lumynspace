@@ -251,7 +251,7 @@ export function LandingView() {
         <Logo />
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" asChild>
-            <Link href="/onboarding">У мене є код</Link>
+            <Link href="/login">Увійти</Link>
           </Button>
           <Button size="sm" className="rounded-full" asChild>
             <a href="#waitlist">Забронювати нік</a>
@@ -325,7 +325,7 @@ export function LandingView() {
           <SectionLabel n="02">Тюнер</SectionLabel>
           <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">Ви вирішуєте, що бачити</h2>
           <p className="mt-3 text-muted-foreground">
-            Хочете лише друзів — поверніть ліворуч. Хочете знаходити нових — праворуч. І завжди є вкладка «Підписки»: суто хронологія, без алгоритму взагалі.
+            Хочете лише друзів — поверніть ліворуч. Хочете знаходити нових — праворуч. І завжди є вкладка «Коло»: дописи тих, кого ви читаєте, у хронологічному порядку.
           </p>
         </div>
         <TunerDemo />
@@ -335,7 +335,7 @@ export function LandingView() {
         <Waitlist />
         <p className="mt-4 text-center text-xs text-muted-foreground">
           Lumyn не продає дані й не надсилає «ви пропустили 12 дописів».{" "}
-          <Link href="/" className="underline-offset-4 hover:underline">Подивитися демо</Link>
+          <Link href="/demo" className="underline-offset-4 hover:underline">Подивитися демо</Link>
         </p>
       </section>
 

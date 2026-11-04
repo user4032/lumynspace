@@ -24,6 +24,10 @@ const lineTools: { kind: LineFormat; label: string; icon: LucideIcon }[] = [
   { kind: "ordered", label: "Нумерований список", icon: ListOrdered }, { kind: "checklist", label: "Чекліст", icon: ListChecks },
 ]
 
+function EditorTool({ label, icon: Icon, onClick, shortcut, disabled }: { label: string; icon: LucideIcon; onClick: () => void; shortcut?: string; disabled: boolean }) {
+  return <Button type="button" variant="ghost" size="icon-sm" disabled={disabled} aria-label={label} title={shortcut ? `${label} (${shortcut})` : label} onMouseDown={(event) => event.preventDefault()} onClick={onClick}><Icon /></Button>
+}
+
 export function ArticleComposer({ content, onChange, title, summary, categoryLabel, disabled = false }: {
   content: string; onChange: (text: string) => void; title: string; summary: string; categoryLabel: string; disabled?: boolean
 }) {
@@ -74,18 +78,15 @@ export function ArticleComposer({ content, onChange, title, summary, categoryLab
     if (kind) { event.preventDefault(); inline(kind) }
     else if (code === "KeyK") { event.preventDefault(); openLink() }
   }
-  function tool(label: string, Icon: LucideIcon, action: () => void, shortcut?: string) {
-    return <Button key={label} type="button" variant="ghost" size="icon-sm" disabled={disabled} aria-label={label} title={shortcut ? `${label} (${shortcut})` : label} onMouseDown={(e) => e.preventDefault()} onClick={action}><Icon /></Button>
-  }
 
   return <>
     <div className="overflow-hidden rounded-xl border">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/30 p-2"><div className="flex gap-1"><Button type="button" variant={!preview ? "secondary" : "ghost"} size="sm" onClick={() => setPreview(false)} aria-pressed={!preview}><PenLine /> Текст</Button><Button type="button" variant={preview ? "secondary" : "ghost"} size="sm" onClick={() => setPreview(true)} aria-pressed={preview}><Eye /> Перегляд</Button></div><Button type="button" variant="ghost" size="sm" onClick={() => setHelp(!help)} aria-expanded={help}><HelpCircle /> Підказки</Button></div>
       {!preview && <div role="group" aria-label="Форматування статті" className="flex flex-wrap items-center gap-0.5 border-b bg-muted/10 p-2">
-        {inlineTools.map(({ kind, label, icon, shortcut }) => tool(label, icon, () => inline(kind), shortcut))}<span className="mx-1 h-5 border-l" aria-hidden />
-        {lineTools.map(({ kind, label, icon }) => tool(label, icon, () => lines(kind)))}<span className="mx-1 h-5 border-l" aria-hidden />
-        {tool("Додати посилання", Link2, openLink, "Ctrl/⌘ K")}{tool("Блок коду", Braces, codeBlock)}
-        {tool("Розділювач", Minus, () => { const { start, end } = remember(); apply(insertArticleBlock(content, start, end, "---")) })}
+        {inlineTools.map(({ kind, label, icon, shortcut }) => <EditorTool key={kind} label={label} icon={icon} onClick={() => inline(kind)} shortcut={shortcut} disabled={disabled} />)}<span className="mx-1 h-5 border-l" aria-hidden />
+        {lineTools.map(({ kind, label, icon }) => <EditorTool key={kind} label={label} icon={icon} onClick={() => lines(kind)} disabled={disabled} />)}<span className="mx-1 h-5 border-l" aria-hidden />
+        <EditorTool label="Додати посилання" icon={Link2} onClick={openLink} shortcut="Ctrl/⌘ K" disabled={disabled} /><EditorTool label="Блок коду" icon={Braces} onClick={codeBlock} disabled={disabled} />
+        <EditorTool label="Розділювач" icon={Minus} onClick={() => { const { start, end } = remember(); apply(insertArticleBlock(content, start, end, "---")) }} disabled={disabled} />
         <Button type="button" variant="secondary" size="sm" className="ml-1" disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={openTable}><Table2 /> Таблиця</Button>
       </div>}
       {help && <div className="border-b bg-brand/5 px-4 py-3 text-xs leading-6 text-muted-foreground"><p>Виділіть текст і натисніть кнопку. Повторне натискання знімає форматування.</p><p className="mt-1 font-mono">**жирний** · _курсив_ · ++підкреслений++ · ~~закреслений~~ · ||спойлер|| · `код`</p><p>## Заголовок · &gt; цитата · - список · 1. нумерований · - [ ] чекліст</p><p>Для зміни таблиці поставте курсор усередину її тексту й натисніть «Таблиця».</p></div>}

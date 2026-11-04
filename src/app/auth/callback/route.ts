@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
+import { safeReturnPath } from "@/lib/auth-assurance"
 
 /** Колбек OAuth (GitHub / Google) і листів підтвердження пошти (code або token_hash). */
 export async function GET(request: NextRequest) {
@@ -14,9 +15,9 @@ export async function GET(request: NextRequest) {
   const tokenHash = searchParams.get("token_hash")
   const type = searchParams.get("type")
   const nextParam = searchParams.get("next") ?? (type === "signup" ? "/onboarding" : "/")
-  const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/"
+  const next = safeReturnPath(nextParam)
 
-  const supabase = await getSupabaseServerClient()
+  const supabase = await getSupabaseServerClient({ allowPendingMfa: true })
   if (supabase) {
     if (code) {
       const { error } = await supabase.auth.exchangeCodeForSession(code)

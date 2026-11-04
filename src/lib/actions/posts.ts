@@ -4,6 +4,7 @@ import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { pushToUser } from "@/lib/push"
 import { getT } from "@/lib/i18n/server"
 import type { PostAudience, PostMedia, PostMode } from "@/types"
+import { requestFingerprint } from "@/lib/post-request"
 
 export type ActionResult<T = undefined> =
   | { ok: true; mock?: boolean; data?: T }
@@ -29,6 +30,7 @@ async function myName(supabase: NonNullable<Awaited<ReturnType<typeof getSupabas
 }
 
 export async function createPost(input: {
+  requestId?: string
   content: string
   media?: PostMedia[]
   communityId?: string | null
@@ -40,6 +42,7 @@ export async function createPost(input: {
   circleId?: string | null
 }): Promise<ActionResult<{ id: string }>> {
   const content = input.content.trim()
+  if (input.requestId && !UUID_RE.test(input.requestId)) return { ok: false, error: "Некоректний ідентифікатор допису" }
   if (!content && !input.media?.length) return { ok: false, error: "Допис порожній" }
   if (content.length > 2000) return { ok: false, error: "Максимум 2000 символів" }
 
@@ -55,23 +58,33 @@ export async function createPost(input: {
     return { ok: false, error: "Не вдалося опублікувати: завершіть онбординг або перевірте доступ", needsOnboarding: true }
   }
   
+  const payload = {
+    author_id: userId,
+    content,
+    media: input.media ?? [],
+    community_id: input.communityId ?? null,
+    reply_to: input.replyTo ?? null,
+    repost_of: input.repostOf ?? null,
+    mode: input.mode ?? "permanent",
+    audience: input.audience ?? "public",
+    circle_id: input.audience === "circle" ? (input.circleId ?? null) : null,
+  }
   const { data, error } = await supabase
     .from("posts")
     .insert({
-      author_id: userId,
-      content,
-      media: input.media ?? [],
-      community_id: input.communityId ?? null,
-      reply_to: input.replyTo ?? null,
-      repost_of: input.repostOf ?? null,
-      mode: input.mode ?? "permanent",
-      audience: input.audience ?? "public",
-      circle_id: input.audience === "circle" ? (input.circleId ?? null) : null,
+      ...payload,
+      ...(input.requestId ? { id: input.requestId } : {}),
     } as never)
     .select("id")
     .single()
 
   if (error || !data) {
+    if (error?.code === "23505" && input.requestId) {
+      const { data: previous } = await supabase.from("posts")
+        .select("author_id, content, media, community_id, reply_to, repost_of, mode, audience, circle_id")
+        .eq("id", input.requestId).eq("author_id", userId).maybeSingle()
+      if (previous && requestFingerprint(previous) === requestFingerprint(payload)) return { ok: true, data: { id: input.requestId } }
+    }
     return { ok: false, error: error?.message ?? "Не вдалося опублікувати" }
   }
 

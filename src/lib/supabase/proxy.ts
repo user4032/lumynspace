@@ -4,7 +4,7 @@ import type { Database } from "@/types/database"
 import { isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env"
 
 /** Сторінки, доступні без входу (пости — лише прев'ю для гостей, RLS ховає приватне) */
-const PUBLIC_PATHS = ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/login", "/auth", "/welcome", "/api", "/design", "/post", "/embed", "/terms", "/privacy", "/about", "/contact", "/guidelines", "/updates"]
+const PUBLIC_PATHS = ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/login", "/auth", "/welcome", "/api", "/design", "/post", "/embed", "/terms", "/privacy", "/about", "/contact", "/guidelines", "/updates", "/demo"]
 
 /** Краулери месенджерів/пошуковиків: їм віддаємо сторінку з OG-метаданими без редіректу на вхід. */
 const CRAWLER_RE =

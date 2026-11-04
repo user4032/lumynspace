@@ -9,12 +9,14 @@ import { firstProfileUrl, linkifyText } from "@/lib/link-embeds"
 import { ProfileLinkPreview } from "./profile-link-preview"
 import { StoryReplyCard } from "./story-reply"
 import { useI18n } from "@/lib/i18n/context"
+import { protectedPostMediaUrl } from "@/lib/media-path"
+import { isPrivatePostMediaEnabled, SUPABASE_URL } from "@/lib/env"
 
 /** Текст + старі «голі» посилання на фото (рендеряться як картинки) */
 export function splitLegacy(content: string): { text: string; images: string[] } {
   const images = content.match(LEGACY_IMAGE_RE) ?? []
   const text = images.reduce((t, u) => t.replace(u, ""), content).trim()
-  return { text, images }
+  return { text, images: images.map((url) => protectedPostMediaUrl(url, SUPABASE_URL, isPrivatePostMediaEnabled)) }
 }
 
 /** Короткий опис повідомлення для цитати-відповіді. */

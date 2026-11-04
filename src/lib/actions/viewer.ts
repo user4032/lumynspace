@@ -17,7 +17,7 @@ async function session() {
 
 const HANDLE_RE = /^[a-z0-9_]{3,24}$/
 const RESERVED = new Set([
-  "settings", "terms", "privacy", "login", "api", "about", "welcome", "updates",
+  "settings", "terms", "privacy", "login", "api", "about", "welcome", "updates", "demo",
   "onboarding", "guidelines", "contact", "admin", "support", "help",
   "explore", "notifications", "messages", "post", "auth", "design",
   "communities", "c", "u", "me", "app", "www", "mail", "root",
@@ -301,14 +301,15 @@ export async function createInvite(): Promise<ActionResult<{ code: string }>> {
 
 /* ── Видалення акаунта ──────────────────────────────────────────── */
 
-/** Видаляє мій акаунт (RPC delete_my_account: auth-користувач + каскадом усі дані) і виходить. */
+/** Queue resumable cleanup; never remove client files before the server accepts a job. */
 export async function deleteAccount(confirmHandle: string): Promise<ActionResult> {
+  if (process.env.ACCOUNT_DELETION_JOBS_ENABLED !== "1") return { ok: false, error: "Видалення тимчасово недоступне під час оновлення захисту даних. Спробуйте пізніше." }
   const { supabase, me } = await session()
   if (!supabase) return { ok: false, error: "У демо-режимі акаунт не видаляється" }
   if (!me) return { ok: false, error: "Увійдіть" }
   const { data: prof } = await supabase.from("profiles").select("username").eq("id", me).maybeSingle()
   if (!prof || prof.username !== confirmHandle.trim().toLowerCase()) return { ok: false, error: "Нік не збігається" }
-  const { error } = await supabase.rpc("delete_my_account")
+  const { error } = await supabase.rpc("request_account_deletion", { p_username: confirmHandle.trim().toLowerCase() })
   if (error) return { ok: false, error: error.message }
   await supabase.auth.signOut().catch(() => undefined)
   return { ok: true }

@@ -8,10 +8,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { deleteAccount } from "@/lib/actions/viewer"
-import { removeAllMyFiles } from "@/lib/storage"
 import { useMe, viewerActions } from "@/lib/viewer-store"
 
-/** Supabase: підтвердження ніком → файли зі Storage → RPC delete_my_account → вихід */
+/** Confirm the username and queue server-side cleanup before signing out. */
 export function DeleteAccountButton() {
   const me = useMe()
   const router = useRouter()
@@ -23,9 +22,10 @@ export function DeleteAccountButton() {
   const confirm = async () => {
     if (!matches) return
     setBusy(true)
-    await removeAllMyFiles().catch(() => undefined)
-    const res = await deleteAccount(handle)
-    setBusy(false)
+    let res: Awaited<ReturnType<typeof deleteAccount>>
+    try { res = await deleteAccount(handle) }
+    catch { toast.error("Не вдалося підтвердити запит. Перевірте з’єднання та повторіть спробу."); return }
+    finally { setBusy(false) }
     if (!res.ok) {
       toast.error(res.error)
       return
@@ -35,7 +35,7 @@ export function DeleteAccountButton() {
       window.localStorage.removeItem("lumyn:viewer:live:v1")
     } catch {}
     setOpen(false)
-    toast.success("Акаунт видалено")
+    toast.success("Запит на видалення прийнято", { description: "Доступ до акаунта закрито. Сервер очистить дані й файли; у разі збою повторить спробу." })
     router.replace("/welcome")
     router.refresh()
   }
@@ -50,7 +50,7 @@ export function DeleteAccountButton() {
           <DialogHeader>
             <DialogTitle>Видалити акаунт назавжди?</DialogTitle>
             <DialogDescription>
-              Профіль, дописи, фото, повідомлення й підписки буде видалено. Відновити їх не вийде. Щоб підтвердити, введіть свій нік{" "}
+              Після підтвердження доступ до акаунта закриється. Сервер видалить профіль, дописи, повідомлення та файли, включно з вкладеннями чатів. Відновити їх не вийде. Щоб підтвердити, введіть свій нік{" "}
               <span className="font-mono text-foreground">{me.username}</span>.
             </DialogDescription>
           </DialogHeader>

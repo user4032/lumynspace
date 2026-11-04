@@ -5,6 +5,7 @@
  */
 
 const uk = {
+  "login.mfaCheckError": "Не вдалося перевірити другий фактор. Спробуйте ще раз або відкрийте сторінку підтвердження входу.",
   "nav.updates": "Оновлення",
   // ── спільне ──────────────────────────────────────────────────────────
   "common.cancel": "Скасувати",
@@ -669,6 +670,7 @@ export type MessageKey = keyof typeof uk
 type PartialMessages = Partial<Record<MessageKey, string>>
 
 const en: PartialMessages = {
+  "login.mfaCheckError": "Could not verify your second factor. Try again or open the sign-in verification page.",
   "nav.updates": "Updates",
   "common.cancel": "Cancel",
   "bookmarks.title": "Saved",
@@ -1293,6 +1295,7 @@ const en: PartialMessages = {
 }
 
 const ru: PartialMessages = {
+  "login.mfaCheckError": "Не удалось проверить второй фактор. Попробуйте ещё раз или откройте страницу подтверждения входа.",
   "nav.updates": "Обновления",
   "common.cancel": "Отмена",
   "bookmarks.title": "Сохранённое",
@@ -1937,6 +1940,7 @@ const ru: PartialMessages = {
 }
 
 const fi: PartialMessages = {
+  "login.mfaCheckError": "Toista tunnistustekijää ei voitu tarkistaa. Yritä uudelleen tai avaa kirjautumisen vahvistussivu.",
   "nav.updates": "Päivitykset",
   "common.cancel": "Peruuta",
   "bookmarks.title": "Tallennetut",

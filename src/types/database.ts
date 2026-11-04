@@ -367,6 +367,9 @@ export type Database = {
       feed_posts: { Row: FeedPostRow; Relationships: [] }
     }
     Functions: {
+      can_access_post_media: { Args: { p_name: string }; Returns: boolean }
+      request_account_deletion: { Args: { p_username: string }; Returns: string }
+      account_deletion_status: { Args: Record<string, never>; Returns: { status: string; created_at: string; completed_at: string | null }[] }
       is_admin: { Args: Record<string, never>; Returns: boolean }
       start_direct_conversation: { Args: { other_user: string }; Returns: string }
       /** 0021: видалити повідомлення (автор або адмін групи) */

@@ -26,7 +26,16 @@ import { useUnreadCounts } from "@/hooks/useUnreadCounts"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { useT } from "@/lib/i18n/context"
 
-export function Header() {
+export function Header({ guest = false }: { guest?: boolean }) {
+  return guest ? <GuestHeader /> : <AuthenticatedHeader />
+}
+
+function GuestHeader() {
+  const t = useT()
+  return <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-xl"><div className="mx-auto flex h-14 max-w-[1040px] items-center justify-between gap-3 px-4"><Link href="/welcome" aria-label="Lumyn" className="shrink-0"><Logo /></Link><nav aria-label="Гостьова навігація" className="flex items-center gap-2"><Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link href="/demo">Демо</Link></Button><Button asChild variant="ghost" size="sm"><Link href="/updates">{t("nav.updates")}</Link></Button><LanguageSwitcher /><Button asChild variant="brand" size="sm"><Link href="/login">Увійти</Link></Button></nav></div></header>
+}
+
+function AuthenticatedHeader() {
   const { setOpen } = useCommandMenu()
   const me = useMe()
   const unread = useUnreadCounts(null)

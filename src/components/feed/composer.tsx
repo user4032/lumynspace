@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useRef, useState, useTransition } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { BarChart3, Check, ChevronDown, Code2, Globe2, ImageIcon, Loader2, Plus, Users2, X } from "lucide-react"
 import { toast } from "sonner"
@@ -28,6 +29,8 @@ import { isMockMode } from "@/lib/env"
 import { POST_MEDIA_ACCEPT, imageSize, isVideoFile, uploadImage, videoSize } from "@/lib/storage"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { useI18n } from "@/lib/i18n/context"
+import { useDeviceDraft } from "@/hooks/useDeviceDraft"
+import { requestFingerprint, validPostDraft } from "@/lib/post-request"
 
 const MAX = 500
 /** міні-блог: чисто текстовий допис — до 2000 символів (check у 0001) */
@@ -240,6 +243,7 @@ export function Composer({
   surface?: "flat" | "card"
 }) {
   const me = useMe()
+  const router = useRouter()
   const { t } = useI18n()
   const placeholderText = placeholder ?? t("composer.placeholder")
   const submitText = submitLabel ?? t("composer.publish")
@@ -258,8 +262,33 @@ export function Composer({
   const ref = useRef<HTMLTextAreaElement>(null)
   const shellRef = useRef<HTMLDivElement>(null)
   const topLevel = !replyTo && !quote
+  const [draftOwner, setDraftOwner] = useState(isMockMode ? me.id : "")
+  useEffect(() => {
+    const client = getSupabaseBrowserClient()
+    if (!client) return
+    let alive = true
+    const subscription = client.auth.onAuthStateChange((_event, session) => { if (alive) setDraftOwner(session?.user.id ?? "") })
+    return () => { alive = false; subscription.data.subscription.unsubscribe() }
+  }, [])
+  const draft = useDeviceDraft(draftOwner, `post:${communityId ?? "home"}:${replyTo ?? ""}:${quote?.id ?? ""}`, validPostDraft)
+  const submitting = useRef(false)
+  const request = useRef<{ id: string; signature: string } | null>(null)
 
   const dirty = text.length > 0 || !!image || !!code || !!poll
+  const previousOwner = useRef(draftOwner)
+  useLayoutEffect(() => {
+    if (previousOwner.current === draftOwner) return
+    previousOwner.current = draftOwner
+    setText(""); setImage(null); setCode(null); setPoll(null); setMode("permanent"); setAudience("public"); setCircleId(null); setImageMeta(null)
+    request.current = null
+  }, [draftOwner])
+  useLayoutEffect(() => {
+    if (!draft.ready || draft.recovery) return
+    if (dirty) draft.persist({ text, image, code, poll, mode, audience, circleId, imageMeta, request: request.current }, null)
+    else draft.clear()
+    // Save each committed edit without a debounce that navigation could interrupt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, image, code, poll, mode, audience, circleId, imageMeta, dirty, draft.ready, draft.recovery])
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("compose") !== "1") return
@@ -292,7 +321,7 @@ export function Composer({
   const pollValid = !poll || poll.filter((o) => o.trim()).length >= 2
   const limit = !image && !poll && !code ? TEXT_MAX : MAX
 
-  const canPost = (text.trim().length > 0 || image || code?.code.trim() || poll) && text.length <= limit && pollValid && !pending && !uploading
+  const canPost = (text.trim().length > 0 || image || code?.code.trim() || poll) && text.length <= limit && pollValid && !pending && !uploading && draft.ready && !draft.recovery
   const showTools = !compact || text.length > 0 || image || code || poll || open
 
   const reset = () => {
@@ -307,16 +336,22 @@ export function Composer({
     onCancelQuote?.()
   }
 
-  const handleFile = async (file: File) => {
-    if (!file) return
+  const handleFile = useCallback(async (file: File) => {
+    if (!file || pending || !draft.ready || draft.recovery) return
     if (file.size > 25 * 1024 * 1024) {
       toast.error(t("composer.toast.tooBig"))
       return
     }
     setUploading(true)
     const video = isVideoFile(file)
-    const [res, size] = await Promise.all([uploadImage("post-media", file), video ? videoSize(file) : imageSize(file)])
-    setUploading(false)
+    let res: Awaited<ReturnType<typeof uploadImage>>
+    let size: { width: number; height: number }
+    try {
+      ;[res, size] = await Promise.all([uploadImage("post-media", file), video ? videoSize(file) : imageSize(file)])
+    } catch {
+      toast.error("Не вдалося завантажити файл. Ваш текст збережено.")
+      return
+    } finally { setUploading(false) }
     if (!res.ok) {
       toast.error(res.error)
       return
@@ -324,7 +359,7 @@ export function Composer({
     setImage(res.url)
     setImageMeta({ ...size, video, mime: file.type })
     if (ref.current) ref.current.style.height = "auto"
-  }
+  }, [pending, draft.ready, draft.recovery, t])
 
   // Supabase Storage: post-media/<uid>/<uuid>.<ext>
   const onPickImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -353,10 +388,10 @@ export function Composer({
     }
     window.addEventListener("paste", onPaste)
     return () => window.removeEventListener("paste", onPaste)
-  }, [compact, open, dirty])
+  }, [compact, open, dirty, handleFile])
 
   const submit = () => {
-    if (!canPost) return
+    if (!canPost || submitting.current) return
     const media: PostMedia[] = []
     if (image && imageMeta?.video) media.push({ type: "video", url: image, mime: imageMeta.mime, width: imageMeta.width, height: imageMeta.height })
     else if (image) media.push({ type: "image", url: image, width: imageMeta?.width ?? 1200, height: imageMeta?.height ?? 800 })
@@ -385,25 +420,29 @@ export function Composer({
       audience: topLevel ? audience : "public",
     }
     const postCircleId = circleId
+    const input = {
+      content: optimisticPost.content, media, communityId, replyTo, repostOf: quote?.id ?? null,
+      mode: optimisticPost.mode, audience: optimisticPost.audience,
+      circleId: optimisticPost.audience === "circle" ? postCircleId : null,
+    }
+    const signature = requestFingerprint(input)
+    if (request.current?.signature !== signature) request.current = { id: crypto.randomUUID(), signature }
+    const requestId = request.current.id
+    draft.persist({ text, image, code, poll, mode, audience, circleId, imageMeta, request: request.current }, null)
+    submitting.current = true
     onPublish?.(optimisticPost)
-    reset()
-    if (!compact) setOpen(false)
 
     startTransition(async () => {
-      const res = await createPost({
-        content: optimisticPost.content,
-        media,
-        communityId,
-        replyTo,
-        repostOf: quote?.id ?? null,
-        mode: optimisticPost.mode,
-        audience: optimisticPost.audience,
-        circleId: optimisticPost.audience === "circle" ? postCircleId : null,
-      })
+      try {
+      const res = await createPost({ ...input, requestId })
       if (res.ok && !res.mock && res.data?.id)
         onSettled?.(optimisticPost.id, { ...optimisticPost, id: res.data.id, clientKey: optimisticPost.id })
       if (!res.ok) onSettled?.(optimisticPost.id, null)
-      if (res.ok)
+      if (res.ok) {
+        reset()
+        draft.clear()
+        request.current = null
+        if (!compact) setOpen(false)
         toast.success(
           replyTo ? t("composer.toast.replySent") : optimisticPost.mode === "glow" ? t("composer.toast.glowPosted") : t("composer.toast.posted"),
           {
@@ -414,10 +453,15 @@ export function Composer({
                 : undefined,
           }
         )
+      }
       else {
         toast.error(res.error)
-        if (res.needsOnboarding) window.location.href = "/onboarding"
+        if (res.needsOnboarding) router.push("/onboarding")
       }
+      } catch {
+        onSettled?.(optimisticPost.id, null)
+        toast.error("Не вдалося підтвердити публікацію. Текст залишився — спробуйте ще раз.")
+      } finally { submitting.current = false }
     })
   }
 
@@ -428,6 +472,13 @@ export function Composer({
         surface === "card" ? "mx-3 mt-1 mb-2.5 rounded-2xl bg-card px-4" : "border-b px-4",
       )}
     >
+      {draft.recovery && <div className="mb-3 space-y-2 rounded-lg border bg-muted/30 p-3 text-sm"><p>Є чернетка з цього пристрою.</p><div className="flex gap-2"><Button size="sm" onClick={() => {
+        const value = draft.recovery!.value
+        setText(value.text); setImage(value.image); setCode(value.code); setPoll(value.poll); setMode(value.mode); setAudience(value.audience); setCircleId(value.circleId); setImageMeta(value.imageMeta)
+        request.current = value.request ?? null
+        setOpen(true); draft.dismiss()
+      }}>Відновити</Button><Button size="sm" variant="ghost" onClick={draft.clear}>Відкинути</Button></div></div>}
+      <fieldset disabled={pending || !draft.ready || !!draft.recovery} className="min-w-0">
       <motion.div
         ref={shellRef}
         layout
@@ -654,6 +705,8 @@ export function Composer({
           </motion.div>
         )}
       </motion.div>
+      </fieldset>
+      {dirty && draft.stored !== null && <p role="status" className="mt-2 text-xs text-muted-foreground">{draft.stored ? "Чернетку збережено на цьому пристрої" : "Не вдалося зберегти чернетку в браузері"}</p>}
     </div>
   )
 }

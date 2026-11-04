@@ -13,5 +13,5 @@ export async function requireAdmin() {
   const rpc = supabase.rpc as unknown as Rpc
   const { data: ok } = await rpc.call(supabase, "is_admin")
   if (ok !== true) redirect("/")
-  return { supabase, rpc: (fn: string, args?: object) => rpc.call(supabase, fn, args) }
+  return { supabase, userId: data.claims.sub as string, rpc: (fn: string, args?: object) => rpc.call(supabase, fn, args) }
 }

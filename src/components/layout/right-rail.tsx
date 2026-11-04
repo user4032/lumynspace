@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { Suspense } from "react"
-import Image from "next/image"
+import Image from "@/components/media-image"
 import { ArrowUpRight, Flame, Radio, Users } from "lucide-react"
 import { formatCount } from "@/lib/format"
 import { communities as mockCommunities, suggestedUsers, trends as mockTrends } from "@/lib/mock-data"

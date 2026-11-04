@@ -6,6 +6,7 @@ import { scorePost } from "@/lib/mock-data"
 import { isMockMode } from "@/lib/env"
 import { useViewer } from "@/lib/viewer-store"
 import type { FeedTab, Post } from "@/types"
+import { RequestGeneration } from "@/lib/request-generation"
 
 type State = {
   posts: Post[]
@@ -46,7 +47,7 @@ export function useInfiniteFeed(tab: FeedTab) {
   const hiddenAuthors = useMemo(() => [...blocked, ...muted], [blocked, muted])
 
   const [state, setState] = useState<State>({ posts: [], cursor: 0, before: null, loading: true, error: null, firstPage: new Set(), newCount: 0 })
-  const loadingRef = useRef(false)
+  const requests = useRef(new RequestGeneration())
   const sentinelRef = useRef<HTMLDivElement | null>(null)
   const stateRef = useRef(state)
   const prefsRef = useRef(prefs)
@@ -59,8 +60,9 @@ export function useInfiniteFeed(tab: FeedTab) {
 
   const loadMore = useCallback(
     async (cursor: number | null, reset = false) => {
-      if (cursor === null || loadingRef.current) return
-      loadingRef.current = true
+      if (cursor === null) return
+      const token = requests.current.begin(reset)
+      if (token === null) return
       setState((s) => ({ ...s, loading: true, error: null }))
       try {
         const loaded = reset ? [] : stateRef.current.posts
@@ -71,7 +73,9 @@ export function useInfiniteFeed(tab: FeedTab) {
           hiddenAuthors: hiddenRef.current,
           before: reset ? null : stateRef.current.before,
         })
+        if (!requests.current.current(token)) return
         setState((s) => {
+          if (!requests.current.current(token)) return s
           const base = reset ? [] : s.posts
           const seen = new Set(base.map((p) => p.id))
           return {
@@ -85,9 +89,9 @@ export function useInfiniteFeed(tab: FeedTab) {
           }
         })
       } catch (e) {
-        setState((s) => ({ ...s, loading: false, error: e instanceof Error ? e.message : "Помилка" }))
+        if (requests.current.current(token)) setState((s) => requests.current.current(token) ? ({ ...s, loading: false, error: e instanceof Error ? e.message : "Помилка" }) : s)
       } finally {
-        loadingRef.current = false
+        requests.current.finish(token)
       }
     },
     [tab]
@@ -95,8 +99,10 @@ export function useInfiniteFeed(tab: FeedTab) {
 
   // перше завантаження / зміна вкладки
   useEffect(() => {
-    loadingRef.current = false
+    const gate = requests.current
+    setState({ posts: [], cursor: 0, before: null, loading: true, error: null, firstPage: new Set(), newCount: 0 })
     void loadMore(0, true)
+    return () => gate.invalidate(true)
   }, [loadMore])
 
   // тюнер змінився → переранжувати
@@ -117,6 +123,8 @@ export function useInfiniteFeed(tab: FeedTab) {
       }))
       return
     }
+    requests.current.invalidate(true)
+    setState(s => ({ ...s, loading: true, error: null }))
     const t = setTimeout(() => void loadMore(0, true), 450)
     return () => clearTimeout(t)
   }, [prefs, tab, loadMore])

@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import Image from "next/image"
+import Image from "@/components/media-image"
 import { useRouter } from "next/navigation"
 import { useRef, useState, useTransition, ViewTransition } from "react"
 import { AnimatePresence, motion } from "framer-motion"
@@ -64,6 +64,7 @@ export function PostMediaView({ post }: { post: Post }) {
               >
                 <Image
                   src={m.url}
+                  unoptimized={m.url.startsWith("/api/media/")}
                   alt={m.alt ?? ""}
                   width={m.width ?? 1200}
                   height={m.height ?? 800}
@@ -111,6 +112,7 @@ export function QuotedPost({ quote }: { quote: NonNullable<Post["quote"]> }) {
       {image?.type === "image" && (
         <Image
           src={image.url}
+          unoptimized={image.url.startsWith("/api/media/")}
           alt={image.alt ?? ""}
           width={image.width ?? 640}
           height={image.height ?? 420}

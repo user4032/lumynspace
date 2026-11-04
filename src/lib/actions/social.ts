@@ -8,6 +8,7 @@ import { profileHandleFromUrl } from "@/lib/link-embeds"
 import type { ActionResult } from "./posts"
 import type { ChatAttachment } from "@/types"
 import type { FeedPostRow } from "@/types/database"
+import { requestFingerprint } from "@/lib/post-request"
 
 /** Кандидат «Кого читати» в онбордингу */
 export type SuggestedUser = {
@@ -236,9 +237,11 @@ export async function sendMessage(
   content: string,
   attachments: ChatAttachment[] = [],
   replyTo?: string | null,
-  storyId?: string | null
+  storyId?: string | null,
+  requestId?: string
 ): Promise<ActionResult<string>> {
   const text = content.trim()
+  if (requestId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId)) return { ok: false, error: "Некоректний ідентифікатор повідомлення" }
   if (!text && !attachments.length && !storyId) return { ok: false, error: "Порожнє повідомлення" }
   if (attachments.length > 10) return { ok: false, error: "Не більше 10 вкладень" }
   const supabase = await getSupabaseServerClient()
@@ -320,9 +323,15 @@ export async function sendMessage(
   }
   const { data: row, error } = await supabase
     .from("messages")
-    .insert(row0 as never)
+    .insert({ ...row0, ...(requestId ? { id: requestId } : {}) } as never)
     .select("id")
     .single()
+  if (error?.code === "23505" && requestId) {
+    const { data: previous } = await supabase.from("messages")
+      .select("conversation_id, sender_id, content, attachments, reply_to")
+      .eq("id", requestId).eq("sender_id", me).maybeSingle()
+    if (previous && requestFingerprint(previous) === requestFingerprint({ ...row0, attachments: all, reply_to: row0.reply_to ?? null })) return { ok: true, data: requestId }
+  }
   if (error?.code === "42501") return { ok: false, error: "Не можна написати: блокування або налаштування приватності" }
   if (error) return { ok: false, error: error.message }
 

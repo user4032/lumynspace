@@ -12,3 +12,5 @@ export const SUPABASE_ANON_KEY = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "
 
 export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY)
 export const isMockMode = !isSupabaseConfigured
+/** Enable only after migration 0031 and the protected media route are verified. */
+export const isPrivatePostMediaEnabled = process.env.NEXT_PUBLIC_PRIVATE_POST_MEDIA === "1"

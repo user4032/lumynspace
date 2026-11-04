@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
+import { assuranceDecision, safeReturnPath } from "@/lib/auth-assurance"
 import { AnimatePresence, motion } from "framer-motion"
 import { ArrowLeft, Loader2, MailCheck } from "lucide-react"
 import { toast } from "sonner"
@@ -58,8 +59,7 @@ export function EmailAuthForm({ mode: tab = "login" }: { mode?: "login" | "signu
 
   const mode: "login" | "signup" | "reset" = resetMode ? "reset" : tab
 
-  const nextParam = params.get("next") ?? "/"
-  const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/"
+  const next = safeReturnPath(params.get("next"))
   // невдалий OAuth-колбек приходить із ?error=auth
   const shownError = errorKey ?? (params.get("error") === "auth" ? "login.oauthFailed" : null)
 
@@ -150,15 +150,23 @@ export function EmailAuthForm({ mode: tab = "login" }: { mode?: "login" | "signu
         return setErrorKey(humanError(err.message))
       }
       // 2FA: якщо підключено верифікований фактор — просимо код
-      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-      if (aal && aal.currentLevel === "aal1" && aal.nextLevel === "aal2") {
-        const { data: list } = await supabase.auth.mfa.listFactors()
+      const { data: aal, error: aalError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+      const assurance = assuranceDecision(aal, aalError)
+      if (assurance === "error") {
+        setPending(false)
+        return setErrorKey("login.mfaCheckError")
+      }
+      if (assurance === "mfa") {
+        const { data: list, error: listError } = await supabase.auth.mfa.listFactors()
+        if (listError) { setPending(false); return setErrorKey("login.mfaCheckError") }
         const factor = ((list?.totp ?? []) as { id: string; status: string }[]).find((f) => f.status === "verified")
         if (factor) {
           const { data: ch, error: chErr } = await supabase.auth.mfa.challenge({ factorId: factor.id })
           setPending(false)
           if (!chErr && ch) return setMfa({ factorId: factor.id, challengeId: ch.id })
         }
+        setPending(false)
+        return setErrorKey("login.mfaCheckError")
       }
       setPending(false)
       router.refresh()

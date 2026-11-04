@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { uploadChatFile, useSignedUrls, formatBytes } from "@/lib/chat-files"
+import { requestFingerprint } from "@/lib/post-request"
 import { formatVoice, messageSummary } from "./message-body"
 import { MessageBody } from "./message-body"
 import { StorySnapshotViewer } from "./story-reply"
@@ -73,6 +74,9 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
   const [text, setText] = useState("");
   const [uploading, setUploading] = useState(false)
   const [pending, setPending] = useState<ChatAttachment[]>([])
+  const [sending, setSending] = useState(false)
+  const sendingRef = useRef(false)
+  const sendRequest = useRef<{ id: string; signature: string } | null>(null)
   // 0014: реакції та відповіді на повідомлення
   const [reactions, setReactions] = useState<Record<string, MessageReaction[]>>({})
   const [pickerFor, setPickerFor] = useState<string | null>(null)
@@ -327,6 +331,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
   // Голосові: MediaRecorder → chat-files (audio/*), ліміт 2 хв
   const [recording, setRecording] = useState(false)
   const [recSeconds, setRecSeconds] = useState(0)
+  const recSecondsRef = useRef(0)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
   const recTimer = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -358,14 +363,12 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
       rec.start(250)
       setRecording(true)
       setRecSeconds(0)
+      recSecondsRef.current = 0
       recTimer.current = setInterval(() => {
-        setRecSeconds((s) => {
-          if (s >= 119) {
-            void finalizeRecording(true)
-            return s
-          }
-          return s + 1
-        })
+        const seconds = Math.min(recSecondsRef.current + 1, 120)
+        recSecondsRef.current = seconds
+        setRecSeconds(seconds)
+        if (seconds >= 120) void finalizeRecording(true)
       }, 1000)
     } catch {
       toast.error(t("chat.microphoneDenied"))
@@ -377,7 +380,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
     const rec = recorderRef.current
     if (!rec || stopLock.current) return
     stopLock.current = true
-    const seconds = recSeconds
+    const seconds = recSecondsRef.current
     const chunks = chunksRef.current
     const willSend = shouldSend && seconds >= 1 && chunks.length > 0
     await new Promise<void>((resolve) => {
@@ -388,7 +391,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
     if (!willSend) return
     const type = chunks[0]?.type || "audio/webm"
     const ext = type.includes("mp4") ? "m4a" : "webm"
-    const file = new File(chunks, `voice-${Date.now()}.${ext}`, { type })
+    const file = new File(chunks, `voice.${ext}`, { type })
     setUploading(true)
     try {
       const target = await ensureConversation()
@@ -406,13 +409,15 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
   const cancelRecording = () => void finalizeRecording(false)
 
   const send = async (voiceAttachments?: ChatAttachment[], preparedConversationId?: string) => {
+    if (sendingRef.current || (!voiceAttachments && uploading)) return
     const content = voiceAttachments ? "" : text.trim();
     const attachments = voiceAttachments ?? pending;
     if (!content && !attachments.length) return;
-    if (!voiceAttachments) {
-      setText("");
-      setPending([]);
-    }
+    const signature = requestFingerprint({ content, attachments, reply: replyTo?.id ?? null })
+    if (sendRequest.current?.signature !== signature) sendRequest.current = { id: crypto.randomUUID(), signature }
+    const requestId = sendRequest.current.id
+    sendingRef.current = true
+    setSending(true)
     const mine: Message = {
       id: `local-${crypto.randomUUID()}`,
       senderId: meId,
@@ -422,8 +427,8 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
       replyTo: replyTo?.id ?? null,
     };
     const reply = replyTo?.id ?? null;
-    setReplyTo(null);
     setMessages((m) => [...m, mine]);
+    try {
     let target = preparedConversationId ?? convId;
     if (!preparedConversationId && !isMockMode && !isSaved) {
       const started = await startDirectConversation(conversation.user.id);
@@ -436,7 +441,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
       target = started.data;
       setConvId(target);
     }
-    const res = await sendMessage(target, content, attachments, reply);
+    const res = await sendMessage(target, content, attachments, reply, undefined, requestId);
     if (!res.ok) {
       setMessages((m) => m.filter((x) => x.id !== mine.id));
       if (voiceAttachments) setPending((p) => [...p, ...attachments]);
@@ -444,6 +449,9 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
       toast.error(res.error);
       return;
     }
+    if (!voiceAttachments) { setText(""); setPending([]) }
+    setReplyTo(null)
+    sendRequest.current = null
     // справжній id (якщо Realtime ще не підмінив оптимістичне повідомлення)
     const savedId = res.data;
     if (savedId)
@@ -470,6 +478,11 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
         ]);
       }, 2300);
     }
+    } catch {
+      setMessages(m => m.filter(x => x.id !== mine.id))
+      if (voiceAttachments) setPending(p => [...p, ...attachments.filter(a => !p.some(existing => existing.path === a.path))])
+      toast.error("Не вдалося підтвердити надсилання. Текст і вкладення залишились — спробуйте ще раз.")
+    } finally { sendingRef.current = false; setSending(false) }
   };
 
   return (
@@ -793,6 +806,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
           }}
           className="shrink-0 border-t p-3"
         >
+          <fieldset disabled={sending} className="min-w-0">
           {replyTo && (
             <div className="mx-auto mb-2 flex max-w-2xl items-center gap-2 rounded-lg border bg-subtle px-3 py-1.5 text-xs">
               <CornerUpLeft className="size-3.5 shrink-0 text-muted-foreground" />
@@ -897,6 +911,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
               </>
             )}
           </div>
+          </fieldset>
         </form>
       )}
     </div>

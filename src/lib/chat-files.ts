@@ -66,11 +66,25 @@ export async function uploadChatFile(
   }
 }
 
-/** Підписані посилання (1 год) для вкладень. Кешуються в межах сесії сторінки. */
+/** Підписані посилання на 5 хв; оновлюються до завершення строку дії. */
 const cache = new Map<string, { url: string; exp: number }>()
 export function useSignedUrls(paths: string[]): Record<string, string> {
   const key = [...new Set(paths.filter(Boolean))].sort().join("|")
   const [urls, setUrls] = useState<Record<string, string>>({})
+  const [refresh, setRefresh] = useState(0)
+  useEffect(() => {
+    const client = getSupabaseBrowserClient()
+    const subscription = client?.auth.onAuthStateChange(() => {
+      cache.clear()
+      setUrls({})
+      setRefresh((value) => value + 1)
+    })
+    const timer = setInterval(() => {
+      for (const [path, item] of cache) if (item.exp <= Date.now()) cache.delete(path)
+      setRefresh((value) => value + 1)
+    }, 30000)
+    return () => { clearInterval(timer); subscription?.data.subscription.unsubscribe() }
+  }, [])
   useEffect(() => {
     const list = key ? key.split("|") : []
     const now = Date.now()
@@ -90,19 +104,20 @@ export function useSignedUrls(paths: string[]): Record<string, string> {
     }
     void supabase.storage
       .from(CHAT_BUCKET)
-      .createSignedUrls(missing, 3600)
+      .createSignedUrls(missing, 300)
       .then(({ data }) => {
+        if (cancelled) return
         for (const r of data ?? []) {
           if (r.path && r.signedUrl) {
-            cache.set(r.path, { url: r.signedUrl, exp: now + 3_300_000 })
+            cache.set(r.path, { url: r.signedUrl, exp: now + 240000 })
             fresh[r.path] = r.signedUrl
           }
         }
         if (!cancelled) setUrls(fresh)
-      })
+      }).catch(() => { if (!cancelled) setUrls(fresh) })
     return () => {
       cancelled = true
     }
-  }, [key])
+  }, [key, refresh])
   return urls
 }
