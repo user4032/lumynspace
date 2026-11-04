@@ -26,3 +26,7 @@ Prepared: `supabase/preflight-hardening.sql`, atomic `supabase/apply-hardening.s
 Validation: TypeScript and full-project lint pass. The clean Linux candidate built successfully; application liveness, DB readiness, demo, login, updates, MFA page, admin redirects and invalid media paths passed on loopback and public HTTPS. Windows Turbopack still fails while spawning the CSS processing child, both inside and outside the sandbox; local Windows production builds remain unresolved.
 
 The user's existing 2FA happy path works according to their manual check. The audit did not demonstrate a live bypass; server/RLS assurance changes address code findings and require end-to-end verification.
+
+4 November incident follow-up: `for_you_feed` returned HTTP 405 after the request guard tried to increment a write counter in PostgREST's READ ONLY transaction for a STABLE RPC invoked with POST. Reproduced SQLSTATE 25006 in the isolated test. The guard now checks transaction access mode before updating counters; MFA/account checks still run for read-only calls. `supabase/fix-read-only-rpc.sql` was tested and the user reported `Success` applying it, then confirmed that posts appeared again. Full production schema state has not been inspected through management access.
+
+React #418 also had a concrete HTML cause: StoryEntry nested its add button inside the avatar button. The controls are now siblings, with an SSR-to-DOM hydration regression and independent click-action checks. All 26 tests pass; application deployment is in progress for this follow-up.

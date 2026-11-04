@@ -62,6 +62,9 @@ test("database permission matrix: MFA, media ownership, deletion leases and writ
       await db.exec(sql)
       if (name !== "0030_verified_sessions.sql") await db.exec(sql)
     }
+    const rpcFix = await readFile(new URL("../supabase/fix-read-only-rpc.sql", import.meta.url), "utf8")
+    await db.exec(rpcFix)
+    await db.exec(rpcFix)
     await login(enrolled)
     assert.equal((await row("select * from profiles")).length,0)
     assert.equal((await row("select public.is_admin() as ok"))[0].ok,false)
@@ -165,6 +168,15 @@ test("database permission matrix: MFA, media ownership, deletion leases and writ
     await db.exec("reset role")
     assert.equal((await row("select status from lumyn_private.account_deletion_jobs where id=$1",[job]))[0].status,"done")
 
+    await login(b)
+    // PostgREST also uses READ ONLY for POST calls to STABLE/IMMUTABLE RPCs.
+    await db.exec("select set_config('request.path','/rpc/for_you_feed',false); select set_config('request.method','POST',false); begin read only")
+    try { await row("select public.lumyn_request_guard()") }
+    finally { await db.exec("rollback") }
+    await login(enrolled)
+    await db.exec("begin read only")
+    try { await denied("select public.lumyn_request_guard()") }
+    finally { await db.exec("rollback") }
     await login(b)
     await db.exec("reset role; delete from lumyn_private.write_limits; set role authenticated")
     await db.exec("select set_config('request.path','/posts',false); select set_config('request.method','POST',false)")

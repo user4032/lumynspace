@@ -7,6 +7,7 @@ import { isMockMode } from "@/lib/env"
 import { useViewer } from "@/lib/viewer-store"
 import type { FeedTab, Post } from "@/types"
 import { RequestGeneration } from "@/lib/request-generation"
+import { feedErrorMessage } from "@/lib/feed-error"
 
 type State = {
   posts: Post[]
@@ -89,7 +90,7 @@ export function useInfiniteFeed(tab: FeedTab) {
           }
         })
       } catch (e) {
-        if (requests.current.current(token)) setState((s) => requests.current.current(token) ? ({ ...s, loading: false, error: e instanceof Error ? e.message : "Помилка" }) : s)
+        if (requests.current.current(token)) setState((s) => requests.current.current(token) ? ({ ...s, loading: false, error: feedErrorMessage(e) }) : s)
       } finally {
         requests.current.finish(token)
       }

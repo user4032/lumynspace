@@ -13,6 +13,7 @@ import { isMockMode } from "@/lib/env"
 import { cn } from "@/lib/utils"
 import { useMe } from "@/lib/viewer-store"
 import { StoryViewer } from "./story-viewer"
+import { StoryEntryControl } from "./story-entry-control"
 
 /**
  * Своя історія в рядку композера: аватар із бурштиновим кільцем, якщо історія вже є,
@@ -37,11 +38,10 @@ export function StoryEntry({ className }: { className?: string }) {
 
   return (
     <>
-      <button
-        type="button"
-        title={mine ? "Додати історію / Переглянути" : "Додати історію"}
-        aria-label={mine ? "Додати або переглянути історії" : "Додати історію"}
-        onClick={() => {
+      <StoryEntryControl
+        hasStory={!!mine && storyCount > 0}
+        storyCount={storyCount}
+        onOpen={() => {
           if (mine && groups && storyCount > 0) {
             // Якщо є свої історії - можна як переглянути, так і додати нову
             // За замовчуванням відкриваємо перегляд, але також дозволяємо додавати через окрему дію
@@ -51,38 +51,11 @@ export function StoryEntry({ className }: { className?: string }) {
             setCreatorOpen(true)
           }
         }}
-        className={cn(
-          "group relative shrink-0 rounded-full outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-95",
-          className,
-        )}
+        onCreate={() => setCreatorOpen(true)}
+        className={className}
       >
-        <span
-          className={cn(
-            "grid size-8 place-items-center rounded-full",
-            mine && storyCount >= 1 && "bg-[conic-gradient(var(--brand),var(--glow),var(--brand))] p-[2px]",
-          )}
-        >
-          <span className={cn("grid size-full place-items-center rounded-full", mine && storyCount >= 1 && "bg-background p-[1.5px]")}>
-            <UserAvatar user={mine?.author ?? me} size="md" className="size-full" />
-          </span>
-        </span>
-        {mine && storyCount >= 1 && (
-          <span className="absolute -top-0.5 -right-0.5 grid min-w-[16px] h-[16px] place-items-center rounded-full border-2 border-background bg-glow px-1 text-[9px] font-semibold text-black tabular-nums">
-            {storyCount}
-          </span>
-        )}
-        <button
-          type="button"
-          aria-label="Додати історію"
-          onClick={(e) => {
-            e.stopPropagation()
-            setCreatorOpen(true)
-          }}
-          className="absolute -right-0.5 -bottom-0.5 grid size-[15px] place-items-center rounded-full border-2 border-background bg-brand text-brand-foreground shadow-[0_0_0_4px_color-mix(in_oklab,var(--brand)_12%,transparent)] transition-transform group-hover:scale-110"
-        >
-          <Plus className="size-2.5" strokeWidth={3.5} />
-        </button>
-      </button>
+        <UserAvatar user={mine?.author ?? me} size="md" className="size-full" />
+      </StoryEntryControl>
 
       {openAt !== null && groups && (
         <StoryViewer

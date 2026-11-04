@@ -3,12 +3,20 @@ import assert from "node:assert/strict"
 import { draftKey, readDeviceDraft, writeDeviceDraft, removeDeviceDraft, removeDeviceDraftIfUnchanged } from "../src/lib/device-drafts"
 import { RequestGeneration } from "../src/lib/request-generation"
 import { requestFingerprint, validPostDraft } from "../src/lib/post-request"
+import { feedErrorMessage } from "../src/lib/feed-error"
 
 const valid = (value: unknown): value is { text: string } => !!value && typeof (value as { text?: unknown }).text === "string"
 const storage = () => {
   const entries = new Map<string, string>()
   return { getItem: (key: string) => entries.get(key) ?? null, setItem: (key: string, value: string) => { entries.set(key, value) }, removeItem: (key: string) => { entries.delete(key) } }
 }
+test("plain PostgREST errors produce useful messages without leaking database details", () => {
+  assert.match(feedErrorMessage({ code: "25006", message: "cannot execute INSERT in lumyn_private.write_limits" }), /тимчасово недоступний/)
+  assert.match(feedErrorMessage({ code: "42501", message: "mfa_required" }), /увійти знову/)
+  assert.match(feedErrorMessage({ code: "P0001", message: "rate_limit_exceeded" }), /Забагато запитів/)
+  assert.match(feedErrorMessage(new TypeError("Failed to fetch")), /інтернет/)
+  assert.ok(!feedErrorMessage({ code: "XX000", message: "private data" }).includes("private data"))
+})
 test("draft recovery survives a new editor and isolates users and contexts", () => {
   const store = storage()
   assert.equal(writeDeviceDraft(store, "alice", "update:1", { text: "unsent" }, "revision-1"), true)
