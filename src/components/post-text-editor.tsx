@@ -1,0 +1,134 @@
+"use client"
+
+import { forwardRef,useImperativeHandle,useLayoutEffect,useRef,useState,type ComponentProps } from "react"
+import { Bold,Italic,Underline,Strikethrough,EyeOff,Code,Quote,Link2,RemoveFormatting,Scissors,Copy,Clipboard,Undo2,Redo2 } from "lucide-react"
+import { toast } from "sonner"
+import { formatInline,formatLines,type InlineFormat,type TextEdit } from "@/lib/article-editor"
+import { TextHistory,replaceSelection,clearTextFormatting } from "@/lib/text-editor"
+import { ContextMenu,ContextMenuTrigger,ContextMenuContent,ContextMenuItem,ContextMenuSeparator,ContextMenuShortcut,ContextMenuSub,ContextMenuSubTrigger,ContextMenuSubContent } from "./ui/context-menu"
+import { Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription,DialogFooter } from "./ui/dialog"
+import { Button } from "./ui/button"
+import { Input } from "./ui/input"
+
+type Props=Omit<ComponentProps<"textarea">,"value"|"onChange"> & {value:string;onValueChange:(text:string)=>void}
+const formats:{kind:InlineFormat;label:string;keys:string;icon:typeof Bold}[]=[
+  {kind:"bold",label:"Жирний",keys:"Ctrl+B",icon:Bold},{kind:"italic",label:"Курсив",keys:"Ctrl+I",icon:Italic},
+  {kind:"underline",label:"Підкреслений",keys:"Ctrl+U",icon:Underline},{kind:"strike",label:"Закреслений",keys:"Ctrl+Shift+X",icon:Strikethrough},
+  {kind:"spoiler",label:"Спойлер",keys:"Ctrl+Shift+S",icon:EyeOff},{kind:"code",label:"Моноширинний",keys:"Ctrl+Shift+M",icon:Code},
+]
+
+export const PostTextEditor=forwardRef<HTMLTextAreaElement,Props>(function PostTextEditor({value,onValueChange,maxLength=2000,disabled,readOnly,onKeyDown,onSelect,onContextMenu,onBeforeInput,...props},forwardedRef){
+  const ref=useRef<HTMLTextAreaElement>(null)
+  useImperativeHandle(forwardedRef,()=>ref.current!)
+  const history=useRef<TextHistory|null>(null)
+  if(!history.current)history.current=new TextHistory(value)
+  const selection=useRef({start:0,end:0})
+  const pendingSelection=useRef<TextEdit|null>(null)
+  const [menuOpen,setMenuOpen]=useState(false)
+  const [menuState,setMenuState]=useState({selected:false,undo:false,redo:false})
+  const [link,setLink]=useState<{label:string;url:string;source:string;start:number;end:number}|null>(null)
+  const linkOpening=useRef(false)
+  const [linkError,setLinkError]=useState("")
+  useLayoutEffect(()=>{
+    if(pendingSelection.current?.text===value && ref.current){
+      const edit=pendingSelection.current
+      selection.current={start:edit.start,end:edit.end}
+      ref.current.focus();ref.current.setSelectionRange(edit.start,edit.end)
+      pendingSelection.current=null
+    }
+    if(history.current!.current.text===value)return
+    if(!value)history.current=new TextHistory("")
+    else history.current!.record({text:value,start:ref.current?.selectionStart ?? 0,end:ref.current?.selectionEnd ?? 0})
+  },[value])
+  function remember(){if(ref.current){selection.current={start:ref.current.selectionStart,end:ref.current.selectionEnd};history.current!.move(selection.current.start,selection.current.end)}}
+  function focus(){requestAnimationFrame(()=>{const element=ref.current;if(!element?.isConnected)return;element.focus();element.setSelectionRange(selection.current.start,selection.current.end)})}
+  function editable(){return !disabled && !readOnly && !!ref.current?.isConnected && !ref.current.matches(":disabled")}
+  function apply(edit:TextEdit,record=true){
+    if(!editable())return
+    if(edit.text.length>maxLength){toast.error(`Максимум ${maxLength} символів — текст не змінено`);return}
+    if(record)history.current!.record(edit)
+    selection.current={start:edit.start,end:edit.end};pendingSelection.current=edit;onValueChange(edit.text);focus()
+  }
+  function inline(kind:InlineFormat){const {start,end}=selection.current;apply(formatInline(history.current!.current.text,start,end,kind))}
+  function undo(){const next=history.current!.undo();if(next)apply(next,false)}
+  function redo(){const next=history.current!.redo();if(next)apply(next,false)}
+  async function copy(cut=false){
+    const source=history.current!.current.text
+    const {start,end}=selection.current
+    if(start===end)return
+    try{
+      await navigator.clipboard.writeText(source.slice(start,end))
+      if(cut && history.current!.current.text===source)apply(replaceSelection(source,start,end,""))
+    }catch{toast.error(cut ? "Браузер не дозволив вирізати. Скористайтеся Ctrl+X." : "Браузер не дозволив копіювання. Скористайтеся Ctrl+C.");focus()}
+  }
+  async function paste(){
+    const source=history.current!.current.text
+    const {start,end}=selection.current
+    try{
+      const text=await navigator.clipboard.readText()
+      if(!text){toast("У буфері немає тексту");return}
+      if(history.current!.current.text!==source){toast("Текст уже змінився. Вставте ще раз у потрібне місце.");return}
+      apply(replaceSelection(source,start,end,text))
+    }catch{toast.error("Браузер не дозволив вставлення з меню. Скористайтеся Ctrl+V.");focus()}
+  }
+  function openLink(){const {start,end}=selection.current;linkOpening.current=true;setLinkError("");setLink({label:history.current!.current.text.slice(start,end),url:"",source:history.current!.current.text,start,end})}
+  const selected=menuState.selected
+  const writable=!disabled && !readOnly
+  return <>
+    <ContextMenu onOpenChange={open=>{if(open){remember();setMenuState({selected:selection.current.start!==selection.current.end,undo:history.current!.canUndo,redo:history.current!.canRedo})}setMenuOpen(open)}}>
+      <ContextMenuTrigger asChild disabled={disabled}>
+        <textarea {...props} ref={ref} value={value} maxLength={maxLength} disabled={disabled} readOnly={readOnly}
+          onChange={event=>{const element=event.currentTarget;history.current!.record({text:element.value,start:element.selectionStart,end:element.selectionEnd},(event.nativeEvent as InputEvent).inputType==="insertText");selection.current={start:element.selectionStart,end:element.selectionEnd};onValueChange(element.value)}}
+          onBeforeInput={event=>{remember();onBeforeInput?.(event)}}
+          onSelect={event=>{if(!menuOpen)remember();onSelect?.(event)}}
+          onContextMenu={event=>{remember();onContextMenu?.(event)}}
+          onKeyDown={event=>{
+            if(!event.nativeEvent.isComposing && editable() && (event.ctrlKey || event.metaKey) && !event.altKey){
+              remember();const key=event.key.toLowerCase()
+              if(key==="z"){event.preventDefault();if(event.shiftKey)redo();else undo()}
+              else if(key==="y"){event.preventDefault();redo()}
+              else if(key==="k"){event.preventDefault();openLink()}
+              else {const format=formats.find(item=>item.keys.toLowerCase().split("+").at(-1)===key && item.keys.includes("Shift")===event.shiftKey);if(format){event.preventDefault();inline(format.kind)}}
+            }
+            if(event.defaultPrevented)event.stopPropagation()
+            else onKeyDown?.(event)
+          }}/>
+      </ContextMenuTrigger>
+      <ContextMenuContent aria-label="Дії з текстом" onCloseAutoFocus={event=>{event.preventDefault();if(!linkOpening.current)focus()}}>
+        <ContextMenuItem disabled={!writable || !menuState.undo} onSelect={undo}><Undo2/>Скасувати дію<ContextMenuShortcut>Ctrl+Z</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuItem disabled={!writable || !menuState.redo} onSelect={redo}><Redo2/>Повторити дію<ContextMenuShortcut>Ctrl+Y</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuSeparator/>
+        <ContextMenuItem disabled={!selected || !writable} onSelect={()=>void copy(true)}><Scissors/>Вирізати<ContextMenuShortcut>Ctrl+X</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuItem disabled={!selected} onSelect={()=>void copy()}><Copy/>Копіювати<ContextMenuShortcut>Ctrl+C</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuItem disabled={!writable} onSelect={()=>void paste()}><Clipboard/>Вставити<ContextMenuShortcut>Ctrl+V</ContextMenuShortcut></ContextMenuItem>
+        <ContextMenuItem disabled={!selected || !writable} onSelect={()=>apply(replaceSelection(value,selection.current.start,selection.current.end,""))}>Видалити</ContextMenuItem>
+        <ContextMenuSeparator/>
+        <ContextMenuSub><ContextMenuSubTrigger disabled={!selected || !writable}>Форматування</ContextMenuSubTrigger><ContextMenuSubContent>
+          {formats.map(({kind,label,keys,icon:Icon})=><ContextMenuItem key={kind} onSelect={()=>inline(kind)}><Icon/>{label}<ContextMenuShortcut>{keys}</ContextMenuShortcut></ContextMenuItem>)}
+          <ContextMenuItem onSelect={()=>apply(formatLines(value,selection.current.start,selection.current.end,"quote"))}><Quote/>Цитата</ContextMenuItem>
+          <ContextMenuItem onSelect={openLink}><Link2/>Посилання<ContextMenuShortcut>Ctrl+K</ContextMenuShortcut></ContextMenuItem>
+          <ContextMenuSeparator/><ContextMenuItem onSelect={()=>apply(clearTextFormatting(value,selection.current.start,selection.current.end))}><RemoveFormatting/>Прибрати форматування</ContextMenuItem>
+        </ContextMenuSubContent></ContextMenuSub>
+        <ContextMenuSeparator/>
+        <ContextMenuItem disabled={!value.length} onSelect={()=>{selection.current={start:0,end:value.length};history.current!.move(0,value.length);focus()}}>Вибрати все<ContextMenuShortcut>Ctrl+A</ContextMenuShortcut></ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
+    <Dialog open={!!link} onOpenChange={open=>{if(!open){linkOpening.current=false;setLink(null)}}}>
+      <DialogContent onCloseAutoFocus={event=>{event.preventDefault();linkOpening.current=false;focus()}}>
+        <DialogHeader><DialogTitle>Додати посилання</DialogTitle><DialogDescription>Виділений текст стане назвою посилання.</DialogDescription></DialogHeader>
+        <label className="space-y-1 text-sm">Текст<Input value={link?.label ?? ""} maxLength={maxLength} onChange={event=>setLink(current=>current ? {...current,label:event.target.value}:null)}/></label>
+        <label className="space-y-1 text-sm">Адреса<Input type="url" placeholder="https://…" value={link?.url ?? ""} onChange={event=>setLink(current=>current ? {...current,url:event.target.value}:null)}/></label>
+        {linkError && <p role="alert" className="text-sm text-destructive">{linkError}</p>}
+        <DialogFooter><Button type="button" variant="outline" onClick={()=>{linkOpening.current=false;setLink(null)}}>Скасувати</Button><Button type="button" onClick={()=>{
+          if(!link)return
+          let url:URL;try{url=new URL(link.url.trim());if(!["https:","http:"].includes(url.protocol) || url.username || url.password)throw new Error()}catch{setLinkError("Вкажіть коректну адресу http:// або https:// без пароля.");return}
+          if(history.current!.current.text!==link.source){setLinkError("Текст уже змінився. Закрийте це вікно й виділіть текст ще раз.");return}
+          const label=(link.label.trim() || url.href).replace(/([\\\[\]])/g,"\\$1")
+          const edit=replaceSelection(value,link.start,link.end,`[${label}](${url.href.replace(/\(/g,"%28").replace(/\)/g,"%29")})`)
+          if(edit.text.length>maxLength){setLinkError("Посилання перевищує обмеження довжини допису.");return}
+          apply(edit);linkOpening.current=false;setLink(null)
+        }}>Застосувати</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  </>
+})

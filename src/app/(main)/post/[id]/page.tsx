@@ -12,6 +12,7 @@ import { getPost, repliesFor } from "@/lib/mock-data"
 import { isMockMode } from "@/lib/env"
 import { getPostWithReplies } from "@/lib/queries"
 import type { Post } from "@/types"
+import { articlePlainText } from "@/lib/article-markdown"
 
 async function loadPost(id: string): Promise<{ post: Post; replies: Post[] } | null> {
   if (!isMockMode) return getPostWithReplies(id)
@@ -25,11 +26,12 @@ export async function generateMetadata({ params }: PageProps<"/post/[id]">): Pro
   const { id } = await params
   const post = (await loadPost(id))?.post
   if (!post) return { title: "Допис не знайдено" }
-  const title = `${post.author.name}: «${post.content.slice(0, 60)}${post.content.length > 60 ? "…" : ""}»`
+  const plain = articlePlainText(post.content)
+  const title = `${post.author.name}: «${plain.slice(0, 60)}${plain.length > 60 ? "…" : ""}»`
   return {
     title,
-    description: post.content.slice(0, 160),
-    openGraph: { title, description: post.content.slice(0, 160), images: [`/api/og?id=${post.id}`] },
+    description: plain.slice(0, 160),
+    openGraph: { title, description: plain.slice(0, 160), images: [`/api/og?id=${post.id}`] },
     twitter: { card: "summary_large_image", images: [`/api/og?id=${post.id}`] },
   }
 }

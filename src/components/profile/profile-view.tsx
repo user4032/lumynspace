@@ -31,6 +31,7 @@ import { Composer } from "@/components/feed/composer"
 import { PostCard } from "@/components/feed/post-card"
 import { PhotoLightbox } from "@/components/feed/photo-lightbox"
 import { formatCount, formatFullDate, formatJoined, plural } from "@/lib/format"
+import { Hint } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import { accentVars, DEFAULT_ACCENT } from "@/lib/accent"
 import { remainingLabel } from "@/lib/glow"
@@ -292,9 +293,9 @@ export function ProfileView({
                 <Link2 className="size-4" /> {user.website}
               </a>
             )}
-            <span className="group/joindate inline-flex items-center gap-1.5" title={formatFullDate(user.joinedAt)}>
+            <Hint content={formatFullDate(user.joinedAt)}><span tabIndex={0} className="group/joindate inline-flex items-center gap-1.5">
               <CalendarDays className="size-4" /> На Lumyn з {formatJoined(user.joinedAt)}
-            </span>
+            </span></Hint>
           </div>
         )}
 

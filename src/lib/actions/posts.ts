@@ -5,6 +5,7 @@ import { pushToUser } from "@/lib/push"
 import { getT } from "@/lib/i18n/server"
 import type { PostAudience, PostMedia, PostMode } from "@/types"
 import { requestFingerprint } from "@/lib/post-request"
+import { articlePlainText } from "@/lib/article-markdown"
 
 export type ActionResult<T = undefined> =
   | { ok: true; mock?: boolean; data?: T }
@@ -95,7 +96,7 @@ export async function createPost(input: {
     if (author && author !== userId)
       void pushToUser(author, {
         title: "Нова відповідь",
-        body: `${await myName(supabase, userId)}: ${content.slice(0, 90)}`,
+        body: `${await myName(supabase, userId)}: ${articlePlainText(content).slice(0, 90)}`,
         url: `/post/${input.replyTo}`,
         tag: `reply:${input.replyTo}`,
       })

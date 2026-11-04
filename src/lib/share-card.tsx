@@ -1,4 +1,5 @@
 import "server-only"
+import { articlePlainText } from "@/lib/article-markdown"
 import type { Post } from "@/types"
 import type { FeedPostRow } from "@/types/database"
 import { getPost } from "@/lib/mock-data"
@@ -16,7 +17,7 @@ import { VerifiedMarkStatic } from "@/components/verified-badge"
 const MARK =
   "M12 1.25C13.03 7.7 16.1 10.93 22.25 12C16.1 13.07 13.03 16.3 12 22.75C10.97 16.3 7.9 13.07 1.75 12C7.9 10.93 10.97 7.7 12 1.25Z"
 
-const strip = (s: string) => s.replace(/[\u2600-\u27BF]|[\u{1F000}-\u{1FFFF}]/gu, "").replace(/\s+/g, " ").trim()
+const strip = (s: string) => articlePlainText(s).replace(/[\u2600-\u27BF]|[\u{1F000}-\u{1FFFF}]/gu, "").replace(/\s+/g, " ").trim()
 
 export type ShareCard = {
   name: string

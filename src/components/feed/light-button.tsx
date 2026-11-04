@@ -6,6 +6,7 @@ import { SparkIcon } from "@/components/icons"
 import { formatCount } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { useI18n } from "@/lib/i18n/context"
+import { Hint } from "@/components/ui/tooltip"
 
 const SPARKS = 8
 
@@ -52,14 +53,13 @@ export function LightButton({
 
   const icon = size === "lg" ? "size-[20px]" : "size-[18px]"
 
-  return (
+  const button = (
     <motion.button
       type="button"
       aria-label={disabled ? t("post.light.expired") : lit ? t("post.light.remove") : t("post.light.add")}
       aria-pressed={lit}
       aria-disabled={disabled || undefined}
       disabled={disabled}
-      title={disabled ? t("post.light.expired") : undefined}
       whileTap={reduce || disabled ? undefined : { scale: 0.9 }}
       onClick={(e) => {
         e.stopPropagation()
@@ -123,4 +123,5 @@ export function LightButton({
       </span>
     </motion.button>
   )
+  return <Hint content={disabled ? t("post.light.expired") : undefined}>{button}</Hint>
 }

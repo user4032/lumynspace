@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Logo } from "@/components/logo"
-import { ThemeSwitcher, ThemeToggle } from "@/components/theme-toggle"
+import { ThemeSwitcher } from "@/components/theme-toggle"
 import { UserAvatar } from "@/components/user-avatar"
 import { useMe, viewerActions } from "@/lib/viewer-store"
 import { CloseFriendsIcon } from "@/components/icons"
@@ -34,7 +34,7 @@ export function Header({ guest = false }: { guest?: boolean }) {
 
 function GuestHeader() {
   const t = useT()
-  return <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-xl"><div className="mx-auto flex h-14 max-w-[1040px] items-center justify-between gap-3 px-4"><Link href="/welcome" aria-label="Lumyn" className="shrink-0"><Logo /></Link><nav aria-label="Гостьова навігація" className="flex items-center gap-2"><Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link href="/demo">Демо</Link></Button><Button asChild variant="ghost" size="sm"><Link href="/updates">{t("nav.updates")}</Link></Button><LanguageSwitcher /><Button asChild variant="brand" size="sm"><Link href="/login">Увійти</Link></Button></nav></div></header>
+  return <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-xl"><div className="mx-auto flex h-14 max-w-[1040px] items-center justify-between gap-3 px-4"><Link href="/welcome" aria-label="Lumyn" className="shrink-0"><Logo /></Link><nav aria-label="Гостьова навігація" className="flex items-center gap-2"><Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link href="/demo">Демо</Link></Button><Button asChild variant="ghost" size="sm"><Link href="/updates">{t("nav.updates")}</Link></Button><Button asChild variant="brand" size="sm"><Link href="/login">Увійти</Link></Button></nav></div></header>
 }
 
 function AuthenticatedHeader() {
@@ -79,8 +79,6 @@ function AuthenticatedHeader() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1 lg:w-[300px] lg:justify-end">
-          <span className="hidden sm:inline-flex"><LanguageSwitcher /></span>
-          <ThemeToggle />
           <FocusToggle />
           <Tooltip>
             <TooltipTrigger asChild>

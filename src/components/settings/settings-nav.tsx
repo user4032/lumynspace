@@ -8,6 +8,7 @@ import { CloseFriendsIcon } from "@/components/icons"
 import { cn } from "@/lib/utils"
 import { useI18n } from "@/lib/i18n/context"
 import type { MessageKey } from "@/lib/i18n/messages"
+import { Hint } from "@/components/ui/tooltip"
 
 type SettingsNavIcon = LucideIcon | typeof CloseFriendsIcon
 
@@ -73,13 +74,11 @@ export function Segmented<T extends string>({
       {options.map((o) => {
         const active = o.value === value
         return (
-          <button
-            key={o.value}
+          <Hint key={o.value} content={o.hint}><button
             type="button"
             role="radio"
             aria-checked={active}
             disabled={o.disabled}
-            title={o.hint}
             onClick={() => onChange(o.value)}
             className={cn(
               "relative rounded-md px-3 py-1 text-[13px] transition-colors disabled:cursor-not-allowed disabled:opacity-40",
@@ -94,7 +93,7 @@ export function Segmented<T extends string>({
               />
             )}
             <span className="relative">{o.label}</span>
-          </button>
+          </button></Hint>
         )
       })}
     </div>

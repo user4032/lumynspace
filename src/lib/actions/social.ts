@@ -1,5 +1,7 @@
 "use server"
 
+import { articlePlainText } from "@/lib/article-markdown"
+
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { pushToUser } from "@/lib/push"
 import { PUBLIC_PROFILE_COLUMNS, profileRowToUser, type PublicProfileRow } from "@/lib/profiles"
@@ -549,7 +551,7 @@ export async function getProfileEmbed(rawUrl: string): Promise<ProfileEmbed | nu
     const image = post.media.find((m) => m.type === "image")
     latestPost = {
       id: post.id,
-      content: post.content.slice(0, 280),
+      content: articlePlainText(post.content).slice(0, 280),
       imageUrl: image && image.type === "image" ? image.url : null,
       createdAt: post.createdAt,
     }

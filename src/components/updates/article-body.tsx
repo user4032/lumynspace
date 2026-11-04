@@ -5,6 +5,7 @@ import remarkBreaks from "remark-breaks"
 import { remarkArticleFormatting } from "@/lib/article-markdown"
 import { ArticleSpoiler } from "./article-spoiler"
 import { ArticleCode } from "./article-code"
+import { Hint } from "@/components/ui/tooltip"
 
 const components: Components = {
   h1: ({ children }) => <h2 className="mt-8 mb-3 text-2xl font-semibold tracking-tight first:mt-0">{children}</h2>,
@@ -17,7 +18,7 @@ const components: Components = {
   u: ({ children }) => <u className="decoration-foreground/60 underline-offset-4">{children}</u>,
   del: ({ children }) => <del className="text-muted-foreground decoration-muted-foreground/70">{children}</del>,
   mark: ({ children }) => <ArticleSpoiler>{children}</ArticleSpoiler>,
-  a: ({ href, children, title }) => href ? <a href={href} title={title} target={href.startsWith("#") || href.startsWith("/") ? undefined : "_blank"} rel="noopener noreferrer" className="text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">{children}</a> : <span>{children}</span>,
+  a: ({ href, children, title }) => href ? <Hint content={title}><a href={href} target={href.startsWith("#") || href.startsWith("/") ? undefined : "_blank"} rel="noopener noreferrer" className="text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">{children}</a></Hint> : <span>{children}</span>,
   img: ({ src, alt }) => typeof src === "string" && src ? <a href={src} target="_blank" rel="noopener noreferrer" className="text-brand underline">{alt || "Зображення"}</a> : <span>{alt}</span>,
   blockquote: ({ children }) => <blockquote className="my-5 rounded-r-xl border-l-[3px] border-brand bg-brand/5 px-4 py-1 text-muted-foreground [&_p]:my-2">{children}</blockquote>,
   ul: ({ children, className }) => <ul className={`my-4 list-disc space-y-1.5 pl-6 marker:text-muted-foreground ${className ?? ""}`}>{children}</ul>,

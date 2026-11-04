@@ -1,4 +1,5 @@
 import "server-only"
+import { articlePlainText } from "@/lib/article-markdown"
 
 import type { ChatAttachment, Community, CommunityRole, Conversation, Notification, Post, Trend, User } from "@/types"
 import type { CommunityMemberRow, CommunityRow, ConversationMemberRow, FeedPostRow, MessageRow, NotificationRow } from "@/types/database"
@@ -496,7 +497,7 @@ export async function listNotifications(limit = 100): Promise<Notification[]> {
     postIds.length ? supabase.from("posts").select("id, content").in("id", postIds) : Promise.resolve({ data: [] }),
   ])
   const actors = new Map(((actorsRes.data ?? []) as PublicProfileRow[]).map((r) => [r.id, profileRowToUser(r)]))
-  const previews = new Map(((postsRes.data ?? []) as { id: string; content: string }[]).map((p) => [p.id, p.content]))
+  const previews = new Map(((postsRes.data ?? []) as { id: string; content: string }[]).map((p) => [p.id, articlePlainText(p.content)]))
   return rows.flatMap((r): Notification[] => {
     const actor = actors.get(r.actor_id)
     if (!actor) return []

@@ -16,7 +16,7 @@ import { usePostViews } from "@/hooks/usePostViews"
 import { useNow } from "@/hooks/useNow"
 import { UserAvatar } from "@/components/user-avatar"
 import { VerifiedBadge } from "@/components/verified-badge"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { Tooltip, TooltipContent, TooltipTrigger, Hint } from "@/components/ui/tooltip"
 import { useModeration } from "@/components/moderation/use-moderation"
 import { editPost } from "@/lib/actions/posts"
 import { toast } from "sonner"
@@ -29,6 +29,8 @@ import { PostActions } from "./post-actions"
 import { PostMenu } from "./post-menu"
 import { CloseFriendsChip, CommunityLink, GlowBadge, PermanentBadge, ReasonChip } from "./post-meta"
 import { RichText } from "./rich-text"
+import { PostTextEditor } from "@/components/post-text-editor"
+import { articlePlainText } from "@/lib/article-markdown"
 import { BuilderPostContext } from "@/components/projects/builder-post-context"
 import { useI18n } from "@/lib/i18n/context"
 import { useMe } from "@/lib/viewer-store"
@@ -108,7 +110,7 @@ export function QuotedPost({ quote }: { quote: NonNullable<Post["quote"]> }) {
         <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{now ? timeAgo(quote.createdAt, now, locale) : ""}</span>
       </span>
       <span className="mt-1 block line-clamp-6 text-sm leading-snug whitespace-pre-wrap text-foreground/80">
-        {quote.content || t("post.mediaPost")}
+        {articlePlainText(quote.content) || t("post.mediaPost")}
       </span>
       {image?.type === "image" && (
         <Image
@@ -173,11 +175,11 @@ export function PostEditBox({ post, onDone }: { post: Post; onDone: (saved: Post
     })
   return (
     <div className="mt-0.5" onClick={(e) => e.stopPropagation()}>
-      <textarea
+      <PostTextEditor
         autoFocus
         value={text}
         maxLength={2000}
-        onChange={(e) => setText(e.target.value)}
+        onValueChange={setText}
         onKeyDown={(e) => {
           if (e.key === "Escape") onDone(null)
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) save()
@@ -275,9 +277,9 @@ export function PostCard({
                 <Repeat2 className="size-3.5 shrink-0" />
                 <span className="inline-flex shrink-0 -space-x-2">
                   {reposters.slice(0, 3).map((person) => (
-                    <Link key={person.id} href={`/${person.username}`} title={person.name} aria-label={t("post.repostedBy", { name: person.name })} className="rounded-full ring-2 ring-card">
+                    <Hint key={person.id} content={person.name}><Link href={`/${person.username}`} aria-label={t("post.repostedBy", { name: person.name })} className="rounded-full ring-2 ring-card">
                       <UserAvatar user={person} size="md" className="size-5" />
-                    </Link>
+                    </Link></Hint>
                   ))}
                 </span>
                 {repostCount === 1 && reposters[0]?.id === viewer.id ? (
@@ -349,7 +351,7 @@ export function PostCard({
               ) : (
                 <>
                   {shown.content && (
-                    <p
+                    <div
                       className={cn(
                         "mt-0.5 text-[15px] leading-[1.55] break-words whitespace-pre-wrap text-foreground/95",
                         !expanded && shown.content.length > 600 && "line-clamp-[12]",
@@ -357,7 +359,7 @@ export function PostCard({
                     >
                       <BuilderPostContext post={shown} />
                       <RichText text={shown.content} />
-                    </p>
+                    </div>
                   )}
                   {shown.content.length > 600 && (
                     <button type="button" onClick={() => setExpanded((v) => !v)} className="mt-0.5 text-xs font-medium text-brand hover:underline">

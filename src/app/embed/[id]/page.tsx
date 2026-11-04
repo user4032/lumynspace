@@ -9,6 +9,7 @@ import { VerifiedBadge } from "@/components/verified-badge"
 import { getPostWithReplies } from "@/lib/queries"
 import { formatCount } from "@/lib/format"
 import { SparkIcon } from "@/components/icons"
+import { RichText } from "@/components/feed/rich-text"
 
 export const metadata: Metadata = {
   title: "Допис у Lumyn",
@@ -57,7 +58,7 @@ async function EmbedCard({ params }: { params: PageProps<"/embed/[id]">["params"
           </Link>
         </div>
 
-        <p className="mt-4 line-clamp-10 text-[15px] leading-relaxed whitespace-pre-wrap">{post.content}</p>
+        <p className="mt-4 line-clamp-10 text-[15px] leading-relaxed whitespace-pre-wrap"><RichText text={post.content}/></p>
 
         <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">

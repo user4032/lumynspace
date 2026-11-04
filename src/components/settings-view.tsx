@@ -1,6 +1,7 @@
 "use client"
 
 import { CalmSettings } from "@/components/calm-controls"
+import { Hint } from "@/components/ui/tooltip"
 
 import { useEffect, useRef, useState } from "react"
 import { useTheme } from "next-themes"
@@ -256,17 +257,17 @@ export function SettingsView() {
                 {ACCENTS.map((a) => {
                   const active = profile.accentColor === a.value
                   return (
-                    <button key={a.value} type="button" onClick={() => style({ accentColor: a.value })} aria-label={a.name} aria-pressed={active} title={a.name} className="relative grid size-9 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <Hint key={a.value} content={a.name}><button type="button" onClick={() => style({ accentColor: a.value })} aria-label={a.name} aria-pressed={active} className="relative grid size-9 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       {active && <motion.span layoutId="accent-ring" transition={{ type: "spring", stiffness: 500, damping: 32 }} className="absolute inset-0 rounded-full ring-2" style={{ ["--tw-ring-color" as string]: a.value }} />}
                       <span className="size-7 rounded-full shadow-inner transition-transform hover:scale-110" style={{ background: a.value }} />
                       {active && <Check className="absolute size-3.5" style={{ color: a.value === "#a3e635" || a.value === "#ffb224" || a.value === "#7dd3fc" ? "#000" : "#fff" }} />}
-                    </button>
+                    </button></Hint>
                   )
                 })}
-                <label className="relative grid size-9 cursor-pointer place-items-center rounded-full border border-dashed text-muted-foreground transition-colors hover:text-foreground" title={t("settings.style.customColor")}>
+                <Hint content={t("settings.style.customColor")}><label className="relative grid size-9 cursor-pointer place-items-center rounded-full border border-dashed text-muted-foreground transition-colors hover:text-foreground">
                   <Pipette className="size-4" />
                   <input type="color" value={profile.accentColor} onChange={(e) => isHexColor(e.target.value) && style({ accentColor: e.target.value.toLowerCase() })} className="absolute inset-0 cursor-pointer opacity-0" aria-label={t("settings.style.customColor")} />
-                </label>
+                </label></Hint>
                 <span className="font-mono text-xs text-muted-foreground">{profile.accentColor}</span>
               </div>
             </div>

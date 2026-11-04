@@ -52,4 +52,10 @@ function TooltipContent({
   )
 }
 
-export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger }
+/** A tooltip with no extra layout element around its trigger. */
+function Hint({ content, children }: { content?: React.ReactNode; children: React.ReactElement }) {
+  if (!content) return children
+  return <TooltipProvider><Tooltip><TooltipTrigger asChild>{children}</TooltipTrigger><TooltipContent>{content}</TooltipContent></Tooltip></TooltipProvider>
+}
+
+export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, Hint }

@@ -24,6 +24,7 @@ import { computeExpiry, GLOW } from "@/lib/glow"
 import { EmojiPicker } from "@/components/ui/emoji-picker"
 import { StoryEntry } from "@/components/stories/story-entry"
 import { BuilderFormats } from "@/components/projects/builder-formats"
+import { PostTextEditor } from "@/components/post-text-editor"
 import { nowISO } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { isMockMode } from "@/lib/env"
@@ -522,10 +523,10 @@ export function Composer({
           <motion.div layout="position" className={cn("flex gap-3", !compact && "p-3")}>
             <UserAvatar user={me} size={compact ? "lg" : "md"} className={cn(!compact && "mt-0.5")} />
             <div className="min-w-0 flex-1">
-              <textarea
+              <PostTextEditor
                 ref={ref}
                 value={text}
-                onChange={(e) => setText(e.target.value)}
+                onValueChange={setText}
                 onFocus={() => setOpen(true)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit()

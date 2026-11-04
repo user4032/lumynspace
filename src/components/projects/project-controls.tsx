@@ -9,6 +9,8 @@ import { confirm } from "@/components/ui/confirm-dialog"
 import { BUILD_KINDS,type BuildKind,type BuilderProject } from "@/lib/builders"
 import { saveProject,followProject,inviteProjectAuthor,projectInvitation,removeProjectAuthor,deleteProject,publishProjectUpdate } from "@/lib/actions/projects"
 import { useDeviceDraft } from "@/hooks/useDeviceDraft"
+import { ChoiceMenu } from "@/components/ui/choice-menu"
+import { PostTextEditor } from "@/components/post-text-editor"
 import type { ActionResult } from "@/lib/actions/posts"
 
 const field = "mt-1 block w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-ring"
@@ -112,8 +114,8 @@ export function ProjectUpdateForm({ id,owner }: { id:string;owner:string }) {
     <h2 className="font-medium">Оновлення проєкту</h2>
     {draft.recovery && <div className="rounded-lg bg-muted p-3 text-sm">Є чернетка оновлення. <Button type="button" variant="outline" size="sm" onClick={()=>{setValue(draft.recovery!.value);draft.dismiss()}}>Відновити</Button> <Button type="button" variant="ghost" size="sm" onClick={draft.dismiss}>Відхилити</Button></div>}
     <fieldset disabled={pending} className="space-y-3">
-      <label className="block text-sm">Формат<select className={field} value={value.kind} onChange={e=>setValue(current=>({...current,kind:e.target.value as BuildKind,requestId:undefined}))}>{Object.entries(BUILD_KINDS).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-      <label className="block text-sm">Що змінилося<textarea className={field} rows={4} required maxLength={2000} value={value.content} onChange={e=>setValue(current=>({...current,content:e.target.value,requestId:undefined}))}/></label>
+      <div className="space-y-1 text-sm"><p>Формат</p><ChoiceMenu label="Формат оновлення проєкту" value={value.kind} disabled={pending} options={Object.entries(BUILD_KINDS).map(([value,label])=>({value,label}))} onValueChange={kind=>setValue(current=>({...current,kind:kind as BuildKind,requestId:undefined}))}/></div>
+      <label className="block text-sm">Що змінилося<PostTextEditor className={field} rows={4} required maxLength={2000} value={value.content} onValueChange={content=>setValue(current=>({...current,content,requestId:undefined}))}/></label>
       <label className="block text-sm">Запитання до читачів · необов’язково<textarea className={field} rows={2} maxLength={500} placeholder="Що саме перевірити? Для кого зроблено? Яка відповідь допоможе вам далі?" value={value.question} onChange={e=>setValue(current=>({...current,question:e.target.value,requestId:undefined}))}/></label>
       <p className="text-xs text-muted-foreground">Постійний допис у вашому профілі та журналі проєкту. Для приватного проєкту публікує власник.</p>
       <Button disabled={!draft.ready || !!draft.recovery || !value.content.trim()}>{pending ? "Публікуємо…" : "Опублікувати оновлення"}</Button>

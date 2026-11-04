@@ -2,6 +2,7 @@ import "server-only"
 import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 import nodemailer from "nodemailer"
 import { readCalmPreferences } from "./calm-preferences"
+import { articlePlainText } from "./article-markdown"
 
 const URL_BASE = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
@@ -44,7 +45,7 @@ async function weeklyPostsFor(admin: SupabaseClient<never>, followingIds: string
     const p = byId.get(r.author_id)
     return {
       id: r.id,
-      text: r.content.slice(0, 240),
+      text: articlePlainText(r.content).slice(0, 240),
       author: p?.display_name || p?.username || "Автор",
       authorHandle: p?.username ?? "",
       lights: r.light_count,
