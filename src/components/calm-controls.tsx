@@ -8,6 +8,7 @@ import { saveCalmPreferences } from "@/lib/actions/calm"
 import type { CalmPreferences } from "@/lib/calm-preferences"
 import { Button } from "./ui/button"
 import { Switch } from "./ui/switch"
+import { FocusHelp } from "./focus-help"
 
 export function CalmLayout({ children }: { children: React.ReactNode }) {
   const focus = useViewer(s => s.calm.focus)
@@ -17,14 +18,14 @@ export function CalmLayout({ children }: { children: React.ReactNode }) {
 export function FocusToggle() {
   const focus = useViewer(s => s.calm.focus)
   const [pending,start] = useTransition()
-  return <Button variant="ghost" size="icon-sm" aria-label="Режим фокуса" title="Режим фокуса" aria-pressed={focus} disabled={pending}
+  return <div className="flex items-center"><Button type="button" variant="ghost" size="icon-sm" aria-label="Режим фокуса" title="Режим фокуса" aria-pressed={focus} disabled={pending}
     className={focus ? "bg-brand/10 text-brand" : undefined} onClick={() => {
       viewerActions.setCalm({ focus:!focus })
       start(async () => {
         const result = await saveCalmPreferences({ focus:!focus })
         if (!result.ok) { viewerActions.setCalm({ focus }); toast.error(result.error) }
       })
-    }}><Leaf /></Button>
+    }}><Leaf /></Button><FocusHelp /></div>
 }
 
 export function CalmSettings() {
