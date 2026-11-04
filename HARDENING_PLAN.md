@@ -1,6 +1,6 @@
 # Lumyn: hardening execution
 
-Baseline: branch `codex/hardening-20261103`, snapshot `261b51e`. Existing source changes are preserved. Production release `c8076770f5c81f3ffc44e937735b37da45456d77` passed all 26 tests, full lint, TypeScript, runtime audit (0), Linux build, candidate and local/public HTTP checks on 4 November 2026. Backup: `/home/ubuntu/lumyn.before-c8076770f5c81f3ffc44e937735b37da45456d77`. Deployment tooling/documentation may have later commits; `/api/health` and `release.json` identify the exact deployed application source.
+Baseline: branch `codex/hardening-20261103`, snapshot `261b51e`. Existing source changes are preserved. Production release `ed328d58fc68e44935ed8a825e0966cf43efabc6` passed all 29 tests, full lint, TypeScript, runtime audit (0), Linux build, action continuity gate, candidate and local/public HTTP checks on 4 November 2026. Backup: `/home/ubuntu/lumyn.before-ed328d58fc68e44935ed8a825e0966cf43efabc6`. Deployment tooling/documentation may have later commits; `/api/health` and `release.json` identify the exact deployed application source.
 
 | Step | Status | Exit criterion |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Baseline: branch `codex/hardening-20261103`, snapshot `261b51e`. Existing source
 | 8. Product consistency | Streak card removed; following terminology aligned and deployed | Browser verification pending |
 | 9. Draft recovery | Device-local account/context drafts implemented | Browser navigation/reload, logout/switch, storage failure tests |
 | 10. Network reliability | Request generation and signed-URL refresh implemented/tested | Real browser slow/offline and long-open chat checks |
-| 11. Regression and monitoring | 26 tests plus updates SQL scenarios; CI/health/logging implemented | CI execution and operator alerting pending |
+| 11. Regression and monitoring | 29 tests plus updates SQL scenarios; CI/health/logging implemented | CI execution and operator alerting pending |
 | 12. Controlled deployment | Versioned artifact, candidate, production/public checks and preserved app backup verified | Rollback drill, DB restore and pilot pending |
 
 Supabase schema changes require management access. Native Chrome automation could not verify the current URL and stopped; no dashboard changes have been made. SQL will be supplied as reviewable migrations and tested locally before application. A separate Supabase project and real-user pilot require external setup/participation; they must not be reported as completed without verification.
@@ -33,4 +33,4 @@ React #418 also had a concrete HTML cause: StoryEntry nested its add button insi
 
 Article save incident: production logs received save action ID `70e86447b9213fc4fe38afec1a34cd9724523a7237` from the previous release while the active build had a different ID. The user confirmed Ctrl+F5, draft recovery and saving succeeded. Preventative release `9047e76` deployed successfully: release-specific `deploymentId`, stable private build key bootstrapped from the active build, a pre-promotion action continuity gate, and editor recovery UI for unavailable actions. Candidate and public checks passed; article action identities remained unchanged. This was an old-tab deployment mismatch, not a database article conflict.
 
-Requested clips/footer follow-up: shared mute/volume state and one volume control for the entire clips feed; light counts below their icons; borderless clip avatars; all city footer credits replaced by `OZHKHVSKI`, including the app rail credit. A DOM interaction test verifies that sound/volume persist when advancing to another video, muted backgrounds stay silent, and offscreen/unmounted media pause. All 29 tests pass locally; rollout pending.
+Requested clips/footer follow-up deployed as `ed328d5`: shared mute/volume state and one volume control for the entire clips feed; light counts below their icons; borderless clip avatars; all city footer credits replaced by `OZHKHVSKI`, including the app rail credit. A DOM interaction test verifies that sound/volume persist when advancing to another video, muted backgrounds stay silent, and offscreen/unmounted media pause. All 29 tests and the Linux deployment checks passed. Audio preferences persist between clips while this feed is open; this does not claim automatic sound activation after a fresh page load.
