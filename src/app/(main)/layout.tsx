@@ -8,9 +8,18 @@ import { PushSetup } from "@/components/push-setup"
 import { Suspense } from "react"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { isMockMode } from "@/lib/env"
+import { SidebarProvider } from "@/components/layout/sidebar-controls"
 
 export default function MainLayout({ children }: LayoutProps<"/">) {
-  return <CommandMenuProvider><Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}><SessionShell>{children}</SessionShell></Suspense></CommandMenuProvider>
+  return (
+    <CommandMenuProvider>
+      <SidebarProvider>
+        <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
+          <SessionShell>{children}</SessionShell>
+        </Suspense>
+      </SidebarProvider>
+    </CommandMenuProvider>
+  )
 }
 
 async function SessionShell({ children }: { children: React.ReactNode }) {
@@ -21,15 +30,17 @@ async function SessionShell({ children }: { children: React.ReactNode }) {
     <>
       {!guest && <><ViewerSync /><PushSetup /></>}
       <Header guest={guest} />
-      <div className="group/shell mx-auto flex max-w-[1240px] justify-center px-0 md:px-4">
-        {!guest && <Sidebar />}
-        <main
-          id="content"
-          className="min-h-[calc(100dvh-3.5rem)] min-w-0 flex-1 pb-16 md:pb-0 lg:max-w-[680px] group-has-[[data-layout=wide]]/shell:lg:max-w-none"
-        >
-          {children}
-        </main>
-        {!guest && <RightRail />}
+      {!guest && <Sidebar />}
+      <div className={!guest ? "transition-[padding-left] duration-200 md:pl-56 group-data-[sidebar=closed]/sidebar:md:pl-0 motion-reduce:transition-none" : undefined}>
+        <div className="group/shell mx-auto flex max-w-[1240px] justify-center px-0 md:px-4">
+          <main
+            id="content"
+            className="min-h-[calc(100dvh-3.5rem)] min-w-0 flex-1 pb-16 md:pb-0 lg:max-w-[680px] group-has-[[data-layout=wide]]/shell:lg:max-w-none"
+          >
+            {children}
+          </main>
+          {!guest && <RightRail />}
+        </div>
       </div>
       {!guest && <MobileNav />}
     </>

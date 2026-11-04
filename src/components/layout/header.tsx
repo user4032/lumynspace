@@ -25,6 +25,7 @@ import { Kbd, useCommandMenu } from "./command-menu"
 import { useUnreadCounts } from "@/hooks/useUnreadCounts"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { useT } from "@/lib/i18n/context"
+import { SidebarToggle } from "./sidebar-controls"
 
 export function Header({ guest = false }: { guest?: boolean }) {
   return guest ? <GuestHeader /> : <AuthenticatedHeader />
@@ -43,10 +44,11 @@ function AuthenticatedHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/75 backdrop-blur-xl supports-backdrop-filter:bg-background/60">
-      <div className="mx-auto flex h-14 max-w-[1240px] items-center gap-3 px-4">
-        <div className="flex shrink-0 items-center gap-2.5 md:w-[72px] xl:w-[208px]">
+      <div className="flex h-14 items-center gap-3 px-4">
+        <div className="flex shrink-0 items-center gap-2.5">
+          <SidebarToggle openLabel={t("nav.openMenu")} closeLabel={t("nav.closeMenu")} />
           <Link href="/" aria-label={t("nav.openHome")} className="inline-flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <Logo className="md:max-xl:[&>span]:hidden" />
+            <Logo className="max-[400px]:[&>span]:hidden" />
           </Link>
           {isMockMode && (
             <Tooltip>
