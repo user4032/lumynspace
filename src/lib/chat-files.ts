@@ -8,7 +8,6 @@ export const CHAT_BUCKET = "chat-files"
 export const CHAT_FILE_LIMIT = 25 * 1024 * 1024
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]
 
-/** Старі повідомлення: публічне посилання Supabase Storage на картинку замість вкладення */
 export {LEGACY_IMAGE_RE} from "./message-text"
 
 export function formatBytes(n: number) {
@@ -33,7 +32,6 @@ function imageDims(file: File): Promise<{ width?: number; height?: number }> {
   })
 }
 
-/** Приватне вкладення: <conversation>/<me>/<uuid>-<name>. Читати можуть лише учасники (RLS). */
 export async function uploadChatFile(
   conversationId: string,
   file: File,
@@ -66,7 +64,6 @@ export async function uploadChatFile(
   }
 }
 
-/** Підписані посилання на 5 хв; оновлюються до завершення строку дії. */
 const cache = new Map<string, { url: string; exp: number }>()
 export function useSignedUrls(paths: string[]): Record<string, string> {
   const key = [...new Set(paths.filter(Boolean))].sort().join("|")

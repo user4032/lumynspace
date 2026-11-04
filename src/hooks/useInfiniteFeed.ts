@@ -15,15 +15,12 @@ type State = {
   before: string | null
   loading: boolean
   error: string | null
-  /** id першої сторінки — лише їм потрібна «каскадна» поява */
   firstPage: Set<string>
-  /** скільки постів зверху новіші за останній побачений візит */
   newCount: number
 }
 
 const seenKey = (tab: FeedTab) => `lumyn:feed-head:${tab}`
 
-/** Скільки верхніх постів новіші за «останній побачений» час цієї вкладки */
 function newSinceSeen(tab: FeedTab, page: Post[]): number {
   if (typeof window === "undefined" || !page.length) return 0
   try {
@@ -35,11 +32,6 @@ function newSinceSeen(tab: FeedTab, page: Post[]): number {
   }
 }
 
-/**
- * Стрічка з явним запитом наступної сторінки.
- * Зміна тюнера переранжовує вже завантажене (у демо — миттєво, з анімацією перестановки;
- * із Supabase — перезапитом for_you_feed з новими вагами).
- */
 export function useInfiniteFeed(tab: FeedTab) {
   const prefs = useViewer((s) => s.feedPrefs)
   const blocked = useViewer((s) => s.blocked)
@@ -97,7 +89,6 @@ export function useInfiniteFeed(tab: FeedTab) {
     [tab]
   )
 
-  // перше завантаження / зміна вкладки
   useEffect(() => {
     const gate = requests.current
     setState({ posts: [], cursor: 0, before: null, loading: true, error: null, firstPage: new Set(), newCount: 0 })
@@ -105,7 +96,6 @@ export function useInfiniteFeed(tab: FeedTab) {
     return () => gate.invalidate(true)
   }, [loadMore])
 
-  // тюнер змінився → переранжувати
   const firstPrefs = useRef(true)
   useEffect(() => {
     if (firstPrefs.current) {
@@ -133,7 +123,6 @@ export function useInfiniteFeed(tab: FeedTab) {
     setState((s) => ({ ...s, posts: [post, ...s.posts] }))
   }, [])
 
-  /** «Побачив нові» — запам'ятовуємо голову стрічки й ховаємо лічильник */
   const clearNew = useCallback(() => {
     setState((s) => {
       const head = s.posts.find((p) => !p.id.startsWith("local-"))
@@ -141,14 +130,12 @@ export function useInfiniteFeed(tab: FeedTab) {
         try {
           window.localStorage.setItem(seenKey(tab), head.feedActivityAt ?? head.createdAt)
         } catch {
-          /* приватний режим */
         }
       }
       return { ...s, newCount: 0 }
     })
   }, [tab])
 
-  /** оптимістичний допис → збережений (або прибрати, якщо не вдалося) */
   const settle = useCallback((localId: string, post: Post | null) => {
     setState((s) => ({
       ...s,

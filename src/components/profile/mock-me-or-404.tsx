@@ -6,10 +6,6 @@ import { Button } from "@/components/ui/button"
 import { useViewer } from "@/lib/viewer-store"
 import { ProfileView } from "./profile-view"
 
-/**
- * Демо-режим: нік, обраний в онбордингу, живе лише в localStorage,
- * тому сервер не знає /новий-нік. Якщо збігається з моїм — показуємо мій профіль.
- */
 export function MockMeOr404({ username, ...props }: { username: string } & Omit<ComponentProps<typeof ProfileView>, "isMe">) {
   const myHandle = useViewer((s) => s.profile.username)
   if (myHandle.toLowerCase() === username.toLowerCase()) return <ProfileView {...props} isMe />

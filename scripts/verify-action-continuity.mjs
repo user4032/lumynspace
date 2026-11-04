@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises"
 import { pathToFileURL } from "node:url"
 
 export function verifyActionContinuity(previous, candidate) {
-  // Compare secrets in memory; never include their values in assertions or logs.
   assert.ok(previous.encryptionKey === candidate.encryptionKey, "Server Actions encryption key changed")
   for (const name of ["saveUpdate", "deleteUpdate"]) {
     const ids = manifest => Object.entries(manifest.node).filter(([, action]) => action.exportedName === name).map(([id]) => id).sort()

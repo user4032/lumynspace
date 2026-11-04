@@ -61,7 +61,6 @@ function TunerRow({
   )
 }
 
-/** Тюнер стрічки «Для тебе»: ваги зберігаються в profiles.feed_prefs і йдуть у for_you_feed() */
 export function FeedTuner({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const prefs = useViewer((s) => s.feedPrefs)
   const { t } = useI18n()

@@ -64,12 +64,6 @@ async function followedActivityRows(
   }
 }
 
-/**
- * Одна сторінка стрічки.
- *  • «Для тебе» — RPC for_you_feed (ваги з profiles.feed_prefs, причина показу) + feed_posts.
- *  • «Підписки» — RPC following_feed (хронологічно).
- *  • Без Supabase — та сама формула на мок-даних (lib/mock-data.ts → scorePost).
- */
 export async function fetchFeedPage(tab: FeedTab, q: FeedQuery): Promise<FeedPage> {
   const supabase = getSupabaseBrowserClient()
   if (!supabase) {
@@ -89,7 +83,6 @@ export async function fetchFeedPage(tab: FeedTab, q: FeedQuery): Promise<FeedPag
     return { posts, nextCursor: rows.length === PAGE_SIZE || activity.hasMore || projects.hasMore || page.overflow ? q.cursor + 1 : null, nextBefore }
   }
 
-  // Ранжування на сервері; cursor рахує сторінки рекомендацій окремо від social activity.
   const offset = q.cursor * PAGE_SIZE
   const { data: ranked, error } = await supabase.rpc("for_you_feed", { p_limit: PAGE_SIZE, p_offset: offset })
   if (error) throw error
@@ -100,7 +93,6 @@ export async function fetchFeedPage(tab: FeedTab, q: FeedQuery): Promise<FeedPag
   if (e2) throw e2
   const byId = new Map(((rows ?? []) as FeedPostRow[]).map((r) => [r.id, r]))
 
-  // імена для «чому я це бачу»
   const actorIds = [...new Set(order.map((r) => r.reason_actor_id).filter(Boolean))] as string[]
   const communityIds = [...new Set(order.map((r) => r.reason_community_id).filter(Boolean))] as string[]
   const [actors, comms] = await Promise.all([

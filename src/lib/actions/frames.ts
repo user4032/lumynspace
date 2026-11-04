@@ -21,7 +21,6 @@ export type FrameCodeRow = {
   created_at: string
 }
 
-/** Адмін: згенерувати одноразові коди на рамку. */
 export async function createFrameCodes(frame: string, count: number, days: number): Promise<ActionResult<string[]>> {
   const { supabase, me } = await session()
   if (!supabase) return { ok: false, error: "Тільки з Supabase" }
@@ -31,7 +30,6 @@ export async function createFrameCodes(frame: string, count: number, days: numbe
   return { ok: true, data: (data ?? []) as string[] }
 }
 
-/** Адмін: список кодів зі статусами. */
 export async function listFrameCodes(): Promise<ActionResult<FrameCodeRow[]>> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return { ok: true, data: [] }
@@ -40,7 +38,6 @@ export async function listFrameCodes(): Promise<ActionResult<FrameCodeRow[]>> {
   return { ok: true, data: (data ?? []) as FrameCodeRow[] }
 }
 
-/** Адмін: деактивувати код (повернення коштів — рамка у користувача гасне). */
 export async function revokeFrameCode(code: string): Promise<ActionResult> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return { ok: false, error: "Тільки з Supabase" }
@@ -49,7 +46,6 @@ export async function revokeFrameCode(code: string): Promise<ActionResult> {
   return { ok: true }
 }
 
-/** Користувач: активувати рамку одноразовим промокодом. */
 export async function activateFrameCode(code: string): Promise<ActionResult<{ frame: string; expiresAt: string }>> {
   const { supabase, me } = await session()
   if (!supabase) return { ok: false, error: "Тільки з Supabase" }
@@ -65,7 +61,6 @@ export async function activateFrameCode(code: string): Promise<ActionResult<{ fr
   return { ok: true, data: { frame: res?.frame ?? "", expiresAt: res?.expires_at ?? "" } }
 }
 
-/** Користувач: прибрати свою рамку. */
 export async function clearMyFrame(): Promise<ActionResult> {
   const { supabase, me } = await session()
   if (!supabase) return { ok: false, error: "Тільки з Supabase" }
@@ -76,7 +71,6 @@ export async function clearMyFrame(): Promise<ActionResult> {
 
 export type OwnedFrameRow = { frame: string; expires_at: string | null; acquired_at: string }
 
-/** Користувач: колекція рамок (протухлі синхронізуються перед читанням). */
 export async function listMyFrames(): Promise<ActionResult<OwnedFrameRow[]>> {
   const { supabase, me } = await session()
   if (!supabase) return { ok: true, data: [] }
@@ -91,7 +85,6 @@ export async function listMyFrames(): Promise<ActionResult<OwnedFrameRow[]>> {
   return { ok: true, data: (data ?? []) as OwnedFrameRow[] }
 }
 
-/** Користувач: обрати рамку з колекції. */
 export async function selectMyFrame(frame: string): Promise<ActionResult<{ frame: string; expiresAt: string | null }>> {
   const { supabase, me } = await session()
   if (!supabase) return { ok: false, error: "Тільки з Supabase" }

@@ -1,13 +1,4 @@
--- ════════════════════════════════════════════════════════════════════
---  Lumyn 0004 — живий режим: сховище фото, Realtime, спільноти
---  (запити в приватні), тренди хештегів, видалення акаунта.
---  Ідемпотентна: можна запускати повторно.
--- ════════════════════════════════════════════════════════════════════
 
--- ── 1. Supabase Storage ─────────────────────────────────────────────
--- Бакети avatars / covers / post-media створено в 0001; додаємо community-media.
--- Бакети публічні (читання за прямим посиланням), шляхи файлів —
--- <uid>/<випадковий-uuid>.<ext>, тож посилання неможливо вгадати.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values
   ('avatars',         'avatars',         true, 5242880,  array['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
   ('covers',          'covers',          true, 5242880,  array['image/jpeg', 'image/png', 'image/webp']),
@@ -18,9 +9,6 @@ on conflict (id) do update
       file_size_limit = excluded.file_size_limit,
       allowed_mime_types = excluded.allowed_mime_types;
 
--- Старі політики 0001 (без community-media; публічний перелік усіх файлів) → нові.
--- Перелічувати (select) можна лише свої файли: інакше список шляхів розкрив би
--- фото з дописів «для близьких»/кола. Публічні URL працюють без select-політики.
 drop policy if exists lumyn_media_public_read       on storage.objects;
 drop policy if exists lumyn_media_insert_own_folder on storage.objects;
 drop policy if exists lumyn_media_insert_own on storage.objects;
@@ -52,8 +40,6 @@ create policy lumyn_media_delete_own on storage.objects for delete to authentica
     and (storage.foldername(name))[1] = auth.uid()::text
   );
 
--- ── 2. Realtime: повідомлення й сповіщення ──────────────────────────
--- postgres_changes поважає RLS (messages_select_members, notifications_select_own).
 do $$
 declare t text;
 begin
@@ -70,7 +56,6 @@ begin
   end loop;
 end $$;
 
--- Прочитав розмову → «message»-сповіщення з неї теж прочитані
 create or replace function public.mark_conversation_read(p_conversation uuid)
 returns void language plpgsql security definer set search_path = ''
 as $$
@@ -83,9 +68,6 @@ begin
     where recipient_id = me and conversation_id = p_conversation and type = 'message' and read_at is null;
 end $$;
 
--- ── 3. Спільноти ───────────────────────────────────────────────────
--- Назву й опис приватної спільноти видно всім (щоб можна було надіслати запит);
--- дописи й учасники лишаються закритими (can_view_community).
 drop policy if exists communities_select_visible on public.communities;
 drop policy if exists communities_select_all on public.communities;
 create policy communities_select_all on public.communities for select using (true);
@@ -114,7 +96,6 @@ drop policy if exists join_requests_delete on public.community_join_requests;
 create policy join_requests_delete on public.community_join_requests for delete to authenticated
   using (user_id = auth.uid() or public.community_role_of(community_id) in ('owner', 'admin', 'mod'));
 
-/** Схвалити / відхилити запит у приватну спільноту (owner/admin/mod). */
 create or replace function public.respond_join_request(p_community uuid, p_user uuid, p_accept boolean)
 returns void language plpgsql security definer set search_path = ''
 as $$
@@ -133,8 +114,6 @@ begin
   end if;
 end $$;
 
--- ── 4. Тренди: хештеги з видимих мені дописів за останні N днів ──────
--- security invoker → RLS (аудиторія, Glow, блоки) діє для кожного допису.
 create or replace function public.trending_hashtags(p_days integer default 7, p_limit integer default 10)
 returns table (tag text, posts bigint)
 language sql stable security invoker set search_path = ''
@@ -149,9 +128,6 @@ as $$
   limit least(greatest(coalesce(p_limit, 10), 1), 50)
 $$;
 
--- ── 5. Видалення акаунта ───────────────────────────────────────────
--- Видаляє auth-користувача → каскадом профіль, дописи, повідомлення, членства…
--- Файли зі Storage застосунок прибирає через Storage API перед викликом.
 create or replace function public.delete_my_account()
 returns void language plpgsql security definer set search_path = ''
 as $$
@@ -162,7 +138,6 @@ begin
   delete from auth.users where id = me;
 end $$;
 
--- ── Права на функції: лише для авторизованих ─────────────────────────
 revoke execute on function public.mark_conversation_read(uuid) from public, anon;
 revoke execute on function public.respond_join_request(uuid, uuid, boolean) from public, anon;
 revoke execute on function public.delete_my_account() from public, anon;

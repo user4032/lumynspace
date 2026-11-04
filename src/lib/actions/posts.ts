@@ -13,7 +13,6 @@ export type ActionResult<T = undefined> =
 
 const mockDelay = (ms = 350) => new Promise((r) => setTimeout(r, ms))
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-/** оптимістичний допис (local-…) ще не має id у БД */
 const notSavedYet = (postId: string) => !UUID_RE.test(postId)
 
 async function requireUser() {
@@ -23,7 +22,6 @@ async function requireUser() {
   return { supabase, userId: (data?.claims?.sub as string | undefined) ?? null } as const
 }
 
-/** Моє ім'я для тексту сповіщень (фолбек — «Хтось»). */
 async function myName(supabase: NonNullable<Awaited<ReturnType<typeof getSupabaseServerClient>>>, me: string) {
   const { data } = await supabase.from("profiles").select("display_name, username").eq("id", me).maybeSingle()
   const row = data as { display_name?: string; username?: string } | null
@@ -36,7 +34,6 @@ export async function createPost(input: {
   media?: PostMedia[]
   communityId?: string | null
   replyTo?: string | null
-  /** цитований допис (репост + власний текст) */
   repostOf?: string | null
   mode?: PostMode
   audience?: PostAudience
@@ -89,7 +86,6 @@ export async function createPost(input: {
     return { ok: false, error: error?.message ?? "Не вдалося опублікувати" }
   }
 
-  // push автору допису, якому відповіли
   if (input.replyTo) {
     const { data: parent } = await supabase.from("posts").select("author_id").eq("id", input.replyTo).maybeSingle()
     const author = (parent as { author_id?: string } | null)?.author_id
@@ -105,7 +101,6 @@ export async function createPost(input: {
   return { ok: true, data: { id: (data as { id: string }).id } }
 }
 
-/** «Світло» замість лайка. Термін Glow і постійність рахує тригер apply_light_change. */
 export async function toggleLight(postId: string, light: boolean): Promise<ActionResult> {
   const { supabase, userId } = await requireUser()
   if (!supabase) {
@@ -120,14 +115,12 @@ export async function toggleLight(postId: string, light: boolean): Promise<Actio
     ? await supabase.from("lights").upsert({ user_id: userId, post_id: postId }, { onConflict: "user_id,post_id", ignoreDuplicates: true })
     : await supabase.from("lights").delete().match({ user_id: userId, post_id: postId })
   if (error) {
-    // Glow-допис згас: політика lights забороняє insert (42501). Не показуємо сирий текст Postgres.
     if (error.code === "42501" || /row-level security/i.test(error.message)) {
       return { ok: false, error: t("post.light.rlsError") }
     }
     return { ok: false, error: error.message || t("action.generic") }
   }
 
-  // push автору: «ваш допис засвітили»
   if (light) {
     const { data: post } = await supabase.from("posts").select("author_id").eq("id", postId).maybeSingle()
     const author = (post as { author_id?: string } | null)?.author_id
@@ -159,7 +152,6 @@ export async function toggleRepost(postId: string, repost: boolean): Promise<Act
         .match({ author_id: userId, repost_of: postId, content: "" })
   if (error) return { ok: false, error: error.message }
 
-  // push автору оригіналу
   if (repost) {
     const { data: post } = await supabase.from("posts").select("author_id").eq("id", postId).maybeSingle()
     const author = (post as { author_id?: string } | null)?.author_id
@@ -174,7 +166,6 @@ export async function toggleRepost(postId: string, repost: boolean): Promise<Act
   return { ok: true }
 }
 
-/** Закладка «Зберегти» (таблиця bookmarks, міграція 0011). */
 export async function toggleBookmark(postId: string, saved: boolean): Promise<ActionResult> {
   const { supabase, userId } = await requireUser()
   if (!supabase) {
@@ -191,7 +182,6 @@ export async function toggleBookmark(postId: string, saved: boolean): Promise<Ac
   return error ? { ok: false, error: error.message } : { ok: true }
 }
 
-/** Редагувати свій допис (0013: edited_at = «змінено»). */
 export async function editPost(postId: string, content: string): Promise<ActionResult> {
   const text = content.trim()
   if (!text) return { ok: false, error: "Допис не може бути порожнім" }
@@ -227,7 +217,6 @@ export async function deletePost(postId: string): Promise<ActionResult> {  const
 
 export type PollState = { votes: number[]; votedIndex: number | null }
 
-/** Реальний стан опитування: кількість голосів за варіант + мій вибір. */
 async function readPollState(
   supabase: NonNullable<Awaited<ReturnType<typeof getSupabaseServerClient>>>,
   postId: string,
@@ -257,7 +246,6 @@ export async function getPollState(postId: string, optionCount: number): Promise
   return { ok: true, data: await readPollState(supabase, postId, optionCount, userId) }
 }
 
-/** Голосування: один голос на користувача (PK post_id+user_id), повторний клік не ламає. */
 export async function votePoll(postId: string, optionIndex: number, optionCount: number): Promise<ActionResult<PollState>> {
   const { supabase, userId } = await requireUser()
   if (!supabase) {
@@ -267,7 +255,6 @@ export async function votePoll(postId: string, optionIndex: number, optionCount:
   if (!userId) return { ok: false, error: "Увійдіть, щоб голосувати" }
   if (notSavedYet(postId)) return { ok: false, error: "Допис ще зберігається — спробуйте за мить" }
 
-  // другий голос того ж користувача мовчки ігноруємо (unique post_id+user_id)
   const { error } = await supabase
     .from("poll_votes")
     .upsert({ post_id: postId, user_id: userId, option_index: optionIndex }, { onConflict: "post_id,user_id", ignoreDuplicates: true })

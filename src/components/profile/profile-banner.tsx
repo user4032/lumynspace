@@ -5,7 +5,6 @@ import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion
 import type { BannerStyle } from "@/types"
 import { cn } from "@/lib/utils"
 
-/** Плями для «Аврори»: позиція, розмір, траєкторія, затримка */
 const BLOBS = [
   { cls: "left-[-10%] top-[-40%] h-[130%] w-[60%]", dx: "80px", dy: "30px", s: 1.2, delay: "0s", color: "var(--accent-user)" },
   { cls: "right-[-8%] top-[-30%] h-[110%] w-[50%]", dx: "-90px", dy: "40px", s: 1.3, delay: "-6s", color: "oklch(from var(--accent-user) calc(l + 0.08) c calc(h + 45))" },
@@ -13,7 +12,6 @@ const BLOBS = [
   { cls: "right-[22%] top-[10%] h-[70%] w-[30%]", dx: "-50px", dy: "-30px", s: 1.4, delay: "-3s", color: "color-mix(in oklab, var(--accent-user) 55%, #ffffff)" },
 ]
 
-/** Фон банера в акценті користувача (без зовнішніх картинок, окрім стилю «image») */
 export function BannerArt({ style, coverUrl, className }: { style: BannerStyle; coverUrl?: string | null; className?: string }) {
   return (
     <div className={cn("absolute inset-0 overflow-hidden bg-[color-mix(in_oklab,var(--accent-user)_16%,var(--background))]", className)}>
@@ -62,7 +60,6 @@ export function BannerArt({ style, coverUrl, className }: { style: BannerStyle; 
         />
       )}
       {style === "image" && coverUrl && <Image src={coverUrl} alt="" fill priority sizes="640px" className="object-cover" />}
-      {/* легке зерно, щоб градієнти не «бандували» */}
       <div
         aria-hidden
         className="absolute inset-0 opacity-[0.12] mix-blend-overlay"
@@ -75,7 +72,6 @@ export function BannerArt({ style, coverUrl, className }: { style: BannerStyle; 
   )
 }
 
-/** Банер профілю з паралаксом: динамічніший ефект при скролі */
 export function ProfileBanner({ style, coverUrl, children }: { style: BannerStyle; coverUrl?: string | null; children?: React.ReactNode }) {
   const reduce = useReducedMotion()
   const { scrollY } = useScroll()

@@ -4,7 +4,6 @@ import { ImageResponse } from "next/og"
 import type { NextRequest } from "next/server"
 import { ShareCardView, shareCardFor } from "@/lib/share-card"
 
-/** Картка допису 1080×1350 для сторіз. ?download=1 → файл. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const card = await shareCardFor(id)

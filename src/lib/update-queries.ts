@@ -14,7 +14,6 @@ export async function getPublishedUpdates(page: number) {
   return { articles: data ?? [], count: count ?? 0, error }
 }
 
-// Навіть адміну публічний URL не показує чернетку.
 export const getPublishedUpdate = cache(async (id: string) => {
   if (!UPDATE_ID.test(id)) return null
   const supabase = await getSupabaseServerClient()

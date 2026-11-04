@@ -17,7 +17,6 @@ const demoCandidates = users.filter((u) => u.id !== currentUser.id && !u.isPriva
 
 export function CloseFriendsView() {
   const { closeFriends, blocked, people = [] } = useViewer()
-  // Supabase: обираємо з тих, кого я читаю (+ ті, хто вже в близьких)
   const candidates = isMockMode ? demoCandidates : people
 
   const toggle = (id: string, username: string, on: boolean) => {

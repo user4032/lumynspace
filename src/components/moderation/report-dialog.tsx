@@ -35,7 +35,6 @@ export function ReportDialog({
   onOpenChange: (v: boolean) => void
   targetType: ReportTarget
   targetId: string
-  /** «допис @olena» / «профіль @olena» */
   subject: string
 }) {
   const [reason, setReason] = useState<ReportReason | null>(null)

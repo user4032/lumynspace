@@ -65,7 +65,6 @@ function FeedList({ tab }: { tab: FeedTab }) {
     settle(localId, post)
   }
 
-  // індекс у межах першої сторінки — для каскаду 40 мс
   const firstIndex = useMemo(() => {
     const m = new Map<string, number>()
     let i = 0

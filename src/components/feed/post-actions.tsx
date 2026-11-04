@@ -73,7 +73,6 @@ function ActionButton({
   )
 }
 
-/** Меню «Поділитися»: посилання + картка-картинка 1080×1350 для сторіс */
 export function ShareMenu({ post, iconClass, children }: { post: Post; iconClass?: string; children?: React.ReactNode }) {
   const { t } = useI18n()
   const copy = async () => {
@@ -135,9 +134,7 @@ export function PostActions({
   post: Post
   light: LightProps
   size?: "md" | "lg"
-  /** справжні перегляди (view_count з БД, оновлюється hook'ом usePostViews) */
   views?: number
-  /** відкрити відповідь; без пропа — перехід на сторінку поста з фокусом на композері */
   onReply?: () => void
 }) {
   const router = useRouter()

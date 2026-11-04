@@ -1,4 +1,3 @@
--- Read-only inventory. Save the result before applying apply-hardening.sql.
 select current_database() as database, current_user as operator;
 select rolname,rolconfig from pg_roles where rolname='authenticator';
 select id,public,file_size_limit,allowed_mime_types from storage.buckets;

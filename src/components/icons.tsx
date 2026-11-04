@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils"
 
-/** Іскра Lumyn — знак «світла». outline для неактивного стану, filled — для «дав світло». */
 export function SparkIcon({ filled = false, className, strokeWidth = 1.8 }: { filled?: boolean; className?: string; strokeWidth?: number }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className={cn("size-[18px]", className)}>
@@ -15,7 +14,6 @@ export function SparkIcon({ filled = false, className, strokeWidth = 1.8 }: { fi
   )
 }
 
-/** Зірка «Близькі друзі» */
 export function CloseFriendsIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className={cn("size-3.5", className)} fill="currentColor">

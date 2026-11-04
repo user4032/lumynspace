@@ -33,7 +33,6 @@ export type ShareCard = {
   replies: string
   reposts: string
   views: string
-  /** data: URL аватара (вже завантажений на сервері, щоб не було «сірого кола») */
   avatar: string | null
   verified: boolean
   site: string
@@ -44,7 +43,6 @@ type CardPost = Pick<Post, "content" | "mode" | "expiresAt" | "lights" | "replie
   author: Pick<Post["author"], "name" | "username" | "accentColor" | "avatarUrl" | "verified">
 }
 
-/** Допис для картки: мок або feed_posts (RLS — анонім бачить лише публічне й живе). */
 async function loadPost(id: string): Promise<CardPost | null> {
   if (isMockMode) return getPost(id) ?? null
   const supabase = await getSupabaseServerClient()
@@ -72,7 +70,6 @@ async function loadPost(id: string): Promise<CardPost | null> {
   }
 }
 
-/** Аватар → data: URL. Відносні шляхи (мок) і збої мережі → null (тоді градієнт). */
 async function avatarDataUrl(url: string | null | undefined): Promise<string | null> {
   if (!url || !/^https?:\/\//.test(url)) return null
   try {
@@ -116,7 +113,6 @@ export async function shareCardFor(id: string): Promise<ShareCard | null> {
   }
 }
 
-/** OG-картка профілю: аватар, статистика й останній допис. */
 export type ProfileShareCard = {
   name: string
   handle: string
@@ -181,7 +177,6 @@ export async function shareCardForProfile(username: string): Promise<ProfileShar
   }
 }
 
-/** Спільний макет OG-карток (1200×630 і сторіз 1080×1350). */
 export function ShareCardView({ card, story = false }: { card: ShareCard; story?: boolean }) {
   const pad = story ? 96 : 72
   return (
@@ -198,7 +193,6 @@ export function ShareCardView({ card, story = false }: { card: ShareCard; story?
         position: "relative",
       }}
     >
-      {/* пляма акценту автора */}
       <div
         style={{
           position: "absolute",
@@ -323,7 +317,6 @@ export function ShareCardView({ card, story = false }: { card: ShareCard; story?
   )
 }
 
-/** OG-картка профілю 1200×630: зліва профіль і статистика, справа останній допис. */
 export function ProfileShareCardView({ card }: { card: ProfileShareCard }) {
   return (
     <div

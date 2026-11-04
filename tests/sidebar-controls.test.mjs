@@ -59,7 +59,6 @@ test("sidebar remembers desktop visibility and mobile dismissal releases focus a
     }
     async function assertDismissed(action, focusTarget = mobileToggle()) {
       await act(async () => { action(); await settle() })
-      // FocusScope restores focus on a timer after React commits the unmount.
       await act(async () => { await settle() })
       assert.ok(modal() === null, "drawer closes")
       assert.notEqual(document.body.style.pointerEvents, "none")

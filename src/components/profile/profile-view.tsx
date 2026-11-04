@@ -164,28 +164,23 @@ export function ProfileView({
   user: User
   isMe: boolean
   following?: boolean
-  /** Supabase: запит на підписку чекає схвалення */
   requested?: boolean
   posts: Post[]
   replies?: Post[]
-  /** репости й цитування (окрема вкладка) */
   reposts?: Post[]
   friends: User[]
-  /** Supabase: профілі з widgets.top4 (у демо Топ-4 бере людей із мок-даних) */
   top4Users?: User[]
   photos: string[]
   communities: Community[]
 }) {
   const { t: translate } = useI18n()
   const me = useMe()
-  // Supabase: свій профіль — з viewer-store (миттєво після збереження в налаштуваннях), щойно він завантажився
   const user = isMe && (isMockMode || me.id === serverUser.id) ? me : serverUser
   const { blocked, people = [] } = useViewer()
   const { block } = useModeration()
   const now = useNow()
   const [tab, setTab] = useState<Tab>("wall")
   const [wall, setWall] = useState(posts)
-  // вкладка «Фото»: перегляд як у постах (лайтбокс зі свайпом)
   const [photoIndex, setPhotoIndex] = useState<number | null>(null)
   const photoList = isMockMode ? [...photos, ...photos] : photos
   const isBlocked = !isMe && blocked.includes(user.id)
@@ -210,7 +205,6 @@ export function ProfileView({
         )}
       </ProfileBanner>
 
-      {/* Шапка профілю */}
       <div className="px-4 pb-4">
         <div className="flex items-end justify-between">
           <span className="relative z-10 -mt-14">
@@ -337,7 +331,6 @@ export function ProfileView({
         </div>
       ) : (
         <>
-          {/* Вкладки */}
           <div role="tablist" className="sticky top-14 z-20 flex w-full overflow-x-auto border-b bg-background/75 backdrop-blur-xl no-scrollbar">
             {TABS.map((tabItem) => (
               <button

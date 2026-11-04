@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { isDigestConfigured, runWeeklyDigest } from "@/lib/digest"
 
-/** Крон тижневого дайджесту: crontab сервера POST-ить сюди з Bearer CRON_SECRET. */
 async function handle(request: NextRequest) {
   const expected = process.env.CRON_SECRET?.trim()
   const got = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? new URL(request.url).searchParams.get("key") ?? ""

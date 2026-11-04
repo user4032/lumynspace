@@ -24,9 +24,7 @@ export default function FramesPage() {
   const [pending, startTransition] = useTransition()
   const [clearing, startClear] = useTransition()
 
-  // власна рамка з profiles (клієнтська гідратація через viewer-store недоступна — тягнемо напряму)
   const [mine, setMine] = useState<{ frame: string | null; expiresAt: string | null }>({ frame: null, expiresAt: null })
-  /** колекція всіх активованих рамок (0023) */
   const [owned, setOwned] = useState<OwnedFrameRow[]>([])
   const [selectingFrame, setSelectingFrame] = useState<string | null>(null)
   const [season, setSeason] = useState<{ live: boolean; days: number } | null>(null)
@@ -115,7 +113,6 @@ export default function FramesPage() {
       <PageHeader title="Рамки профілю" subtitle="Прикраса навколо аватара — помітно всюди: у стрічці, чатах і коментарях" />
 
       <div className="space-y-4 px-4 py-5 sm:px-5">
-        {/* активна рамка */}
         {active && activeInfo ? (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-subtle/50 p-4">
             <UserAvatar user={me} size="lg" frame={active} frameExpiresAt={mine.expiresAt} />
@@ -132,7 +129,6 @@ export default function FramesPage() {
           </div>
         ) : null}
 
-        {/* промокод */}
         <div className="rounded-xl border p-4">
           <p className="flex items-center gap-2 text-sm font-medium">
             <Ticket className="size-4 text-brand" /> Маєте промокод?
@@ -150,7 +146,6 @@ export default function FramesPage() {
           </div>
         </div>
 
-        {/* колекція активованих рамок */}
         {owned.length > 0 && (
           <div>
             <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
@@ -200,7 +195,6 @@ export default function FramesPage() {
           </div>
         )}
 
-        {/* хелловін-лімітед */}
         {season?.live && (
           <div>
             <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
@@ -231,7 +225,6 @@ export default function FramesPage() {
           </div>
         )}
 
-        {/* каталог */}
         <div className="grid gap-3 sm:grid-cols-2">
           {FRAMES.map((f) => (
             <div key={f.key} className="flex items-center gap-4 rounded-xl border bg-subtle/40 p-4">

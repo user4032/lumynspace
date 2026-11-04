@@ -1,5 +1,3 @@
--- 0018: звичайні рамки видаються НАЗАВЖДИ, хелловінські (hw-*) — на тривалість коду.
--- Ідемпотентно: можна запускати повторно.
 
 create or replace function public.activate_frame_code(p_code text)
 returns jsonb language plpgsql security definer set search_path = ''
@@ -12,7 +10,6 @@ begin
   if c.revoked then raise exception 'code revoked'; end if;
   if c.used_by is not null then raise exception 'code used'; end if;
 
-  -- сезонні рамки тимчасові, решта — постійні (frame_expires_at = null)
   v_exp := case when c.frame like 'hw-%' then now() + make_interval(days => c.duration_days) end;
 
   update public.frame_codes set used_by = me, used_at = now() where code = c.code;

@@ -1,5 +1,3 @@
--- 0020: прихована рамка «Веном» — не в каталозі/продажі, видається лише промокодами.
--- Ідемпотентно. Дзеркально в apply-pending-14.sql.
 
 alter table public.frame_codes drop constraint if exists frame_codes_frame_check;
 alter table public.frame_codes

@@ -12,7 +12,7 @@ export async function GET() {
       })
       ready = response.ok
       await response.body?.cancel()
-    } catch { /* Report availability without returning credentials or upstream errors. */ }
+    } catch {}
   }
   return Response.json({ status: ready ? "ready" : "unavailable" }, { status: ready ? 200 : 503, headers: { "Cache-Control": "no-store" } })
 }

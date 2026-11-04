@@ -10,7 +10,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { deleteAccount } from "@/lib/actions/viewer"
 import { useMe, viewerActions } from "@/lib/viewer-store"
 
-/** Confirm the username and queue server-side cleanup before signing out. */
 export function DeleteAccountButton() {
   const me = useMe()
   const router = useRouter()

@@ -12,7 +12,6 @@ const MAX_IMPORT = 25
 
 type Tweet = { tweet?: { full_text?: string; tweet_created_at?: string; in_reply_to_status_id?: string | null } }
 
-/** Очищений текст твіту: t.co-посилання лишаюємо, решта як є; хвіст «- нік» обрізаємо */
 const clean = (raw: string) =>
   raw
     .replace(/https:\/\/t\.co\/\w+\/?(\s*$)/gm, "")
@@ -20,7 +19,6 @@ const clean = (raw: string) =>
     .trim()
     .slice(0, 2000)
 
-/** Перенос дописів з архіву X (файл tweets.js із «Download an archive of your data»). */
 export function XImport() {
   const [parsed, setParsed] = useState<{ text: string; at: string }[] | null>(null)
   const [fileName, setFileName] = useState("")
@@ -33,17 +31,14 @@ export function XImport() {
     setDone(0)
     try {
       const js = await file.text()
-      // формат архіву: window.YTD.tweets.part0 = [ {tweet: {...}}, ... ]
       const json = js.slice(js.indexOf("=") + 1).trim().replace(/;$/, "")
       const rows = JSON.parse(json) as Tweet[]
       const items = rows
         .map((r) => r.tweet)
         .filter((t): t is NonNullable<typeof t> => Boolean(t))
-        // лише власні твіти-пости (не відповіді), з текстом
         .filter((t) => !t.in_reply_to_status_id && (t.full_text ?? "").trim())
         .map((t) => ({ text: clean(t.full_text ?? ""), at: t.tweet_created_at ?? "" }))
         .filter((t) => t.text)
-        // від найстаріших — щоб зберіглася хронологія
         .sort((a, b) => a.at.localeCompare(b.at))
         .slice(0, MAX_IMPORT)
       setParsed(items)
@@ -65,7 +60,6 @@ export function XImport() {
           break
         }
         setDone(ok)
-        // пауза, щоб не долошадити лічильники/стрічку
         await new Promise((r) => setTimeout(r, 350))
       }
       if (ok) toast.success(`Перенесли ${ok} ${ok === 1 ? "допис" : "дописів"}`)

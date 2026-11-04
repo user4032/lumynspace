@@ -1,4 +1,3 @@
--- Офіційні оновлення: публічні статті та спільні чернетки адміністраторів.
 create table if not exists public.updates (
   id uuid primary key default gen_random_uuid(),
   author_id uuid default auth.uid() references public.profiles(id) on delete set null,
@@ -16,7 +15,6 @@ create table if not exists public.updates (
 create index if not exists updates_published_idx on public.updates(published_at desc, id desc) where status = 'published';
 create index if not exists updates_edited_idx on public.updates(updated_at desc, id desc);
 
--- Час публікації та редагування встановлює БД, а не браузер.
 create or replace function public.updates_set_timestamps()
 returns trigger language plpgsql set search_path = '' as $$
 begin

@@ -1,9 +1,3 @@
-/**
- * Типи бази даних Lumyn — написані вручну відповідно до
- * supabase/migrations/0001_init.sql + 0002_mvp.sql.
- * Коли з'явиться реальний проєкт, їх можна перегенерувати:
- *   npx supabase gen types typescript --project-id <id> > src/types/database.ts
- */
 
 import type { UpdateArticle } from "@/lib/updates"
 
@@ -17,7 +11,7 @@ export type Json =
 
 export type CommunityRole = "owner" | "admin" | "mod" | "member"
 export type NotificationType =
-  | "like" // застаріле (до 0002), нові — "light"
+  | "like"
   | "light"
   | "reply"
   | "follow"
@@ -47,7 +41,6 @@ export type ReportReason =
   | "other"
 export type ReportStatus = "open" | "reviewing" | "resolved" | "dismissed"
 
-/** Вкладення допису (поле posts.media) */
 export type ImageMedia = {
   type: "image"
   url: string
@@ -67,18 +60,13 @@ export type VideoMedia = {
 }
 export type PostMedia = ImageMedia | VideoMedia | CodeMedia | PollMedia
 
-/** profiles.widgets */
 export type ProfileWidgets = {
-  /** до 4 id друзів («Топ-4», як у MySpace) */
   top4?: string[]
   now_playing?: { title: string; artist: string } | null
 }
 
-/** profiles.feed_prefs — ваги тюнера стрічки, 0..1 */
 export type FeedPrefs = {
-  /** 0 — більше друзів, 1 — більше рекомендацій */
   social: number
-  /** 0 — більше тексту, 1 — більше медіа */
   media: number
 }
 
@@ -111,7 +99,6 @@ export type ProfileRow = Timestamps & {
   onboarded_at: string | null
   invited_by: string | null
   updated_at: string
-  /** 0016: рамка профілю за промокодом */
   frame?: string | null
   frame_expires_at?: string | null
 }
@@ -124,7 +111,6 @@ export type CommunityRow = Timestamps & {
   avatar_url: string | null
   cover_url: string | null
   is_private: boolean
-  /** 0025: показувати список учасників */
   members_visible?: boolean
   owner_id: string
   member_count: number
@@ -154,7 +140,6 @@ export type PostRow = Timestamps & {
   audience: PostAudience
   circle_id: string | null
   updated_at: string
-  /** 0013: допис відредаговано автором */
   edited_at?: string | null
 }
 
@@ -207,7 +192,6 @@ export type MessageRow = Timestamps & {
   sender_id: string
   content: string
   edited_at: string | null
-  /** 0014 */
   reply_to?: string | null
 }
 
@@ -217,7 +201,6 @@ export type MessageReactionRow = Timestamps & {
   emoji: string
 }
 
-/** 0015: сторіс */
 export type StoryRow = Timestamps & {
   id: string
   author_id: string
@@ -232,10 +215,8 @@ export type StoryRow = Timestamps & {
 
 export type StoryViewRow = { story_id: string; viewer_id: string; viewed_at: string }
 
-/** 0024: «світло» на сторіс (одне на користувача) */
 export type StoryLightRow = { story_id: string; user_id: string; created_at: string }
 
-/** 0024: реакція на сторіс (одна на користувача, можна змінити) */
 export type StoryReactionRow = { story_id: string; user_id: string; emoji: string; created_at: string }
 
 export type NotificationRow = Timestamps & {
@@ -246,12 +227,10 @@ export type NotificationRow = Timestamps & {
   type: NotificationType
   post_id: string | null
   conversation_id: string | null
-  /** 0023: ключ рамки для сповіщення frame_expired */
   frame_key: string | null
   read_at: string | null
 }
 
-/** 0023: рамки, які користувач уже активував (колекція) */
 export type UserFrameRow = {
   user_id: string
   frame: string
@@ -296,7 +275,6 @@ export type FeedPostRow = PostRow & {
   view_count?: number
   author_frame?: string | null
   author_frame_expires_at?: string | null
-  /** 0025: спільнота, у якій опубліковано допис */
   community_slug?: string | null
   community_name?: string | null
 }
@@ -309,7 +287,6 @@ export type ForYouRow = {
   reason_community_id: string | null
 }
 
-/** Рядок для insert: поля з default стають необов'язковими */
 type Insertable<Row, Required extends keyof Row> = Pick<Row, Required> &
   Partial<Omit<Row, Required>>
 
@@ -336,22 +313,15 @@ export type Database = {
       community_members: Table<CommunityMemberRow, "community_id" | "user_id">
       posts: Table<PostRow, "author_id">
       lights: Table<LightRow, "user_id" | "post_id">
-      /** 0011: закладки дописів */
       bookmarks: Table<BookmarkRow, "user_id" | "post_id">
       bookmark_collections: Table<BookmarkCollectionRow, "user_id" | "name">
       bookmark_collection_items: Table<BookmarkCollectionItemRow, "collection_id" | "post_id">
-      /** 0012: web push-підписки (VAPID) */
       push_subscriptions: Table<PushSubscriptionRow, "user_id" | "endpoint" | "p256dh" | "auth">
-      /** 0014: реакції на повідомлення */
       message_reactions: Table<MessageReactionRow, "message_id" | "user_id" | "emoji">
-      /** 0016: коди рамок (доступ лише через RPC) */
       frame_codes: { Row: { code: string; frame: string; duration_days: number; used_by: string | null; used_at: string | null; revoked: boolean; created_at: string }; Insert: { code: string; frame: string; created_by: string }; Update: Record<string, never>; Relationships: [] }
-      /** 0023: колекція активованих рамок */
       user_frames: Table<UserFrameRow, "user_id" | "frame">
-      /** 0015: сторіс (24 год) */
       stories: Table<StoryRow, "author_id" | "media_url" | "mime">
       story_views: Table<StoryViewRow, "story_id" | "viewer_id">
-      /** 0024: взаємодії зі сторіс */
       story_lights: Table<StoryLightRow, "story_id" | "user_id">
       story_reactions: Table<StoryReactionRow, "story_id" | "user_id" | "emoji">
       poll_votes: Table<PollVoteRow, "post_id" | "user_id" | "option_index">
@@ -368,7 +338,6 @@ export type Database = {
       blocks: Table<BlockRow, "blocker_id" | "blocked_id">
       mutes: Table<MuteRow, "muter_id" | "muted_id">
       reports: Table<ReportRow, "target_type" | "target_id" | "reason">
-      /** 0004: запити в приватні спільноти */
       community_join_requests: Table<CommunityJoinRequestRow, "community_id">
     }
     Views: {
@@ -384,7 +353,6 @@ export type Database = {
       account_deletion_status: { Args: Record<string, never>; Returns: { status: string; created_at: string; completed_at: string | null }[] }
       is_admin: { Args: Record<string, never>; Returns: boolean }
       start_direct_conversation: { Args: { other_user: string }; Returns: string }
-      /** 0021: видалити повідомлення (автор або адмін групи) */
       delete_message: { Args: { p_message: string }; Returns: boolean }
       is_community_member: { Args: { cid: string }; Returns: boolean }
       is_conversation_member: { Args: { conv: string }; Returns: boolean }
@@ -397,7 +365,6 @@ export type Database = {
         Returns: CommunityRole | null
       }
       create_invite: { Args: Record<string, never>; Returns: string }
-      /** 0003: чи потрібен інвайт-код (false, поки в системі немає жодного інвайту) */
       invite_required: { Args: Record<string, never>; Returns: boolean }
       is_handle_available: { Args: { p_handle: string }; Returns: boolean }
       reserve_handle: { Args: { p_handle: string; p_email: string }; Returns: boolean }
@@ -408,20 +375,16 @@ export type Database = {
       respond_follow_request: { Args: { p_follower: string; p_accept: boolean }; Returns: undefined }
       for_you_feed: { Args: { p_limit?: number; p_offset?: number }; Returns: ForYouRow[] }
       following_feed: { Args: { p_limit?: number; p_before?: string | null }; Returns: FeedPostRow[] }
-      /** 0004 */
       trending_hashtags: { Args: { p_days?: number; p_limit?: number }; Returns: { tag: string; posts: number }[] }
       mark_conversation_read: { Args: { p_conversation: string }; Returns: undefined }
       respond_join_request: { Args: { p_community: string; p_user: string; p_accept: boolean }; Returns: undefined }
       delete_my_account: { Args: Record<string, never>; Returns: undefined }
-      /** 0007: записати мій перегляд (1 на користувача) і повернути актуальну кількість */
       record_post_view: { Args: { p_post: string }; Returns: number }
       post_view_count: { Args: { p_post: string }; Returns: number }
-      /** 0012: web push + аналітика */
       push_endpoints_for: { Args: { p_user: string }; Returns: Json }
       push_remove_endpoint: { Args: { p_endpoint: string }; Returns: undefined }
       author_stats: { Args: Record<string, never>; Returns: Json }
       can_view_story: { Args: { sid: string }; Returns: boolean }
-      /** 0016: рамки за промокодами */
       create_frame_codes: { Args: { p_frame: string; p_count: number; p_days: number }; Returns: string[] }
       list_frame_codes: {
         Args: Record<string, never>
@@ -431,7 +394,6 @@ export type Database = {
       activate_frame_code: { Args: { p_code: string }; Returns: { frame: string; expires_at: string | null } }
       revoke_frame_code: { Args: { p_code: string }; Returns: undefined }
       clear_my_frame: { Args: Record<string, never>; Returns: undefined }
-      /** 0023: обрати рамку з колекції та прибрати протухлі */
       select_my_frame: { Args: { p_frame: string }; Returns: { frame: string; expires_at: string | null } }
       sync_expired_frames: { Args: Record<string, never>; Returns: number }
     }

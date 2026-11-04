@@ -19,7 +19,6 @@ export function validPostDraft(value: unknown): value is PostDraft {
     (v.request == null || (typeof v.request.id === "string" && /^[0-9a-f-]{36}$/i.test(v.request.id) && typeof v.request.signature === "string" && v.request.signature.length <= 100000))
 }
 
-/** JSONB reorders object keys; compare JSON values with a stable representation. */
 export function requestFingerprint(value: unknown): string {
   return JSON.stringify(value, (_key, item) => item && typeof item === "object" && !Array.isArray(item)
     ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]])) : item)

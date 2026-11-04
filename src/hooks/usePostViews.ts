@@ -6,10 +6,6 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/**
- * Справжні перегляди: коли допис потрапляє у вікно, пишемо перегляд через RPC
- * record_post_view (1 на користувача, автор не рахується) і показуємо актуальний view_count.
- */
 export function usePostViews(post: Post) {
   const [views, setViews] = useState(post.views ?? 0)
   const ref = useRef<HTMLElement | null>(null)

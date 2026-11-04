@@ -13,7 +13,6 @@ import { useUnreadCounts } from "@/hooks/useUnreadCounts"
 import { useT } from "@/lib/i18n/context"
 import { SidebarPanel } from "./sidebar-controls"
 
-/** usePathname() — це URL-дані, тож активний пункт «дострімлюється» всередині Suspense */
 function ActiveNav() {
   const pathname = usePathname()
   return <SidebarNav pathname={pathname} />

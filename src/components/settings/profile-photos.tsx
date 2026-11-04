@@ -13,16 +13,13 @@ import { setViewer, useMe, viewerActions } from "@/lib/viewer-store"
 
 type Kind = "avatar" | "cover"
 
-/** Supabase: аватар (бакет avatars) і обкладинка (бакет covers) */
 export function ProfilePhotos() {
   const me = useMe()
   const [busy, setBusy] = useState<Kind | null>(null)
-  // обраний файл чекає на кроп у діалозі
   const [draft, setDraft] = useState<{ file: File; kind: Kind } | null>(null)
   const avatarRef = useRef<HTMLInputElement>(null)
   const coverRef = useRef<HTMLInputElement>(null)
 
-  /** Завантаження готового (уже обрізаного) файлу + збереження URL у профілі. */
   const upload = async (kind: Kind, file: File) => {
     setBusy(kind)
     const up = await uploadImage(kind === "avatar" ? "avatars" : "covers", file)
@@ -55,7 +52,6 @@ export function ProfilePhotos() {
     toast.error("Файл завеликий (максимум 5 МБ)")
     return
   }
-    // GIF підтримується лише для аватара: ріжемо його тільки в Storage, без кропу (щоб зберегти анімацію)
     if (file.type === "image/gif") {
       if (kind === "avatar") {
         void upload(kind, file)

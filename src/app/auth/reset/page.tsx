@@ -21,7 +21,6 @@ export default function ResetPasswordPage() {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // посилання з листа створює сесію в callback — тут просто перевіряємо її
   useEffect(() => {
     const supabase = getSupabaseBrowserClient()
     let cancelled = false

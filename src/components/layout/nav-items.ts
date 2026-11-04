@@ -6,7 +6,6 @@ import type { MessageKey } from "@/lib/i18n/messages"
 
 export type NavItem = {
   href: string
-  /** Ключ словника — перекладаємо під час рендеру. */
   labelKey: MessageKey
   icon: LucideIcon
   badge?: number

@@ -1,5 +1,3 @@
--- Run as postgres in Supabase SQL Editor. Additive migrations; existing posts remain unchanged.
--- Private notification/focus preferences. Additive and repeatable; no content is deleted.
 begin;
 create table if not exists public.user_preferences (
   user_id uuid primary key references public.profiles(id) on delete cascade,
@@ -41,7 +39,6 @@ $$;
 revoke all on function public.patch_calm_preferences(jsonb) from public,anon;
 grant execute on function public.patch_calm_preferences(jsonb) to authenticated;
 
--- Keep the existing blocked/muted-user guard; this adds delivery preferences.
 create or replace function public.calm_notifications_guard()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare prefs jsonb; category text;
@@ -60,7 +57,6 @@ drop trigger if exists notifications_calm_guard on public.notifications;
 create trigger notifications_calm_guard before insert or update of agg_count on public.notifications
   for each row execute function public.calm_notifications_guard();
 
--- Preserve the existing MFA/account requirements on new tables too.
 do $$ declare tab text; begin
   if to_regprocedure('public.lumyn_mfa_allowed()') is null or to_regprocedure('public.lumyn_account_active()') is null then
     raise exception 'Apply the verified-session hardening migrations before 0034';
@@ -73,7 +69,6 @@ end $$;
 notify pgrst, 'reload schema';
 commit;
 
--- Project pages, voluntary collaborators, subscriptions and linked updates.
 begin;
 create table if not exists public.projects (
   id uuid primary key default gen_random_uuid(),
@@ -179,7 +174,6 @@ grant select,insert,delete on public.project_follows,public.project_updates to a
 grant select,insert,update,delete on public.post_contexts to authenticated;
 revoke all on public.projects,public.project_collaborators,public.project_follows,public.project_updates,public.post_contexts from anon;
 
--- One transaction: a failed link never leaves an orphaned published update.
 create or replace function public.publish_project_update(p_project uuid,p_content text,p_request uuid,p_kind text default 'progress',p_question text default '')
 returns uuid language plpgsql security invoker set search_path = '' as $$
 declare project_owner uuid; private_owner boolean;

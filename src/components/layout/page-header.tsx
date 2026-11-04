@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils"
 
-/** Липкий заголовок колонки (як у X / Vercel dashboard) */
 export function PageHeader({
   title,
   subtitle,

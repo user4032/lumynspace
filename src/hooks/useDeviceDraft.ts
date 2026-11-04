@@ -8,7 +8,6 @@ function localStorageOrNull() {
   try { return window.localStorage } catch { return null }
 }
 
-/** Explicit recovery avoids silently replacing a newer server article or another open editor. */
 export function useDeviceDraft<T>(owner: string, scope: string, valid: (value: unknown) => value is T) {
   const [recovery, setRecovery] = useState<DeviceDraft<T> | null>(null)
   const [checked, setChecked] = useState("")

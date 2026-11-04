@@ -7,11 +7,6 @@ import { DEFAULT_ACCENT } from "./accent"
 import { isMockMode } from "./env"
 import { DEFAULT_CALM, readCalmPreferences, type CalmPreferences } from "./calm-preferences"
 
-/**
- * Стан поточного користувача в демо-режимі (localStorage).
- * Із Supabase ті самі поля живуть у profiles / close_friends / blocks / mutes,
- * а server actions з lib/actions/* синхронізують зміни з БД.
- */
 export type ViewerState = {
   calm: CalmPreferences
   onboarded: boolean
@@ -33,7 +28,6 @@ export type ViewerState = {
   blocked: string[]
   muted: string[]
   hiddenPosts: string[]
-  /** Supabase (0011): id дописів у закладках */
   bookmarks: string[]
   privacy: {
     isPrivate: boolean
@@ -42,9 +36,7 @@ export type ViewerState = {
     showOnline: boolean
     hideFollowing?: boolean
   }
-  /** Supabase: мій рядок profiles (id, аватар, лічильники). У демо — null */
   self?: User | null
-  /** Supabase: люди, яких я читаю + близькі/заблоковані/заглушені (для списків у налаштуваннях) */
   people?: User[]
 }
 
@@ -71,7 +63,6 @@ const DEMO_VIEWER: ViewerState = {
   privacy: { isPrivate: false, dmPolicy: "everyone", birthYear: 2004, showOnline: true, hideFollowing: false },
 }
 
-/** Із Supabase: порожній стан до завантаження профілю (ViewerSync) — без мок-людей. */
 const LIVE_VIEWER: ViewerState = {
   calm: DEFAULT_CALM,
   onboarded: true,
@@ -99,7 +90,6 @@ const LIVE_VIEWER: ViewerState = {
 
 export const DEFAULT_VIEWER: ViewerState = isMockMode ? DEMO_VIEWER : LIVE_VIEWER
 
-// окремий ключ, щоб демо-дані з localStorage не змішувались зі справжнім акаунтом
 const KEY = isMockMode ? "lumyn:viewer:v2" : "lumyn:viewer:live:v1"
 type Listener = () => void
 const listeners = new Set<Listener>()
@@ -153,7 +143,6 @@ export function setViewer(update: (s: ViewerState) => ViewerState) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(state))
   } catch {
-    /* приватний режим / квота — працюємо в пам'яті */
   }
   emit()
 }
@@ -161,7 +150,6 @@ export function setViewer(update: (s: ViewerState) => ViewerState) {
 export const viewerActions = {
   setCalm: (patch: Partial<CalmPreferences>) => setViewer(s => ({ ...s, calm: readCalmPreferences({ ...s.calm, ...patch }) })),
   updateProfile: (p: Partial<ViewerState["profile"]>) => setViewer((s) => ({ ...s, profile: { ...s.profile, ...p } })),
-  /** Supabase: оновити частину свого profiles-рядка без повного hydrate (напр. рамку) */
   updateSelf: (p: Partial<User>) => setViewer((s) => (s.self ? { ...s, self: { ...s.self, ...p } } : s)),
   updatePrivacy: (p: Partial<ViewerState["privacy"]>) => setViewer((s) => ({ ...s, privacy: { ...s.privacy, ...p } })),
   setFeedPrefs: (p: Partial<FeedPrefs>) => setViewer((s) => ({ ...s, feedPrefs: { ...s.feedPrefs, ...p } })),
@@ -171,7 +159,6 @@ export const viewerActions = {
       const next = on ?? !has
       if (next === has) return s
       const updated = { ...s, [list]: next ? [...s[list], id] : s[list].filter((x) => x !== id) }
-      // блок прибирає людину з близьких друзів і топ-4
       if (list === "blocked" && next) {
         updated.closeFriends = updated.closeFriends.filter((x) => x !== id)
         updated.profile = { ...updated.profile, top4: updated.profile.top4.filter((x) => x !== id) }
@@ -188,14 +175,12 @@ export const viewerActions = {
         privacy: {
           ...s.privacy,
           birthYear: p.birthYear,
-          // як тригер profiles_privacy_defaults у БД
           isPrivate: minor ? true : s.privacy.isPrivate,
           dmPolicy: minor ? "followers" : s.privacy.dmPolicy,
         },
       }
     }),
   reset: () => setViewer(() => DEFAULT_VIEWER),
-  /** Supabase: стан із БД (profiles, close_friends, blocks, mutes, follows). hiddenPosts і showOnline — локальні */
   hydrate: (next: Omit<ViewerState, "hiddenPosts">) =>
     setViewer((s) => ({
       ...next,
@@ -228,7 +213,6 @@ const LIVE_PLACEHOLDER: User = {
   postsCount: 0,
 }
 
-/** Поточний користувач із застосованими налаштуваннями профілю. */
 export function useMe(): User {
   const { profile, privacy, self } = useViewer()
   return {

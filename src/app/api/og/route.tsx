@@ -4,7 +4,6 @@ import { ImageResponse } from "next/og"
 import type { NextRequest } from "next/server"
 import { BrandCard, ProfileShareCardView, ShareCardView, shareCardFor, shareCardForProfile } from "@/lib/share-card"
 
-/** OG-картинка: /api/og?id=<post id> для допису, /api/og?u=<username> для профілю, без параметрів — картка Lumyn. */
 export async function GET(request: NextRequest) {
   const id = request.nextUrl.searchParams.get("id")
   const username = request.nextUrl.searchParams.get("u")

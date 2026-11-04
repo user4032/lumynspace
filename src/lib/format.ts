@@ -1,13 +1,8 @@
 import { isMockMode } from "./env"
 import { DEFAULT_LOCALE, INTL_LOCALES, type Locale } from "./i18n/config"
 
-/**
- * Фіксований «зараз» для мок-даних: так SSR і клієнт рендерять однаковий час,
- * а годинник демо-світу «заморожено» на цій миті.
- */
 export const MOCK_NOW = Date.parse("2026-10-08T12:00:00.000Z")
 
-/** Поточний час: у демо — MOCK_NOW, із Supabase — реальний. Викликати лише в обробниках подій / на клієнті. */
 export const getNow = () => (isMockMode ? MOCK_NOW : Date.now())
 export const nowISO = () => new Date(getNow()).toISOString()
 
@@ -32,7 +27,6 @@ export function formatCount(n: number, locale: Locale = DEFAULT_LOCALE) {
   return compact(locale).format(n)
 }
 
-/** Українська множина: plural(5, ["допис", "дописи", "дописів"]) */
 export function plural(n: number, forms: [string, string, string]) {
   const mod10 = n % 10
   const mod100 = n % 100
@@ -97,8 +91,6 @@ function relative(locale: Locale) {
   return fmt
 }
 
-/** Короткий відносний час: «зараз», «5 хв тому», «3 год тому», «2 дн. тому», далі — дата. */
-/** `now` — з useNow() (клієнт) або MOCK_NOW; без Date.now() за замовчуванням, щоб не ламати пререндер. */
 export function timeAgo(iso: string, now: number, locale: Locale = DEFAULT_LOCALE) {
   const diff = Math.max(0, now - Date.parse(iso))
   const m = Math.floor(diff / 60_000)
@@ -126,7 +118,6 @@ export const formatFullDate = (iso: string, locale: Locale = DEFAULT_LOCALE) =>
 export const formatTime = (iso: string, locale: Locale = DEFAULT_LOCALE) =>
   timeFmt(locale).format(new Date(iso))
 
-/** «вересня 2024 р.» — родовий відмінок (формат із днем, без самого дня) */
 export const formatJoined = (iso: string, locale: Locale = DEFAULT_LOCALE) =>
   new Intl.DateTimeFormat(INTL_LOCALES[locale], {
     day: "numeric",
@@ -137,7 +128,6 @@ export const formatJoined = (iso: string, locale: Locale = DEFAULT_LOCALE) =>
     .format(new Date(iso))
     .replace(/^\d+\s/, "")
 
-/** Детермінований хеш рядка — для градієнтних аватарів */
 export function hashString(s: string) {
   let h = 0
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0

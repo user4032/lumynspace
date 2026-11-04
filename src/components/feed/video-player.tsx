@@ -9,7 +9,6 @@ import { useViewer } from "@/lib/viewer-store"
 
 const fmt = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00")
 
-/** Плеєр Lumyn: плаваюча панель керування, перемотування, гучність, клавіатура, фулскрін. */
 export function VideoPlayer({ media }: { media: VideoMedia }) {
   const autoplay = useViewer(s => s.calm.autoplay && !s.calm.focus)
   const ref = useRef<HTMLVideoElement>(null)
@@ -29,7 +28,6 @@ export function VideoPlayer({ media }: { media: VideoMedia }) {
     if (!autoplay && !userStarted.current) ref.current?.pause()
   },[autoplay])
 
-  // перехід на іншу сторінку сайту — глушимо відео одразу, ще до розмонтування
   useEffect(() => {
     const v = ref.current
     if (!v) return
@@ -38,7 +36,6 @@ export function VideoPlayer({ media }: { media: VideoMedia }) {
     userStarted.current = false
   }, [pathname])
 
-  // розмонтування / закриття сторінки: відпускаємо джерело, щоб звук не тягнувся
   useEffect(() => {
     const v = ref.current
     const stop = () => v?.pause()
@@ -54,7 +51,6 @@ export function VideoPlayer({ media }: { media: VideoMedia }) {
     }
   }, [])
 
-  // повноекранний режим могли закрити клавішею Esc — тримаємо стан синхронним
   useEffect(() => {
     const sync = () => setFull(Boolean(document.fullscreenElement))
     document.addEventListener("fullscreenchange", sync)
@@ -108,7 +104,6 @@ export function VideoPlayer({ media }: { media: VideoMedia }) {
     setTime(v.currentTime)
   }
 
-  // перемотування перетягуванням (палець і миша)
   const onBarDown = (e: React.PointerEvent) => {
     seekTo(e.clientX)
     const move = (ev: PointerEvent) => seekTo(ev.clientX)
@@ -212,7 +207,6 @@ export function VideoPlayer({ media }: { media: VideoMedia }) {
         className="max-h-[560px] w-full cursor-pointer object-contain"
       />
 
-      {/* буферизація */}
       {waiting && playing && (
         <Loader2 className="pointer-events-none absolute top-1/2 left-1/2 size-8 -translate-x-1/2 -translate-y-1/2 animate-spin text-white/90" />
       )}
@@ -228,7 +222,6 @@ export function VideoPlayer({ media }: { media: VideoMedia }) {
         </button>
       )}
 
-      {/* плаваюча панель керування */}
       <div
         className={cn(
           "absolute inset-x-2 bottom-2 rounded-xl border border-white/10 bg-black/65 p-2 text-white shadow-[0_8px_24px_rgb(0_0_0/0.45)] backdrop-blur-md transition-opacity",
@@ -274,7 +267,6 @@ export function VideoPlayer({ media }: { media: VideoMedia }) {
 
           <span className="flex-1" />
 
-          {/* гучність: повзунок розкривається при наведенні, на мобільному видно одразу */}
           <div className="group/vol flex items-center">
             <button
               type="button"

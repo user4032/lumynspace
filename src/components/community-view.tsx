@@ -41,14 +41,12 @@ export function CommunityView({
   community: Community
   posts: Post[]
   members: { user: User; role: CommunityRole }[]
-  /** Supabase: запити на вступ (для owner/admin/mod) */
   requests?: { user: User; createdAt: string }[]
   meId?: string | null
 }) {
   const router = useRouter()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [requested, setRequested] = useState(Boolean(community.requested))
-  // Supabase: у приватну спільноту — лише за запитом
   const needsRequest = !isMockMode && community.isPrivate && !community.role
   const canManage = !isMockMode && (community.role === "owner" || community.role === "admin")
   const canModerate = !isMockMode && (community.role === "owner" || community.role === "admin" || community.role === "mod")

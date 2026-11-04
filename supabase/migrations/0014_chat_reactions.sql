@@ -1,5 +1,3 @@
--- 0014: реакції на повідомлення + відповіді на конкретне повідомлення в чаті
--- Ідемпотентно: можна запускати повторно.
 
 alter table public.messages add column if not exists reply_to uuid
   references public.messages (id) on delete set null;
@@ -31,5 +29,4 @@ create policy message_reactions_delete_own on public.message_reactions for delet
 
 grant select, insert, delete on public.message_reactions to authenticated;
 
--- author може додати reply_to своєму повідомленню при створенні (insert), тому лише розширюємо grant
 grant update (reply_to) on public.messages to authenticated;

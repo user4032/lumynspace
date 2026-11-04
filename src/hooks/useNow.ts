@@ -4,17 +4,11 @@ import { useSyncExternalStore } from "react"
 import { MOCK_NOW } from "@/lib/format"
 import { isMockMode } from "@/lib/env"
 
-/**
- * Спільний «годинник»: один setInterval на всіх підписників.
- * Під час SSR/пререндеру — стабільне значення (Next з cacheComponents не дозволяє Date.now() у рендері),
- * справжній час підхоплюється одразу після гідрації.
- */
 let current = 0
 const SERVER_NOW = isMockMode ? MOCK_NOW : 0
 
 function getSnapshot() {
   if (isMockMode) return MOCK_NOW
-  // Date.now() не можна викликати під час пререндеру Next (cacheComponents).
   return current || SERVER_NOW
 }
 
@@ -40,7 +34,6 @@ const subscribeFor = (ms: number) => {
   return fn
 }
 
-/** Поточний час, що оновлюється раз на хвилину (у демо — «заморожений» MOCK_NOW). */
 export function useNow(intervalMs = 60_000) {
   return useSyncExternalStore(subscribeFor(intervalMs), getSnapshot, () => SERVER_NOW)
 }

@@ -24,7 +24,6 @@ function SectionLabel({ n, children }: { n: string; children: React.ReactNode })
   )
 }
 
-/** Жива міні-картка: світло додає годину життя */
 function GlowDemo() {
   const [lights, setLights] = useState(6)
   const [lit, setLit] = useState(false)
@@ -60,7 +59,6 @@ function GlowDemo() {
   )
 }
 
-/** Міні-тюнер: рухаєш повзунок — міняється склад стрічки */
 function TunerDemo() {
   const [social, setSocial] = useState(0.5)
   const friends = Math.round(85 - social * 70)
@@ -92,7 +90,6 @@ const HERO = [
   { name: "Софія", handle: "sofia.codes", hue: "#2dd4bf", text: "о 3 ночі нарешті зрозуміла рекурсію. ділюся, поки не забула", life: 0.25, lights: 3, hours: "ще 6 год", rot: 7, x: 250, y: 40 },
 ]
 
-/** Віяло з трьох карток під героєм: різний «вік» світла */
 function HeroCards() {
   const reduce = useReducedMotion()
   const [lit, setLit] = useState(false)

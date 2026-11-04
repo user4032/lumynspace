@@ -10,7 +10,6 @@ import { formatCount, plural } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { useNow } from "@/hooks/useNow"
 
-/** Скільки лишилось до кінця опитування («» — без дати завершення) */
 function endsLabel(endsAt: string | undefined, now: number): string {
   if (!endsAt || !now) return ""
   const t = Date.parse(endsAt)
@@ -25,7 +24,6 @@ export function PollView({ postId, poll }: { postId: string; poll: Poll }) {
   const [optimistic, setOptimistic] = useOptimistic(state)
   const [, startTransition] = useTransition()
 
-  // реальні голоси + мій вибір з БД (у стрічці приходять нулі)
   useEffect(() => {
     if (postId.startsWith("local-")) return
     let cancelled = false

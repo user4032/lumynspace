@@ -56,7 +56,6 @@ function groupLabel(iso: string, now: number): MessageKey {
 
 export function ActivityLog({ items: initial, loading = false }: { items: Notification[]; loading?: boolean }) {
   const { t, locale } = useI18n()
-  // прочитане локально: усе до моменту «прочитати все» + окремі id (нові з Realtime лишаються новими)
   const [readUntil, setReadUntil] = useState<string | null>(null)
   const [readIds, setReadIds] = useState<string[]>([])
   const items = useMemo(
@@ -66,7 +65,6 @@ export function ActivityLog({ items: initial, loading = false }: { items: Notifi
   const now = useNow()
   const router = useRouter()
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // Supabase: нове сповіщення → перезавантажити серверний список
   useRealtime<{ id: string }>({
     table: "notifications",
     enabled: !isMockMode && !loading,
@@ -115,7 +113,6 @@ export function ActivityLog({ items: initial, loading = false }: { items: Notifi
         </Button>
       </div>
 
-      {/* Метрики, як в Observability */}
       <div className="mt-6 grid grid-cols-2 overflow-hidden rounded-lg border sm:grid-cols-4">
         {stats.map((s, i) => (
           <div key={s.label} className={cn("px-4 py-3.5", i > 0 && "border-l max-sm:[&:nth-child(3)]:border-l-0", i > 1 && "max-sm:border-t")}>
@@ -125,7 +122,6 @@ export function ActivityLog({ items: initial, loading = false }: { items: Notifi
         ))}
       </div>
 
-      {/* Фільтри */}
       <div className="mt-6 flex gap-1 overflow-x-auto no-scrollbar">
         {FILTERS.map((f) => (
           <button
@@ -144,7 +140,6 @@ export function ActivityLog({ items: initial, loading = false }: { items: Notifi
         ))}
       </div>
 
-      {/* Лог */}
       <div className="mt-4 overflow-hidden rounded-lg border">
         <div className="hidden grid-cols-[minmax(0,1fr)_96px_120px] gap-4 border-b bg-subtle px-4 py-2 font-mono text-[11px] tracking-wider text-muted-foreground uppercase sm:grid">
           <span>{t("activity.event")}</span>

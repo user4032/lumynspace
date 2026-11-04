@@ -1,5 +1,3 @@
--- 0015: сторіс — фото/відео-мітки на 24 год, видимість як у дописів (усі/близькі/кола)
--- Ідемпотентно: можна запускати повторно.
 
 create table if not exists public.stories (
   id           uuid primary key default gen_random_uuid(),
@@ -16,7 +14,6 @@ create table if not exists public.stories (
 
 create index if not exists stories_author_active_idx on public.stories (author_id, expires_at desc);
 
--- чи видно мені цю сторіс (security definer, щоб не рекурсивило в RLS)
 create or replace function public.can_view_story(sid uuid)
 returns boolean language sql stable security definer set search_path = ''
 as $$
@@ -63,7 +60,6 @@ drop policy if exists stories_delete_own on public.stories;
 create policy stories_delete_own on public.stories for delete to authenticated
   using (author_id = auth.uid());
 
--- хто переглянув (для сірих кіл «переглянуто»)
 create table if not exists public.story_views (
   story_id  uuid not null references public.stories (id) on delete cascade,
   viewer_id uuid not null references public.profiles (id) on delete cascade,

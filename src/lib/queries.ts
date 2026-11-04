@@ -11,7 +11,6 @@ import { PUBLIC_PROFILE_COLUMNS, profileRowToUser, type PublicProfileRow } from 
 const WALL_LIMIT = 30
 const FRIENDS_LIMIT = 50
 
-/** Профіль за ніком (null — немає або приховано RLS, напр. блокування). */
 export async function getProfileByUsername(username: string): Promise<User | null> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return null
@@ -24,20 +23,15 @@ export async function getProfileByUsername(username: string): Promise<User | nul
 export type ProfilePageData = {
   user: User
   isMe: boolean
-  /** читаю (accepted) */
   following: boolean
-  /** запит на підписку очікує схвалення */
   requested: boolean
   posts: Post[]
-  /** Replies written by this person, shown in their own profile tab. */
   replies: Post[]
-  /** 0022: репости/цитування цієї людини (окрема вкладка) */
   reposts: Post[]
   friends: User[]
   top4: User[]
 }
 
-/** messages.attachments (0009); до міграції колонки немає — тоді порожньо */
 function readAttachments(m: object): ChatAttachment[] {
   const a = (m as { attachments?: unknown }).attachments
   return Array.isArray(a) ? (a as ChatAttachment[]) : []
@@ -58,7 +52,6 @@ export async function getProfilePage(username: string): Promise<ProfilePageData 
     me && !isMe
       ? supabase.from("follows").select("status").match({ follower_id: me, following_id: user.id }).maybeSingle()
       : Promise.resolve({ data: null }),
-    // RLS сам ховає приватне/«близьких»/протерміновані Glow, якщо мені не можна
     supabase
       .from("feed_posts")
       .select("*")
@@ -75,7 +68,6 @@ export async function getProfilePage(username: string): Promise<ProfilePageData 
       .is("repost_of", null)
       .order("created_at", { ascending: false })
       .limit(WALL_LIMIT),
-    // репости й цитування — окрема вкладка «Репости»
     supabase
       .from("feed_posts")
       .select("*")
@@ -102,7 +94,6 @@ export async function getProfilePage(username: string): Promise<ProfilePageData 
   const top4ById = new Map(((top4Res.data ?? []) as PublicProfileRow[]).map((r) => [r.id, profileRowToUser(r)]))
 
   const status = (followRes.data as { status?: string } | null)?.status
-  // іконка статусу (0009); помилку ігноруємо, якщо колонки ще немає
   const iconRes = await supabase.from("profiles").select("status_icon" as "id").eq("id", user.id).maybeSingle()
   if (!iconRes.error) user.statusIcon = (iconRes.data as { status_icon?: string | null } | null)?.status_icon ?? null
   return {
@@ -118,7 +109,6 @@ export async function getProfilePage(username: string): Promise<ProfilePageData 
   }
 }
 
-/** Допис і відповіді на нього (RLS вирішує, чи можна бачити). */
 export async function getPostWithReplies(id: string): Promise<{ post: Post; replies: Post[] } | null> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return null
@@ -136,7 +126,6 @@ export async function getPostWithReplies(id: string): Promise<{ post: Post; repl
   }
 }
 
-/** Мої закладки (0011), новіші зверху. RLS ховає дописи, що стали недоступні. */
 export async function getBookmarkedPosts(): Promise<Post[]> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return []
@@ -156,7 +145,6 @@ export async function getBookmarkedPosts(): Promise<Post[]> {
   })
 }
 
-/** Кліпи: усі пости з відео (включно з відповідями й цитатами) — фільтр на клієнті, щоб не пропустити жодного формату. */
 export async function listVideoPosts(limit = 30): Promise<Post[]> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return []
@@ -173,7 +161,6 @@ export async function listVideoPosts(limit = 30): Promise<Post[]> {
   return resolveFeedRows(supabase, rows.slice(0, limit))
 }
 
-/** Публічні дописи для sitemap (anon-RLS віддає лише публічні й живі). */
 export async function getPublicPostIds(limit = 200): Promise<{ id: string; created_at: string }[]> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return []
@@ -196,7 +183,6 @@ export type AuthorStats = {
   topPosts: { id: string; excerpt: string; views: number; lights: number; replies: number }[]
 }
 
-/** «Ваша активність»: цифри автора за тиждень (RPC author_stats, міграція 0012). */
 export async function getAuthorStats(): Promise<AuthorStats | null> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return null
@@ -205,9 +191,6 @@ export async function getAuthorStats(): Promise<AuthorStats | null> {
   return row && typeof row.views7d === "number" ? row : null
 }
 
-// ════════════════════════════════════════════════════════════════════
-//  Живі дані замість демо (спільноти, люди, медіа, розмови, сповіщення)
-// ════════════════════════════════════════════════════════════════════
 
 type ServerClient = NonNullable<Awaited<ReturnType<typeof getSupabaseServerClient>>>
 
@@ -216,7 +199,6 @@ async function myId(supabase: ServerClient): Promise<string | null> {
   return (data?.claims?.sub as string | undefined) ?? null
 }
 
-/** Рядок communities → модель Community (відтінок іконки — з хешу slug). */
 function communityRowToCommunity(row: CommunityRow, role: CommunityRole | null = null): Community {
   return {
     id: row.id,
@@ -237,7 +219,6 @@ function communityRowToCommunity(row: CommunityRow, role: CommunityRole | null =
 
 const COMMUNITY_COLUMNS = "id, slug, name, description, avatar_url, cover_url, is_private, owner_id, member_count, created_at, updated_at"
 
-/** Усі видимі мені спільноти (RLS) з моєю роллю. */
 export async function listCommunities(limit = 50): Promise<{ mine: Community[]; recommended: Community[] }> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return { mine: [], recommended: [] }
@@ -251,7 +232,6 @@ export async function listCommunities(limit = 50): Promise<{ mine: Community[]; 
   return { mine: all.filter((c) => c.role), recommended: all.filter((c) => !c.role) }
 }
 
-/** Спільноти, де користувач є учасником (для вкладки профілю). */
 export async function getUserCommunities(userId: string): Promise<Community[]> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return []
@@ -263,12 +243,10 @@ export async function getUserCommunities(userId: string): Promise<Community[]> {
   return ((data ?? []) as CommunityRow[]).map((r) => communityRowToCommunity(r, roles.get(r.id) ?? null))
 }
 
-/** Спільнота за slug: дані, дописи й учасники (RLS ховає приватні). */
 export type CommunityPageData = {
   community: Community
   posts: Post[]
   members: { user: User; role: CommunityRole }[]
-  /** запити в приватну спільноту (бачать owner/admin/mod) */
   requests: { user: User; createdAt: string }[]
   meId: string | null
 }
@@ -281,7 +259,6 @@ export async function getCommunityPage(slug: string): Promise<CommunityPageData 
   if (!row) return null
   const c = row as CommunityRow
   const me = await myId(supabase)
-  // 0025: налаштування списку учасників (до міграції колонки немає — показуємо)
   const { data: privacyRow, error: privacyError } = await supabase
     .from("communities")
     .select("members_visible" as "is_private")
@@ -307,7 +284,6 @@ export async function getCommunityPage(slug: string): Promise<CommunityPageData 
   const byId = new Map(((profRows ?? []) as PublicProfileRow[]).map((r) => [r.id, profileRowToUser(r)]))
   const myRole = memRows.find((m) => m.user_id === me)?.role ?? null
 
-  // запити: мій (чи надіслано) або всі (для owner/admin/mod — RLS)
   const { data: reqRows } = c.is_private && me
     ? await supabase.from("community_join_requests").select("user_id, created_at").eq("community_id", c.id).order("created_at", { ascending: true }).limit(100)
     : { data: [] }
@@ -338,7 +314,6 @@ export async function getCommunityPage(slug: string): Promise<CommunityPageData 
   }
 }
 
-/** Справжні профілі для «Люди» / «Кого читати»: без мене й тих, кого я вже читаю. */
 export async function listSuggestedPeople(limit = 6): Promise<User[]> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return []
@@ -360,7 +335,6 @@ export async function listSuggestedPeople(limit = 6): Promise<User[]> {
     .map(profileRowToUser)
 }
 
-/** Фото зі свіжих дописів (RLS вирішує, що мені видно). */
 export async function listRecentPhotos(limit = 12): Promise<{ src: string; postId: string }[]> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return []
@@ -378,7 +352,6 @@ export async function listRecentPhotos(limit = 12): Promise<{ src: string; postI
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const MESSAGES_LIMIT = 200
 
-/** Мої розмови: прямі (співрозмовник) і групи (назва + учасники), останні повідомлення, непрочитані. */
 export async function listConversations(): Promise<{ meId: string | null; conversations: Conversation[] }> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return { meId: null, conversations: [] }
@@ -418,7 +391,6 @@ export async function listConversations(): Promise<{ meId: string | null; conver
       .map((m) => ({ id: m.id, senderId: m.sender_id, content: m.content, createdAt: m.created_at, attachments: readAttachments(m), replyTo: m.reply_to ?? null, editedAt: m.edited_at ?? null }))
     const unread = messages.filter((m) => m.senderId !== me && Date.parse(m.createdAt) > Date.parse(r.last_read_at)).length
     if (conv.is_group) {
-      // група: співрозмовник-заглушка (перший учасник) + group-дані
       return [{ id: r.conversation_id, user: memberUsers[0] ?? LIVE_PLACEHOLDER_USER, messages, unread, createdBy: conv.created_by, group: { title: conv.title ?? "Група", members: memberUsers } }]
     }
     const user = memberUsers[0]
@@ -430,7 +402,6 @@ export async function listConversations(): Promise<{ meId: string | null; conver
   return { meId: me, conversations }
 }
 
-/** Заглушка співрозмовника для порожніх груп */
 const LIVE_PLACEHOLDER_USER: User = {
   id: "",
   username: "lumyn",
@@ -443,17 +414,11 @@ const LIVE_PLACEHOLDER_USER: User = {
   postsCount: 0,
 }
 
-/**
- * Розмова за id (uuid) або за ніком співрозмовника.
- * Якщо з людиною ще не листувались — повертає «чернетку» з id = нік:
- * сама розмова створиться в БД лише з першим повідомленням.
- */
 export async function getConversationThread(key: string, list: Conversation[]): Promise<Conversation | null> {
   const existing = list.find((c) => c.id === key || c.user.username === key.toLowerCase())
   const supabase = await getSupabaseServerClient()
   if (!supabase) return null
   if (existing) {
-    // повна історія (у списку лише останні повідомлення)
     const { data } = await supabase
       .from("messages")
       .select("*")
@@ -473,15 +438,12 @@ export async function getConversationThread(key: string, list: Conversation[]): 
   return { id: user.username, user, messages: [], unread: 0 }
 }
 
-/** Мої сповіщення (створюються лише тригерами БД). */
 export async function listNotifications(limit = 100): Promise<Notification[]> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return []
   const me = await myId(supabase)
   if (!me) return []
-  // 0023: протухлі рамки прибираються, а на їхнє місце з'являється сповіщення
   await supabase.rpc("sync_expired_frames")
-  // select("*") — сумісно з БД, де 0023 ще не застосована (frame_key тоді просто undefined)
   const { data } = await supabase
     .from("notifications")
     .select("*")
@@ -506,7 +468,6 @@ export async function listNotifications(limit = 100): Promise<Notification[]> {
   })
 }
 
-/** Стрік активності: днів поспіль (пости + світло). RPC activity_streak (0028). */
 export async function getMyStreak(): Promise<number> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return 0
@@ -514,7 +475,6 @@ export async function getMyStreak(): Promise<number> {
   return typeof data === "number" ? data : 0
 }
 
-/** Тренди: хештеги з видимих мені дописів за 7 днів (RPC trending_hashtags, міграція 0004). */
 export async function listTrends(limit = 10): Promise<Trend[]> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return []
@@ -525,12 +485,10 @@ export async function listTrends(limit = 10): Promise<Trend[]> {
 
 export type SearchResults = { people: User[]; communities: Community[]; posts: Post[] }
 
-/** Пошук по людях, спільнотах і дописах (RLS вирішує, що мені видно). */
 export async function searchAll(query: string, limits = { people: 6, communities: 6, posts: 20 }): Promise<SearchResults> {
   const empty = { people: [], communities: [], posts: [] }
   const supabase = await getSupabaseServerClient()
   if (!supabase) return empty
-  // символи, що ламають синтаксис фільтрів PostgREST / шаблонів LIKE
   const q = query.replace(/[%_,()*\\:"]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60)
   if (!q) return empty
   const tag = q.replace(/^#/, "")

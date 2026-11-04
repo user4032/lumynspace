@@ -34,7 +34,6 @@ export function PostDetail({ post, replies: initialReplies, guest = false }: { p
   const [editing, setEditing] = useState(false)
   const [edited, setEdited] = useState<Post | null>(null)
   const shown = edited ?? post
-  // ?quote=1 — режим цитування (пункт «Цитувати» в меню допису)
   const searchParams = useSearchParams()
   const [quoteMode, setQuoteMode] = useState(searchParams.get("quote") === "1")
   const light = usePostLight(post, () => setFlash((f) => f + 1))

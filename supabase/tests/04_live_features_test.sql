@@ -1,5 +1,3 @@
--- Тести міграції 0004: Storage, Realtime, запити в приватні спільноти,
--- тренди хештегів, прочитання розмови, видалення акаунта.
 \set ON_ERROR_STOP on
 \set QUIET on
 set client_min_messages = notice;
@@ -17,14 +15,12 @@ begin
 end $$;
 grant execute on function public._t_fails(text, text) to anon, authenticated;
 
--- O — власниця спільноти, R — хоче вступити, X — стороння, D — видалить акаунт
 insert into auth.users (id, email, raw_user_meta_data) values
  ('c0000000-0000-0000-0000-00000000000a', 'olha4@example.com',  '{"user_name":"olha4"}'),
  ('c0000000-0000-0000-0000-00000000000b', 'roman4@example.com', '{"user_name":"roman4"}'),
  ('c0000000-0000-0000-0000-00000000000c', 'xenia4@example.com', '{"user_name":"xenia4"}'),
  ('c0000000-0000-0000-0000-00000000000d', 'dmytro4@example.com','{"user_name":"dmytro4"}');
 
--- ── Storage ─────────────────────────────────────────────────────────
 select public._t((select count(*) = 4 from storage.buckets where id in ('avatars', 'covers', 'post-media', 'community-media') and public), 'чотири публічні бакети');
 select public._t((select file_size_limit = 5242880 from storage.buckets where id = 'avatars'), 'ліміт розміру аватарів оновлено');
 
@@ -41,11 +37,9 @@ delete from storage.objects where name like 'c0000000-0000-0000-0000-00000000000
 reset role;
 select public._t((select count(*) = 1 from storage.objects where name = 'c0000000-0000-0000-0000-00000000000a/a.png'), 'чужий файл не видалити');
 
--- ── Realtime ────────────────────────────────────────────────────────
 select public._t((select count(*) = 3 from pg_publication_tables where pubname = 'supabase_realtime'
                   and schemaname = 'public' and tablename in ('messages', 'notifications', 'conversation_members')), 'messages/notifications у публікації Realtime');
 
--- ── Приватна спільнота й запити ─────────────────────────────────────
 set role authenticated;
 select set_config('request.jwt.claim.sub', 'c0000000-0000-0000-0000-00000000000a', false);
 insert into public.communities (slug, name, description, is_private, owner_id)
@@ -82,7 +76,6 @@ select set_config('request.jwt.claim.sub', 'c0000000-0000-0000-0000-00000000000a
 update public.community_members set role = 'admin' where community_id = :'cid' and user_id = 'c0000000-0000-0000-0000-00000000000b';
 select public._t((select role = 'admin' from public.community_members where community_id = :'cid' and user_id = 'c0000000-0000-0000-0000-00000000000b'), 'власниця призначає адміна');
 
--- ── Тренди ──────────────────────────────────────────────────────────
 insert into public.posts (author_id, content) values (auth.uid(), 'Привіт #Київ і #nextjs'), (auth.uid(), 'ще раз #київ');
 select public._t((select posts = 2 from public.trending_hashtags(7, 10) where tag = 'київ'), 'тренд #київ (кирилиця, без регістру) = 2');
 select public._t((select count(*) = 1 from public.trending_hashtags(7, 10) where tag = 'клуб'), 'тренд із приватної спільноти бачить учасниця');
@@ -95,7 +88,6 @@ select public._t((select count(*) >= 1 from public.trending_hashtags()), 'тре
 select public._t_fails($$select public.delete_my_account()$$, 'анонім не викликає delete_my_account');
 reset role;
 
--- ── Прочитання розмови ──────────────────────────────────────────────
 set role authenticated;
 select set_config('request.jwt.claim.sub', 'c0000000-0000-0000-0000-00000000000a', false);
 select public.start_direct_conversation('c0000000-0000-0000-0000-00000000000c') as conv \gset
@@ -105,7 +97,6 @@ select public._t((select count(*) = 1 from public.notifications where type = 'me
 select public.mark_conversation_read(:'conv');
 select public._t((select count(*) = 0 from public.notifications where type = 'message' and read_at is null), 'прочитав розмову → сповіщення прочитані');
 
--- ── Видалення акаунта ───────────────────────────────────────────────
 select set_config('request.jwt.claim.sub', 'c0000000-0000-0000-0000-00000000000d', false);
 insert into public.posts (author_id, content) values (auth.uid(), 'бувайте');
 select public.delete_my_account();

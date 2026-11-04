@@ -44,7 +44,6 @@ function hidePost(postId: string) {
   })
 }
 
-/** Блок / мют / «не цікаво» з миттєвим ефектом і кнопкою «Скасувати». */
 export function useModeration() {
   return { mute, block, hidePost }
 }

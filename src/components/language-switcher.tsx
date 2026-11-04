@@ -14,11 +14,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 
-/**
- * Перемикач мови.
- *  • compact — іконка в шапці з випадним списком;
- *  • list — сітка кнопок для картки «Мова» в налаштуваннях.
- */
 export function LanguageSwitcher({
   variant = "compact",
   className,

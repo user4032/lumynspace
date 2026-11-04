@@ -1,6 +1,3 @@
--- Тести міграції 0002 (MVP): Glow/світло, аудиторія, приватність, неповнолітні,
--- блоки/мюти, інвайти, бронювання ніків, DM-політика, ранжування, скарги.
--- Кожна перевірка або друкує «OK: …», або падає з «FAIL: …».
 \set ON_ERROR_STOP on
 \set QUIET on
 set client_min_messages = notice;
@@ -12,7 +9,6 @@ begin
 end $$;
 grant execute on function public._t(boolean, text) to anon, authenticated;
 
--- Дає змогу перевірити «очікувану помилку» з-під будь-якої ролі
 create or replace function public._t_fails(sql text, msg text) returns void language plpgsql as $$
 begin
   begin
@@ -25,8 +21,6 @@ begin
 end $$;
 grant execute on function public._t_fails(text, text) to anon, authenticated;
 
--- ── Користувачі ─────────────────────────────────────────────────────
--- A — автор, B — близький друг A, C — сторонній, M — неповнолітня, K — блокує A, N — новачок
 insert into auth.users (id, email, raw_user_meta_data) values
  ('a0000000-0000-0000-0000-00000000000a', 'anna@example.com',  '{"user_name":"anna"}'),
  ('a0000000-0000-0000-0000-00000000000b', 'bohdan@example.com','{"user_name":"bohdan"}'),
@@ -34,17 +28,14 @@ insert into auth.users (id, email, raw_user_meta_data) values
  ('a0000000-0000-0000-0000-00000000000d', 'mila@example.com',  '{"user_name":"mila"}'),
  ('a0000000-0000-0000-0000-00000000000e', 'kost@example.com',  '{"user_name":"kost"}'),
  ('a0000000-0000-0000-0000-00000000000f', 'nova@example.com',  '{"user_name":"nova"}');
--- 30 «ліхтариків» для перевірки порогу постійності
 insert into auth.users (id, email)
 select ('b0000000-0000-0000-0000-' || lpad(g::text, 12, '0'))::uuid, 'l' || g || '@example.com'
 from generate_series(1, 30) g;
--- «досвідчені» автори: інакше всі нові й отримують причину new_author
 update public.profiles set created_at = now() - interval '90 days', posts_count = 50
  where id::text like 'a0000000%';
 
 set role authenticated;
 
--- ════════ 1. Неповнолітні та рік народження ════════
 select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-00000000000d', false);
 update public.profiles set birth_year = extract(year from now())::int - 16 where id = auth.uid();
 select public._t((select is_private and dm_policy = 'followers' from public.profiles where id = auth.uid()),
@@ -65,7 +56,6 @@ select public._t_fails($$update public.profiles set username = 'hacker' where id
 select public._t_fails($$update public.profiles set followers_count = 1000000 where id = auth.uid()$$,
   'лічильники профілю захищені');
 
--- ════════ 2. Інвайти ════════
 select public.create_invite() from generate_series(1, 5);
 select public._t((select count(*) = 5 from public.invites where inviter_id = auth.uid()), 'створено 5 інвайтів');
 select public._t_fails($$select public.create_invite()$$, '6-й інвайт заблоковано лімітом');
@@ -77,7 +67,6 @@ select code as invite_b from public.invites where inviter_id = auth.uid() order 
 select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-00000000000c', false);
 select public._t((select count(*) = 0 from public.invites), 'чужі інвайти не видно');
 
--- ════════ 3. Бронювання ніків (вейтліст) ════════
 reset role; set role anon;
 select set_config('request.jwt.claim.sub', '', false);
 select public._t(public.is_handle_available('coolname'), 'нік coolname вільний');
@@ -90,7 +79,6 @@ select public._t_fails($$select * from public.reserved_handles$$, 'пошти з
 select public._t_fails($$select public.create_invite()$$, 'анонім не створює інвайти');
 reset role; set role authenticated;
 
--- ════════ 4. Онбординг ════════
 select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-00000000000f', false);
 select public._t_fails($$select public.complete_onboarding('nova_x', 2000::smallint, null, null)$$, 'без інвайту — не можна (invite_only)');
 select public._t_fails(format($$select public.complete_onboarding('nova_x', %s::smallint, %L, null)$$,
@@ -115,7 +103,6 @@ select public._t(public.is_accepted_follower('a0000000-0000-0000-0000-0000000000
              and public.is_accepted_follower('a0000000-0000-0000-0000-00000000000f', 'a0000000-0000-0000-0000-00000000000a'),
   'запрошувач і новачок читають одне одного');
 
--- ════════ 5. Glow і світло ════════
 insert into public.posts (id, author_id, content, mode, expires_at, light_count)
 values ('c0000000-0000-0000-0000-0000000000a1', auth.uid(), 'Glow-допис', 'glow', now() + interval '999 days', 999);
 select public._t((select light_count = 0 and abs(extract(epoch from expires_at - (now() + interval '24 hours'))) < 5
@@ -139,7 +126,6 @@ reset role;
 select public._t((select count(*) = 1 from public.notifications n
                   where n.type = 'light' and n.recipient_id = 'a0000000-0000-0000-0000-00000000000a'), 'сповіщення про світло (одне, без спаму при повторі)');
 
--- стеля 72 год (поріг постійності тимчасово піднято, щоб дійти до стелі)
 create or replace function public.glow_permanent_at() returns integer language sql stable as $$ select 1000 $$;
 update public.posts set light_count = 47 where id = 'c0000000-0000-0000-0000-0000000000a1';
 insert into public.lights (user_id, post_id) values ('b0000000-0000-0000-0000-000000000030', 'c0000000-0000-0000-0000-0000000000a1');
@@ -152,7 +138,6 @@ create or replace function public.glow_permanent_at() returns integer language s
 delete from public.lights where post_id = 'c0000000-0000-0000-0000-0000000000a1';
 update public.posts set mode = 'glow', light_count = 0, expires_at = created_at + interval '24 hours' where id = 'c0000000-0000-0000-0000-0000000000a1';
 
--- поріг постійності: 25 світла
 insert into public.lights (user_id, post_id)
 select ('b0000000-0000-0000-0000-' || lpad(g::text, 12, '0'))::uuid, 'c0000000-0000-0000-0000-0000000000a1'
 from generate_series(1, 24) g;
@@ -165,7 +150,6 @@ delete from public.lights where user_id = 'b0000000-0000-0000-0000-000000000025'
 select public._t((select mode = 'permanent' and expires_at is null from public.posts where id = 'c0000000-0000-0000-0000-0000000000a1'),
   'постійність не відкочується, якщо світло прибрали');
 
--- згаслий Glow
 insert into public.posts (id, author_id, content, mode) values ('c0000000-0000-0000-0000-0000000000a2', 'a0000000-0000-0000-0000-00000000000a', 'згасне', 'glow');
 update public.posts set created_at = now() - interval '30 hours', expires_at = now() - interval '1 hour'
  where id = 'c0000000-0000-0000-0000-0000000000a2';
@@ -182,7 +166,6 @@ update public.posts set expires_at = now() - interval '8 days' where id = 'c0000
 select public._t(public.purge_expired_glow() = 1, 'прибирання: згаслі > 7 днів видаляються');
 set role authenticated;
 
--- ════════ 6. Аудиторія: близькі друзі та кола ════════
 select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-00000000000a', false);
 insert into public.close_friends (owner_id, friend_id) values (auth.uid(), 'a0000000-0000-0000-0000-00000000000b');
 insert into public.posts (id, author_id, content, audience) values ('c0000000-0000-0000-0000-0000000000a3', auth.uid(), 'лише для близьких', 'close_friends');
@@ -211,7 +194,6 @@ select public._t((select count(*) = 0 from public.posts where audience <> 'publi
 select public._t((select count(*) = 0 from public.posts where id = 'c0000000-0000-0000-0000-0000000000d1'), 'анонім не бачить дописи приватного акаунта');
 reset role; set role authenticated;
 
--- ════════ 7. Приватний акаунт і запити на підписку ════════
 select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-00000000000b', false);
 insert into public.follows (follower_id, following_id) values (auth.uid(), 'a0000000-0000-0000-0000-00000000000d');
 select public._t((select status = 'pending' from public.follows where follower_id = auth.uid() and following_id = 'a0000000-0000-0000-0000-00000000000d'),
@@ -236,7 +218,6 @@ select public._t(:'dm_ok'::boolean, 'схвалений читач може на
 select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-00000000000c', false);
 select public._t_fails($$select public.start_direct_conversation('a0000000-0000-0000-0000-00000000000d')$$, 'сторонній не пише неповнолітній (dm_policy=followers)');
 
--- ════════ 8. Блокування ════════
 select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-00000000000e', false);
 insert into public.posts (id, author_id, content) values ('c0000000-0000-0000-0000-0000000000e1', auth.uid(), 'пост Кості');
 insert into public.follows (follower_id, following_id) values (auth.uid(), 'a0000000-0000-0000-0000-00000000000a');
@@ -253,7 +234,6 @@ select public._t_fails($$insert into public.follows (follower_id, following_id) 
   'заблокований не може підписатися');
 select public._t_fails($$select public.start_direct_conversation('a0000000-0000-0000-0000-00000000000e')$$, 'заблокований не може написати');
 
--- блок посеред розмови
 select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-00000000000c', false);
 select public.start_direct_conversation('a0000000-0000-0000-0000-00000000000b') as conv_cb \gset
 insert into public.messages (conversation_id, sender_id, content) values (:'conv_cb', auth.uid(), 'привіт');
@@ -266,7 +246,6 @@ select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-00000000000b
 delete from public.blocks where blocker_id = auth.uid();
 select public._t((select count(*) = 0 from public.blocks), 'розблокування');
 
--- ════════ 9. Мют і сповіщення ════════
 select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-00000000000b', false);
 insert into public.posts (id, author_id, content) values ('c0000000-0000-0000-0000-0000000000b1', auth.uid(), 'пост Богдана');
 insert into public.mutes (muter_id, muted_id) values (auth.uid(), 'a0000000-0000-0000-0000-00000000000c');
@@ -279,8 +258,6 @@ select public._t((select light_count = 1 from public.posts where id = 'c0000000-
 select public._t((select count(*) = 0 from public.mutes where muter_id <> auth.uid()), 'мюти бачить лише власник');
 delete from public.mutes where muter_id = auth.uid();
 
--- ════════ 10. Ранжування «Для тебе» ════════
--- B читає A. A дав світло допису C (C B не читає) → причина friend_light.
 select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-00000000000b', false);
 insert into public.follows (follower_id, following_id) values (auth.uid(), 'a0000000-0000-0000-0000-00000000000a');
 select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-00000000000c', false);
@@ -307,7 +284,6 @@ select public._t((select reason is null from public.for_you_feed(1, 0)), 'тюн
 update public.profiles set feed_prefs = '{"social": 1, "media": 0.5}' where id = auth.uid();
 select public._t((select reason is not null from public.for_you_feed(1, 0)), 'тюнер «рекомендації»: першою йде рекомендація');
 
--- media-вага
 reset role;
 insert into public.posts (id, author_id, content, media) values
   ('c0000000-0000-0000-0000-0000000000c2', 'a0000000-0000-0000-0000-00000000000c', '', '[{"type":"image","url":"/x.jpg"}]'),
@@ -338,7 +314,6 @@ select set_config('request.jwt.claim.sub', '', false);
 select public._t_fails($$select * from public.for_you_feed(10, 0)$$, 'анонім не викликає ранжування');
 reset role; set role authenticated;
 
--- ════════ 11. Скарги ════════
 select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-00000000000c', false);
 insert into public.reports (target_type, target_id, reason, details, status)
 values ('post', 'c0000000-0000-0000-0000-0000000000a1', 'spam', 'реклама', 'resolved');
@@ -347,7 +322,6 @@ select public._t_fails($$update public.reports set status = 'dismissed'$$, 'ав
 select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-00000000000a', false);
 select public._t((select count(*) = 0 from public.reports), 'чужі скарги не видно');
 
--- ════════ 12. Кастомізація профілю ════════
 update public.profiles
    set accent_color = '#ff6b00', banner_style = 'mesh',
        widgets = '{"top4": ["a0000000-0000-0000-0000-00000000000b"], "now_playing": {"title": "Нічний Київ", "artist": "Lumyn FM"}}',

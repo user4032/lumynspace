@@ -11,15 +11,10 @@ import { useT } from "@/lib/i18n/context"
 import { cn } from "@/lib/utils"
 
 const subscribe = () => () => {}
-/** true після гідрації — щоб не було розбіжності SSR/клієнта для теми */
 export function useMounted() {
   return useSyncExternalStore(subscribe, () => true, () => false)
 }
 
-/**
- * Зміна теми колом від координат кнопки (View Transitions API, 500 мс).
- * Без підтримки API або з prefers-reduced-motion — миттєва зміна.
- */
 export function useThemeTransition() {
   const { setTheme } = useTheme()
   return (next: string, origin?: { x: number; y: number }) => {
@@ -35,7 +30,6 @@ export function useThemeTransition() {
     const resolved = next === "system" ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : next
     const t = doc.startViewTransition(() => {
       flushSync(() => setTheme(next))
-      // next-themes застосовує клас в ефекті — ставимо його синхронно, щоб знімок «після» був правильним
       document.documentElement.classList.remove("light", "dark")
       document.documentElement.classList.add(resolved)
       document.documentElement.style.colorScheme = resolved
@@ -84,7 +78,6 @@ export function ThemeToggle() {
   )
 }
 
-/** Сегментований перемикач теми (як у футері vercel.com) */
 export function ThemeSwitcher({ className }: { className?: string }) {
   const t = useT()
   const { theme } = useTheme()

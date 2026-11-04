@@ -15,13 +15,11 @@ import { useI18n } from "@/lib/i18n/context"
 import { protectedPostMediaUrl } from "@/lib/media-path"
 import { isPrivatePostMediaEnabled, SUPABASE_URL } from "@/lib/env"
 
-/** Текст + старі «голі» посилання на фото (рендеряться як картинки) */
 export function splitLegacy(content: string): { text: string; images: string[] } {
   const {text,images}=splitMessageText(content)
   return { text, images: images.map((url) => protectedPostMediaUrl(url, SUPABASE_URL, isPrivatePostMediaEnabled)) }
 }
 
-/** Короткий опис повідомлення для цитати-відповіді. */
 export function messageSummary(content: string, attachments: ChatAttachment[] = [], storyLabel = "Story"): string {
   return messageTextSummary(content,attachments,storyLabel)
 }
@@ -211,7 +209,6 @@ export function MessageBody({
   ]
   const files = attachments.filter((a) => a.kind === "file")
   const voices = attachments.filter((a) => a.kind === "audio")
-  // Discord-стиль: посилання на профіль Lumyn → картка з останнім дописом
   const profileUrl = firstProfileUrl(textForEmbeds(text))
 
   return (

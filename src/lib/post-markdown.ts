@@ -1,7 +1,6 @@
 import type { Root } from "mdast"
 
 type Node={type:string;value?:string;url?:string;children?:Node[]}
-/** Link mentions/tags only in plain text, leaving URLs and code untouched. */
 export function remarkPostLinks(){return (tree:Root)=>{
   function walk(node:Node){
     if(!node.children || ["link","linkReference","code","inlineCode"].includes(node.type))return

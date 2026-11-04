@@ -14,7 +14,6 @@ import { useI18n } from "@/lib/i18n/context"
 
 type Person = { id: string; username: string; name: string; avatarUrl: string | null }
 
-/** «Нове повідомлення»: пряма розмова (нік) або група (назва + люди) */
 export function NewMessageDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const { t } = useI18n()
   const router = useRouter()
@@ -22,7 +21,6 @@ export function NewMessageDialog({ open, onOpenChange }: { open: boolean; onOpen
   const [q, setQ] = useState("")
   const [people, setPeople] = useState<Person[]>([])
   const [loading, setLoading] = useState(false)
-  // група
   const [groupTitle, setGroupTitle] = useState("")
   const [picked, setPicked] = useState<Person[]>([])
   const [pending, startTransition] = useTransition()

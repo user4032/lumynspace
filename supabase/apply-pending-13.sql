@@ -1,5 +1,3 @@
--- apply-pending-13.sql: Supabase → SQL Editor → Run (= міграція 0019, ідемпотентно).
--- Фікс «invalid frame»: генерація кодів на хелловінські рамки.
 
 create or replace function public.create_frame_codes(p_frame text, p_count integer, p_days integer)
 returns text[] language plpgsql security definer set search_path = ''

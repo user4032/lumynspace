@@ -12,7 +12,6 @@ import { adminDeleteUser, adminResetAvatar, adminResetBanner, adminSetVerified, 
 type Target = { id: string; username: string; verified: boolean; hasAvatar: boolean; hasBanner: boolean; isAdmin: boolean }
 type Pending = { title: string; text: string; run: () => Promise<AdminResult>; danger?: boolean; typed?: boolean; done: string }
 
-/** Кнопки модерації користувача з підтвердженням. Права перевіряє SQL. */
 export function AdminUserActions({ user, compact = false }: { user: Target; compact?: boolean }) {
   const router = useRouter()
   const [pending, setPending] = useState<Pending | null>(null)

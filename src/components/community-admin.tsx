@@ -29,7 +29,6 @@ import { useNow } from "@/hooks/useNow"
 const ROLE_LABEL: Record<CommunityRole, string> = { owner: "Власник", admin: "Адмін", mod: "Модератор", member: "Учасник" }
 const RANK: Record<CommunityRole, number> = { owner: 3, admin: 2, mod: 1, member: 0 }
 
-/** Налаштування спільноти: назва, опис, приватність, аватар і обкладинка (Storage: community-media). */
 export function CommunitySettingsDialog({
   community,
   open,
@@ -161,7 +160,6 @@ export function CommunitySettingsDialog({
   )
 }
 
-/** Меню учасника: ролі й вилучення (права перевіряє RLS; тут — лише що показати). */
 export function MemberMenu({
   communityId,
   user,
@@ -215,7 +213,6 @@ export function MemberMenu({
   )
 }
 
-/** Запити на вступ у приватну спільноту */
 export function JoinRequests({ communityId, requests, title = "Запити на вступ" }: { communityId: string; requests: { user: User; createdAt: string }[]; title?: string }) {
   const router = useRouter()
   const now = useNow()

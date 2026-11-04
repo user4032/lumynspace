@@ -1,11 +1,8 @@
--- 0006: приховування списку «читає» на рівні RLS + надійне видалення акаунта
--- Ідемпотентно: можна запускати повторно.
 
 alter table public.profiles
   add column if not exists hide_following boolean not null default false;
 grant update (hide_following) on public.profiles to authenticated;
 
--- Хто кого читає: якщо follower приховав свій список, чужі бачать рядок лише якщо вони — одна зі сторін.
 create or replace function public.follow_list_visible(p_follower uuid)
 returns boolean language sql stable security definer set search_path = ''
 as $$
@@ -23,7 +20,6 @@ create policy follows_select_visible on public.follows for select
     or (status = 'accepted' and public.follow_list_visible(follower_id))
   );
 
--- Видалення акаунта: відв'язуємо файли Storage (старі проєкти мають FK owner → auth.users), потім каскад.
 create or replace function public.delete_my_account()
 returns void language plpgsql security definer set search_path = ''
 as $$

@@ -10,14 +10,6 @@ import { Hint } from "@/components/ui/tooltip"
 
 const SPARKS = 8
 
-/**
- * Кнопка «Світло».
- *  • натиск: scale .9; після кліку іконка [1 → 1.15 → 1] пружиною (stiffness 500, damping 15)
- *  • радіальне світіння: scale 0 → 2.2, opacity .6 → 0 за 400 мс
- *  • 8 іскор по колу на 18–24 px, 500 мс, easeOut
- *  • лічильник: AnimatePresence popLayout, y 8 → 0 / 0 → −8, 200 мс
- *  • prefers-reduced-motion → лише прозорість
- */
 export function LightButton({
   lit,
   count,
@@ -31,7 +23,6 @@ export function LightButton({
   count: number
   onToggle: () => void
   size?: "md" | "lg"
-  /** Glow-допис згас: світло вже не зарахується. */
   disabled?: boolean
   className?: string
   layout?: "inline" | "stacked"
@@ -76,7 +67,6 @@ export function LightButton({
       )}
     >
       <span className={cn("relative inline-flex", layout === "stacked" ? "size-11 items-center justify-center rounded-full bg-black/40 backdrop-blur" : "p-1.5")}>
-        {/* лише іскри на клік — без постійного кола, кільця чи світіння */}
         <AnimatePresence>
           {burst > 0 && lit && (
             <span key={burst} aria-hidden className="pointer-events-none absolute inset-0">

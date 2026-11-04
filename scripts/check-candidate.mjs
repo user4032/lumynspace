@@ -16,7 +16,7 @@ try {
       running = response.ok
       await response.body?.cancel()
       if (running) break
-    } catch { /* Startup in progress. */ }
+    } catch {   }
     await new Promise(resolve => setTimeout(resolve, 500))
   }
   if (!running) throw new Error("Candidate startup timed out")

@@ -16,10 +16,6 @@ import { useMe } from "@/lib/viewer-store"
 import { StoryViewer } from "./story-viewer"
 import { StoryEntryControl } from "./story-entry-control"
 
-/**
- * Своя історія в рядку композера: аватар із бурштиновим кільцем, якщо історія вже є,
- * і з плюсом, якщо ще ні. Клік відкриває перегляд або створення.
- */
 export function StoryEntry({ className }: { className?: string }) {
   const me = useMe()
   const [groups, setGroups] = useState<StoryGroup[] | null>(null)
@@ -44,9 +40,6 @@ export function StoryEntry({ className }: { className?: string }) {
         storyCount={storyCount}
         onOpen={() => {
           if (mine && groups && storyCount > 0) {
-            // Якщо є свої історії - можна як переглянути, так і додати нову
-            // За замовчуванням відкриваємо перегляд, але також дозволяємо додавати через окрему дію
-            // Клік відкриває перегляд, для додавання використовуємо + кнопку
             setOpenAt(groups.indexOf(mine))
           } else {
             setCreatorOpen(true)
@@ -74,7 +67,6 @@ export function StoryEntry({ className }: { className?: string }) {
   )
 }
 
-/** Створення сторіс: фото/відео (≤60 с) + підпис + «усі/близькі». */
 function StoryCreator({ open, onOpenChange, onDone }: { open: boolean; onOpenChange: (v: boolean) => void; onDone: () => void }) {
   const [preview, setPreview] = useState<{ url: string; mime: string; duration: number } | null>(null)
   const [caption, setCaption] = useState("")

@@ -50,10 +50,8 @@ export function OnboardingView() {
   const [pending, startTransition] = useTransition()
   const checkId = useRef(0)
   const me = useMe()
-  // Supabase: код обов'язковий, лише якщо в системі вже є інвайти (перший користувач заходить без коду)
   const [inviteRequired, setInviteRequired] = useState(true)
   const [needsMigration, setNeedsMigration] = useState(false)
-  // крок «Кого читати»: підбір і скількох я вже обрав
   const [suggested, setSuggested] = useState<SuggestedUser[] | null>(null)
   const [followedCount, setFollowedCount] = useState(0)
   const suggestedLoaded = useRef(false)
@@ -69,7 +67,6 @@ export function OnboardingView() {
       }
       setInviteRequired(res.data.inviteRequired)
       setNeedsMigration(res.data.needsMigration)
-      // нік, виданий при реєстрації (логін GitHub тощо), — як підказка
       const suggested = res.data.username
       setHandle((h) => h || suggested)
     })
@@ -108,7 +105,6 @@ export function OnboardingView() {
     setStep(next)
   }
 
-  // підбір людей — тягнемо один раз, щойно дійшли до кроку «Кого читати»
   useEffect(() => {
     if (step !== 4 || suggestedLoaded.current) return
     suggestedLoaded.current = true
@@ -442,7 +438,6 @@ export function OnboardingView() {
   )
 }
 
-/** Рядок «Кого читати»: аватар, ім'я та кнопка «Читати» з оптимістичним станом */
 function SuggestRow({ user, onFollow }: { user: SuggestedUser; onFollow: (on: boolean) => void }) {
   const [chosen, setChosen] = useState(false)
   const [, startTransition] = useTransition()

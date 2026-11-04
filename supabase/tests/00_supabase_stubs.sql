@@ -1,6 +1,3 @@
--- Заглушки auth/storage-схем Supabase, щоб перевірити міграцію на «голому» Postgres.
--- НЕ запускайте це в справжньому проєкті Supabase!
--- Мінімальні заглушки середовища Supabase для перевірки міграції
 do $$ begin
   if not exists (select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
   if not exists (select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;

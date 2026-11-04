@@ -1,5 +1,3 @@
--- Optional MFA: preserve password-only accounts; require aal2 for enrolled users.
--- Test before production. Existing custom PostgREST hooks are never overwritten.
 begin;
 create schema if not exists lumyn_private;
 revoke all on schema lumyn_private from public, anon, authenticated;
@@ -28,7 +26,6 @@ do $$ declare item record; begin
   end loop;
 end $$;
 
--- Definer RPCs may bypass table RLS. A Data API pre-request hook covers them too.
 create or replace function public.lumyn_request_guard()
 returns void language plpgsql stable security definer set search_path = '' as $$
 begin

@@ -33,7 +33,6 @@ const PRINCIPLES = [
 export default function AboutPage() {
   return (
     <LegalShell>
-      {/* Hero */}
       <section className="relative overflow-hidden border-b border-border/60">
         <div
           aria-hidden
@@ -65,7 +64,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Принципи */}
       <section className="mx-auto max-w-5xl px-5 py-16 sm:py-20">
         <h2 className="text-2xl font-semibold tracking-[-0.03em]">У що ми віримо</h2>
         <p className="mt-2 max-w-xl text-[15px] text-muted-foreground">
@@ -84,7 +82,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Хто ми */}
       <section className="border-t border-border/60 bg-subtle/30">
         <div className="mx-auto grid max-w-5xl gap-10 px-5 py-16 sm:py-20 lg:grid-cols-[1fr_320px]">
           <div>

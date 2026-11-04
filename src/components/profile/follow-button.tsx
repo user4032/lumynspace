@@ -20,11 +20,8 @@ export function FollowButton({
 }: {
   userId: string
   initial?: boolean
-  /** запит уже надіслано (follows.status = pending) */
   requested?: boolean
-  /** приватний акаунт → «Надіслати запит» / «Запит надіслано» (follows.status = pending) */
   isPrivate?: boolean
-  /** пофарбувати в акцент профілю */
   accent?: boolean
   size?: "xs" | "sm" | "default"
   className?: string

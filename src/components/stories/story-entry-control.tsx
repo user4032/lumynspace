@@ -5,7 +5,6 @@ import { Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Hint } from "@/components/ui/tooltip"
 
-/** Separate sibling buttons keep the avatar and create action valid HTML. */
 export function StoryEntryControl({ children, hasStory, storyCount, onOpen, onCreate, className }: {
   children: ReactNode; hasStory: boolean; storyCount: number; onOpen: () => void; onCreate: () => void; className?: string
 }) {

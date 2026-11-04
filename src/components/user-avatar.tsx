@@ -25,7 +25,6 @@ const sizes = {
   "2xl": "size-28",
 } as const
 
-/** Градієнт, як у дефолтних аватарах Vercel — детермінований від username. */
 const PALETTE: [string, string][] = [
   ["#ff6b6b", "#f7b267"],
   ["#4f8cff", "#7af0ff"],
@@ -39,7 +38,6 @@ const PALETTE: [string, string][] = [
   ["#0ea5e9", "#22d3ee"],
 ]
 
-/** перемішування бітів (murmur3 finalizer) — рівномірніший розподіл кольорів */
 function mix(x: number) {
   x ^= x >>> 16
   x = Math.imul(x, 0x7feb352d)
@@ -67,22 +65,18 @@ export function UserAvatar({
   size?: keyof typeof sizes
   className?: string
   showOnline?: boolean
-  /** явна рамка (перекриває user.frame) */
   frame?: string | null
   frameExpiresAt?: string | null
   borderless?: boolean
 }) {
   const [broken, setBroken] = useState<string | null>(null)
   const rawAvatar = user.avatarUrl ?? null
-  // Google віддає 96×96 за замовчуванням — просимо 512×512, інакше аватар мильний
   const src = rawAvatar && broken !== rawAvatar ? hiResAvatarUrl(rawAvatar) : null
   const imgRef = useRef<HTMLImageElement>(null)
-  // картинка могла впасти ще до гідрації, тоді onError не спрацює
   useEffect(() => {
     const img = imgRef.current
     if (src && img?.complete && img.naturalWidth === 0) setBroken(rawAvatar)
   }, [src, rawAvatar])
-  // час перевіряємо лише після монтування: Date.now() у пререндері заборонений
   const [nowMs, setNowMs] = useState(0)
   useEffect(() => {
     const sync = () => setNowMs(Date.now())
@@ -93,7 +87,6 @@ export function UserAvatar({
       clearInterval(t)
     }
   }, [])
-  // рамка: явний проп > поле користувача (автори постів, профілі, чат)
   const effFrame = frame ?? user.frame ?? null
   const activeFrame = effFrame && frameActive(effFrame, nowMs ? (frameExpiresAt ?? user.frameExpiresAt) : null) ? effFrame : null
   const avatar = (
@@ -126,7 +119,6 @@ export function UserAvatar({
   return (
     <span className={cn("avatar-frame shrink-0", `frame-${activeFrame}`)}>
       <span className="avatar-inner">{avatar}</span>
-      {/* статус — прямий нащадок рамки, щоб не ховався під її оверлеєм */}
       {showOnline && user.online && (
         <span
           className={cn(

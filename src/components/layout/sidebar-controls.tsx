@@ -28,9 +28,8 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false
     queueMicrotask(() => {
       if (cancelled) return
-      try { setDesktopOpen(window.localStorage.getItem(PREFERENCE) !== "false") } catch { /* Optional preference. */ }
+      try { setDesktopOpen(window.localStorage.getItem(PREFERENCE) !== "false") } catch {}
     })
-    // A modal opened on a phone must not leave the desktop page scroll-locked.
     const desktop = window.matchMedia("(min-width: 768px)")
     const onResize = () => { if (desktop.matches) setMobileOpen(false) }
     desktop.addEventListener("change", onResize)
@@ -40,7 +39,7 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
   function toggleDesktop() {
     const next = !desktopOpen
     setDesktopOpen(next)
-    try { window.localStorage.setItem(PREFERENCE, String(next)) } catch { /* Still works without storage. */ }
+    try { window.localStorage.setItem(PREFERENCE, String(next)) } catch {}
   }
 
   return (

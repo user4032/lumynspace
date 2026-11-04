@@ -24,7 +24,6 @@ const RESERVED = new Set([
 ])
 const HEX_RE = /^#[0-9a-f]{6}$/
 
-/* ── Профіль і кастомізація ─────────────────────────────────────── */
 
 export async function updateProfile(input: {
   name?: string
@@ -36,9 +35,7 @@ export async function updateProfile(input: {
   bannerStyle?: BannerStyle
   top4?: string[]
   nowPlaying?: { title: string; artist: string } | null
-  /** нік Last.fm ("" — відв'язати) */
   lastfmUsername?: string
-  /** публічні URL зі Storage (avatars/covers) */
   avatarUrl?: string | null
   coverUrl?: string | null
 }): Promise<ActionResult> {
@@ -70,7 +67,6 @@ export async function updateProfile(input: {
       if (input.lastfmUsername.trim()) widgets.lastfm_username = input.lastfmUsername.trim()
       else delete widgets.lastfm_username
     }
-    // старі токени Spotify більше не зберігаємо
     delete widgets.spotify_token
     delete widgets.spotify_refresh
     patch.widgets = widgets
@@ -79,7 +75,6 @@ export async function updateProfile(input: {
   if (error) return { ok: false, error: error.message }
   if (input.statusIcon !== undefined) {
     const icon = input.statusIcon && isStatusIconKey(input.statusIcon) ? input.statusIcon : null
-    // окремий запит: колонка з міграції 0009
     const { error: iconErr } = await supabase.from("profiles").update({ status_icon: icon } as never).eq("id", me)
     if (iconErr) return { ok: false, error: "Іконку статусу не збережено: запустіть apply-pending-3.sql" }
   }
@@ -110,7 +105,6 @@ export async function updatePrivacy(input: { isPrivate?: boolean; dmPolicy?: DmP
   return error ? { ok: false, error: error.message } : { ok: true }
 }
 
-/* ── Близькі друзі, блок, мют ───────────────────────────────────── */
 
 type RelTable = "close_friends" | "blocks" | "mutes"
 const REL_COLS: Record<RelTable, [string, string]> = {
@@ -160,7 +154,6 @@ export async function reportContent(input: {
   return error ? { ok: false, error: error.message } : { ok: true }
 }
 
-/* ── Онбординг, інвайти, вейтліст ───────────────────────────────── */
 
 export async function checkHandle(handle: string, opts?: { forReservation?: boolean }): Promise<ActionResult<{ available: boolean; reservedByMe?: boolean }>> {
   const h = handle.trim().toLowerCase()
@@ -175,10 +168,8 @@ export async function checkHandle(handle: string, opts?: { forReservation?: bool
   const { data, error } = await supabase.rpc("is_handle_available", { p_handle: h })
   if (error) return { ok: false, error: error.message }
 
-  // Для бронювання на лендингу не вважаємо «мій нік» вільним, якщо він уже в reserved_handles
   if (opts?.forReservation) {
     if (data) return { ok: true, data: { available: true } }
-    // Перевіряємо, чи це моя бронь (за email)
     const { data: claims } = await supabase.auth.getClaims()
     const me = claims?.claims?.sub as string | undefined
     if (me) {
@@ -194,7 +185,6 @@ export async function checkHandle(handle: string, opts?: { forReservation?: bool
     return { ok: true, data: { available: false } }
   }
 
-  // Звичайна перевірка (онбординг): якщо нік уже мій у профілі — вважаємо вільним для мене
   if (data) return { ok: true, data: { available: true } }
   const { data: claims } = await supabase.auth.getClaims()
   const me = claims?.claims?.sub as string | undefined
@@ -203,11 +193,6 @@ export async function checkHandle(handle: string, opts?: { forReservation?: bool
   return { ok: true, data: { available: Boolean(mine) } }
 }
 
-/**
- * Стан онбордингу для /onboarding (Supabase).
- * inviteRequired: false, поки в системі немає жодного інвайту (перший користувач — власник).
- * needsMigration: у базі ще немає функції invite_required (міграція 0003).
- */
 export async function getOnboardingStatus(): Promise<
   ActionResult<{ onboarded: boolean; username: string; inviteRequired: boolean; needsMigration: boolean }>
 > {
@@ -224,7 +209,6 @@ export async function getOnboardingStatus(): Promise<
     data: {
       onboarded: Boolean(prof?.onboarded_at),
       username: prof?.username ?? "",
-      // без 0003 стара функція invite_only() завжди вимагає код
       inviteRequired: needsMigration ? true : Boolean(req.data),
       needsMigration,
     },
@@ -299,9 +283,7 @@ export async function createInvite(): Promise<ActionResult<{ code: string }>> {
   return { ok: true, data: { code: data as string } }
 }
 
-/* ── Видалення акаунта ──────────────────────────────────────────── */
 
-/** Queue resumable cleanup; never remove client files before the server accepts a job. */
 export async function deleteAccount(confirmHandle: string): Promise<ActionResult> {
   if (process.env.ACCOUNT_DELETION_JOBS_ENABLED !== "1") return { ok: false, error: "Видалення тимчасово недоступне під час оновлення захисту даних. Спробуйте пізніше." }
   const { supabase, me } = await session()

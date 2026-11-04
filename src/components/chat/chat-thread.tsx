@@ -79,16 +79,13 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
   const [sending, setSending] = useState(false)
   const sendingRef = useRef(false)
   const sendRequest = useRef<{ id: string; signature: string } | null>(null)
-  // 0014: реакції та відповіді на повідомлення
   const [reactions, setReactions] = useState<Record<string, MessageReaction[]>>({})
   const [pickerFor, setPickerFor] = useState<string | null>(null)
   const [replyTo, setReplyTo] = useState<Message | null>(null)
-  // 0021: редагування й видалення повідомлень
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editText, setEditText] = useState("")
   const [savingEdit, setSavingEdit] = useState(false)
   const [infoOpen, setInfoOpen] = useState(false)
-  // прев'ю історії у відповіді: спершу показуємо знімок, потім — живе сторіс (якщо ще не зникло)
   const [storyPeek, setStoryPeek] = useState<{
     story: ChatStorySnapshot
     group: StoryGroup | null
@@ -104,7 +101,6 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
   const router = useRouter();
   const me = useMe();
   const meId = isMockMode ? currentUser.id : me.id;
-  // Supabase: розмова без id (відкрито за ніком) створюється з першим повідомленням
   const [convId, setConvId] = useState(conversation.id);
   const isSaved = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(convId);
 
@@ -116,7 +112,6 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages.length, typing]);
 
-  // Реальні нові повідомлення (коли підключено Supabase)
   useRealtime<{
     id: string;
     sender_id: string;
@@ -139,7 +134,6 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
       };
       setMessages((m) => {
         if (m.some((x) => x.id === row.id)) return m;
-        // моє ж повідомлення, яке ще висить як оптимістичне local-…
         const localIdx = m.findIndex((x) => x.id.startsWith("local-") && x.senderId === row.sender_id && x.content === row.content && (x.attachments?.length ?? 0) === (row.attachments?.length ?? 0));
         if (localIdx >= 0) return m.map((x, i) => (i === localIdx ? incoming : x));
         return [...m, incoming];
@@ -149,7 +143,6 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
         void markConversationRead(convId);
       }
     },
-    // 0021: чуже редагування/видалення підхоплюємо без перезавантаження
     onUpdate: (row) => {
       setMessages((list) =>
         list.map((m) =>
@@ -171,7 +164,6 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
     },
   });
 
-  // «друкує…» через Realtime Broadcast (лише для збереженої розмови)
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingSent = useRef(0);
   const notifyTyping = useTypingChannel(isSaved && !isMockMode ? convId : "", meId, () => {
@@ -188,7 +180,6 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
       notifyTyping();
     }
   };
-  /** Розмова має існувати в БД, щоб вкладення лягли в її приватну теку */
   const ensureConversation = async (): Promise<string | null> => {
     if (isMockMode || isSaved) return convId;
     const started = await startDirectConversation(conversation.user.id);
@@ -219,7 +210,6 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
   const msgUrls = useSignedUrls(messages.flatMap((m) => (m.attachments ?? []).map((a) => a.path)));
   const urls = { ...msgUrls, ...pendingUrls };
 
-  // реакції останніх 100 повідомлень (місцевий оптимізм; чужі оновлення — при перезавантаженні)
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase || isMockMode) return;
@@ -234,7 +224,6 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
       .then((res: { data: unknown }) => {
         const rows = (res.data as { message_id: string; user_id: string; emoji: string }[] | null) ?? [];
         if (cancelled) return;
-        // іммутабельно групуємо: {emoji → count/mine}
         const grouped = new Map<string, Map<string, { count: number; mine: boolean }>>();
         for (const r of rows) {
           const byEmoji = grouped.get(r.message_id) ?? new Map();
@@ -278,7 +267,6 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
       }
     });
   };
-  // 0021: адмін групи = творець розмови; у DM видаляє лише автор
   const isGroupAdmin = Boolean(conversation.group && conversation.createdBy && conversation.createdBy === meId);
   const canDelete = (m: Message) => !m.id.startsWith("local-") && (m.senderId === meId || isGroupAdmin);
   const beginEdit = (m: Message) => {
@@ -317,7 +305,6 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
     });
     if (editingId === m.id) cancelEdit();
   };
-  // Клік по прев'ю історії: підтягуємо живе сторіс, інакше лишається знімок
   const openStory = async (story: ChatStorySnapshot) => {
     setStoryPeek({ story, group: null, loading: true, unavailable: false })
     const res = await getStoryThread(story.id)
@@ -330,7 +317,6 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
       cur && cur.story.id === story.id ? { ...cur, loading: false, group: res.data ?? null, unavailable: !res.data } : cur,
     )
   }
-  // Голосові: MediaRecorder → chat-files (audio/*), ліміт 2 хв
   const [recording, setRecording] = useState(false)
   const [recSeconds, setRecSeconds] = useState(0)
   const recSecondsRef = useRef(0)
@@ -377,7 +363,6 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
     }
   }
 
-  /** Зупинити й надіслати (send=true) чи скасувати */
   const finalizeRecording = async (shouldSend: boolean) => {
     const rec = recorderRef.current
     if (!rec || stopLock.current) return
@@ -458,17 +443,14 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
     }
     setReplyTo(current => current?.id === reply ? null : current)
     sendRequest.current = null
-    // справжній id (якщо Realtime ще не підмінив оптимістичне повідомлення)
     const savedId = res.data;
     if (savedId)
       setMessages((m) =>
         m.some((x) => x.id === savedId) ? m.filter((x) => x.id !== mine.id) : m.map((x) => (x.id === mine.id ? { ...x, id: savedId } : x)),
       );
-    // нова розмова → справжня адреса /messages/<id> і оновлений список ліворуч
     if (target !== conversation.id) router.replace(`/messages/${target}`);
 
     if (res.ok && res.mock) {
-      // Демо: співрозмовник «друкує…» і відповідає
       setTimeout(() => setTyping(true), 700);
       setTimeout(() => {
         setTyping(false);
@@ -688,7 +670,6 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                     {m.editedAt ? ` · ${t("chat.edited")}` : ""}
                   </span>
 
-                  {/* дії: реакція й відповідь (ховер на десктопі, завжди на телефоні) */}
                   <span
                     className={cn(
                       "absolute -top-3 flex gap-0.5 rounded-full border bg-background p-0.5 shadow-sm transition-opacity md:opacity-0 md:group-hover/msg:opacity-100",
@@ -733,7 +714,6 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                     )}
                   </span>
 
-                  {/* вибір емодзі */}
                   {pickerFor === m.id && (
                     <span
                       className={cn(

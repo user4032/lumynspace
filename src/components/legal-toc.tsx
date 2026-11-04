@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils"
 
 type Item = { id: string; text: string }
 
-/** Заголовок → читабельний якір (#повага-до-людей) */
 const slug = (s: string) =>
   s
     .toLowerCase()
@@ -15,17 +14,12 @@ const slug = (s: string) =>
     .replace(/\s+/g, "-")
     .slice(0, 48) || "section"
 
-/**
- * Зміст юридичних сторінок: сам знаходить h2 у [data-legal-content],
- * роздає їм id і якорі, підсвічує активний розділ при скролі.
- */
 export function LegalToc() {
   const [items, setItems] = useState<Item[]>([])
   const [active, setActive] = useState<string | null>(null)
 
   useEffect(() => {
     let observer: IntersectionObserver | null = null
-    // після фарбу: h2 уже в DOM, розміри стабільні
     const raf = requestAnimationFrame(() => {
       const root = document.querySelector<HTMLElement>("[data-legal-content]")
       if (!root) return
@@ -41,7 +35,6 @@ export function LegalToc() {
       }
       setItems(list)
 
-      // «#»-посилання на розділ при ховері (як у GitHub)
       for (const h of heads) {
         if (h.querySelector("[data-toc-link]")) continue
         const a = document.createElement("a")
@@ -74,7 +67,6 @@ export function LegalToc() {
 
   return (
     <>
-      {/* мобільний випадаючий зміст */}
       <details className="mb-8 rounded-xl border bg-subtle/50 lg:hidden">
         <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium">
           <List className="size-4 text-muted-foreground" /> Зміст
@@ -91,7 +83,6 @@ export function LegalToc() {
         </ol>
       </details>
 
-      {/* десктопний sticky зміст */}
       <nav aria-label="Зміст" className="sticky top-24 hidden self-start lg:block">
         <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           <Link2 className="size-3.5" /> Зміст

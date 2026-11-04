@@ -1,6 +1,5 @@
 const CODES = new Set(["lease_lost", "file_listing_failed", "file_removal_failed", "auth_removal_failed", "cleanup_batch_limit"])
 
-/** Storage API removes bytes first; Auth deletion is allowed only after an empty listing and renewed lease. */
 export async function processDeletionJob(client, job) {
   async function renew() {
     const result = await client.rpc("renew_account_deletion", { p_job: job.job_id, p_lease: job.lease })

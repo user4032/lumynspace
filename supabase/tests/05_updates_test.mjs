@@ -1,6 +1,3 @@
-// Ізольований PostgreSQL у пам’яті; жодних підключень до робочої бази.
-// npm install --prefix <temporary-directory> --no-save @electric-sql/pglite
-// node supabase/tests/05_updates_test.mjs <temporary-directory>
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { createRequire } from "node:module"

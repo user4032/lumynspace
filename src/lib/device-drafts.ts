@@ -27,10 +27,9 @@ export function writeDeviceDraft<T>(storage: DraftStorage, owner: string, scope:
 }
 
 export function removeDeviceDraft(storage: DraftStorage, owner: string, scope: string) {
-  try { storage.removeItem(draftKey(owner, scope)) } catch { /* Storage may be unavailable. */ }
+  try { storage.removeItem(draftKey(owner, scope)) } catch {}
 }
 
-/** A completed request in an old editor must not delete text saved by a newer editor. */
 export function removeDeviceDraftIfUnchanged<T>(storage: DraftStorage, owner: string, scope: string, expected: T): boolean {
   try {
     const raw = storage.getItem(draftKey(owner, scope))
@@ -46,5 +45,5 @@ export function clearDeviceDrafts(storage: Storage) {
   try {
     const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter((key): key is string => !!key?.startsWith(PREFIX))
     keys.forEach(key => storage.removeItem(key))
-  } catch { /* Private browsing may deny storage access. */ }
+  } catch {}
 }

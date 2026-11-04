@@ -28,7 +28,6 @@ export function ProjectForm({ owner,project }: { owner:string;project?:BuilderPr
   const dirty=Object.keys(empty).some(key=>value[key as keyof ProjectFields]!==initial[key as keyof ProjectFields])
   useLayoutEffect(()=>{
     if (dirty && draft.ready && !draft.recovery) draft.persist(value,project?.updated_at ?? null)
-    // Persist only committed user edits; restoration always needs an explicit choice.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[value,dirty,draft.ready,draft.recovery])
   const patch=(key:keyof ProjectFields,next:string)=>setValue(current=>({ ...current,[key]:next }))

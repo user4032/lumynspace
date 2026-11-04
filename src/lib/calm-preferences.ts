@@ -31,7 +31,7 @@ export function readCalmPreferences(value: unknown): CalmPreferences {
   for (const key of ["quietStart", "quietEnd"] as const) if (typeof input[key] === "string" && TIME.test(input[key])) result[key] = input[key]
   if (input.feedTab === "following" || input.feedTab === "for-you") result.feedTab = input.feedTab
   if (typeof input.timeZone === "string" && input.timeZone.length < 100) {
-    try { new Intl.DateTimeFormat("en", { timeZone: input.timeZone }); result.timeZone = input.timeZone } catch { /* Use default. */ }
+    try { new Intl.DateTimeFormat("en", { timeZone: input.timeZone }); result.timeZone = input.timeZone } catch {}
   }
   return result
 }

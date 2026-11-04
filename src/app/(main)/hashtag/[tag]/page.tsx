@@ -78,7 +78,6 @@ async function HashtagFeed({ params }: Props) {
   )
 }
 
-/** Публічна стрічка за хештегом: ilike-запит + точний фільтр межі слова (#tag не збігається з #tagplus) */
 async function postsForTag(tag: string): Promise<Post[]> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return []

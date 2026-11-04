@@ -1,6 +1,4 @@
--- Smoke-тест RLS і тригерів. Запускати лише на тестовій БД (див. run-local.sh).
 \set ON_ERROR_STOP on
--- користувачі
 insert into auth.users (id, email, raw_user_meta_data) values
  ('00000000-0000-0000-0000-000000000001', 'denys@example.com', '{"user_name":"ozhaaar","full_name":"Денис","avatar_url":"https://x/a.png"}'),
  ('00000000-0000-0000-0000-000000000002', 'olena.k@example.com', '{"name":"Олена"}'),
@@ -8,7 +6,6 @@ insert into auth.users (id, email, raw_user_meta_data) values
  ('00000000-0000-0000-0000-000000000004', 'ab@x.com', '{}');
 select username, display_name, avatar_url from public.profiles order by username;
 
--- дії від імені користувача 1
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
 insert into public.posts (id, author_id, content) values ('10000000-0000-0000-0000-000000000001', auth.uid(), 'Привіт, @olenak! Перший допис у Lumyn');
@@ -18,7 +15,6 @@ insert into public.posts (author_id, community_id, content, media) values (auth.
 select public.start_direct_conversation('00000000-0000-0000-0000-000000000002') as conv \gset
 insert into public.messages (conversation_id, sender_id, content) values (:'conv', auth.uid(), 'Привіт!');
 
--- спроби зламати
 do $$ begin
   begin
     insert into public.posts (author_id, content) values ('00000000-0000-0000-0000-000000000002', 'підробка');
@@ -39,7 +35,6 @@ do $$ begin
 end $$;
 insert into storage.objects (bucket_id, name) values ('avatars', '00000000-0000-0000-0000-000000000001/a.png');
 
--- користувач 2
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', false);
 insert into public.likes (user_id, post_id) values (auth.uid(), '10000000-0000-0000-0000-000000000001');
 insert into public.posts (author_id, reply_to, content) values (auth.uid(), '10000000-0000-0000-0000-000000000001', 'Вітаю!');
@@ -61,13 +56,11 @@ do $$ begin
 end $$;
 select id, viewer_has_liked, like_count, reply_count, repost_count from public.feed_posts where id = '10000000-0000-0000-0000-000000000001';
 
--- користувач 3 (сторонній)
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', false);
 select count(*) as user3_sees_messages from public.messages;
 select count(*) as user3_sees_conv from public.conversations;
 select count(*) as user3_notifications from public.notifications;
 
--- анонім
 reset role;
 set role anon;
 select set_config('request.jwt.claim.sub', '', false);

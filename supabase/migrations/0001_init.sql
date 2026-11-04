@@ -1,13 +1,7 @@
--- ════════════════════════════════════════════════════════════════════
---  Lumyn — початкова схема бази даних (Supabase / Postgres 15+)
---  Таблиці, RLS-політики, тригери-лічильники, сповіщення, сховище.
--- ════════════════════════════════════════════════════════════════════
 
--- ── Типи ────────────────────────────────────────────────────────────
 create type public.community_role as enum ('owner', 'admin', 'mod', 'member');
 create type public.notification_type as enum ('like', 'reply', 'follow', 'repost', 'mention', 'message');
 
--- ── Профілі ─────────────────────────────────────────────────────────
 create table public.profiles (
   id               uuid primary key references auth.users (id) on delete cascade,
   username         text not null unique
@@ -27,7 +21,6 @@ create table public.profiles (
   updated_at       timestamptz not null default now()
 );
 
--- ── Спільноти ───────────────────────────────────────────────────────
 create table public.communities (
   id            uuid primary key default gen_random_uuid(),
   slug          text not null unique check (slug ~ '^[a-z0-9-]{3,40}$'),
@@ -50,11 +43,6 @@ create table public.community_members (
   primary key (community_id, user_id)
 );
 
--- ── Дописи ──────────────────────────────────────────────────────────
--- media: масив вкладень, напр.
---   [{"type":"image","url":"…","width":1200,"height":800,"alt":"…"},
---    {"type":"code","lang":"ts","code":"…"},
---    {"type":"poll","options":["Так","Ні"],"ends_at":"…"}]
 create table public.posts (
   id             uuid primary key default gen_random_uuid(),
   author_id      uuid not null references public.profiles (id) on delete cascade,
@@ -75,7 +63,6 @@ create table public.posts (
   constraint posts_reply_xor_repost check (reply_to is null or repost_of is null)
 );
 
--- один простий репост на допис від користувача
 create unique index posts_unique_plain_repost
   on public.posts (author_id, repost_of)
   where repost_of is not null and content = '';
@@ -103,7 +90,6 @@ create table public.follows (
   check (follower_id <> following_id)
 );
 
--- ── Особисті повідомлення ───────────────────────────────────────────
 create table public.conversations (
   id          uuid primary key default gen_random_uuid(),
   created_by  uuid not null default auth.uid() references public.profiles (id) on delete cascade,
@@ -130,7 +116,6 @@ create table public.messages (
   edited_at        timestamptz
 );
 
--- ── Сповіщення ──────────────────────────────────────────────────────
 create table public.notifications (
   id               uuid primary key default gen_random_uuid(),
   recipient_id     uuid not null references public.profiles (id) on delete cascade,
@@ -142,7 +127,6 @@ create table public.notifications (
   created_at       timestamptz not null default now()
 );
 
--- ── Індекси ─────────────────────────────────────────────────────────
 create index posts_author_created_idx    on public.posts (author_id, created_at desc);
 create index posts_created_idx           on public.posts (created_at desc);
 create index posts_community_created_idx on public.posts (community_id, created_at desc) where community_id is not null;
@@ -155,9 +139,6 @@ create index conversation_members_user_idx on public.conversation_members (user_
 create index messages_conversation_created_idx on public.messages (conversation_id, created_at);
 create index notifications_recipient_created_idx on public.notifications (recipient_id, created_at desc);
 
--- ════════════════════════════════════════════════════════════════════
---  Допоміжні функції (security definer, щоб уникнути рекурсії в RLS)
--- ════════════════════════════════════════════════════════════════════
 create or replace function public.community_role_of(cid uuid, uid uuid default auth.uid())
 returns public.community_role
 language sql stable security definer set search_path = ''
@@ -210,11 +191,7 @@ as $$
   )
 $$;
 
--- ════════════════════════════════════════════════════════════════════
---  Тригери
--- ════════════════════════════════════════════════════════════════════
 
--- updated_at
 create or replace function public.touch_updated_at()
 returns trigger language plpgsql set search_path = ''
 as $$
@@ -227,7 +204,6 @@ create trigger profiles_touch     before update on public.profiles     for each 
 create trigger communities_touch  before update on public.communities  for each row execute function public.touch_updated_at();
 create trigger posts_touch        before update on public.posts        for each row execute function public.touch_updated_at();
 
--- Автоматичне створення профілю після реєстрації (GitHub / Google / email)
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql security definer set search_path = ''
@@ -239,7 +215,7 @@ declare
   n         integer := 0;
 begin
   base_name := lower(coalesce(
-    meta ->> 'user_name',            -- GitHub
+    meta ->> 'user_name',
     meta ->> 'preferred_username',
     split_part(coalesce(new.email, ''), '@', 1),
     'user'
@@ -270,7 +246,6 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- Лічильники лайків
 create or replace function public.bump_like_count()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -286,7 +261,6 @@ end $$;
 create trigger likes_count after insert or delete on public.likes
   for each row execute function public.bump_like_count();
 
--- Лічильники відповідей / репостів / дописів у профілі
 create or replace function public.bump_post_counts()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -311,7 +285,6 @@ end $$;
 create trigger posts_count after insert or delete on public.posts
   for each row execute function public.bump_post_counts();
 
--- Лічильники підписок
 create or replace function public.bump_follow_counts()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -329,7 +302,6 @@ end $$;
 create trigger follows_count after insert or delete on public.follows
   for each row execute function public.bump_follow_counts();
 
--- Лічильник учасників спільноти
 create or replace function public.bump_member_count()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -345,7 +317,6 @@ end $$;
 create trigger community_members_count after insert or delete on public.community_members
   for each row execute function public.bump_member_count();
 
--- Творець спільноти автоматично стає owner
 create or replace function public.add_community_owner()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -359,7 +330,6 @@ end $$;
 create trigger communities_add_owner after insert on public.communities
   for each row execute function public.add_community_owner();
 
--- Творець розмови автоматично стає учасником
 create or replace function public.add_conversation_creator()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -373,7 +343,6 @@ end $$;
 create trigger conversations_add_creator after insert on public.conversations
   for each row execute function public.add_conversation_creator();
 
--- ── Сповіщення ──────────────────────────────────────────────────────
 create or replace function public.notify_on_like()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -426,7 +395,6 @@ begin
     end if;
   end if;
 
-  -- @згадки
   for mentioned in
     select distinct p.id
     from regexp_matches(new.content, '@([a-z0-9_]{3,24})', 'g') as m(arr)
@@ -461,7 +429,6 @@ end $$;
 create trigger messages_after_insert after insert on public.messages
   for each row execute function public.on_message_insert();
 
--- ── RPC: знайти або створити особистий діалог ───────────────────────
 create or replace function public.start_direct_conversation(other_user uuid)
 returns uuid
 language plpgsql security definer set search_path = ''
@@ -488,9 +455,6 @@ begin
   return conv;
 end $$;
 
--- ════════════════════════════════════════════════════════════════════
---  Представлення для стрічки (security_invoker → діє RLS читача)
--- ════════════════════════════════════════════════════════════════════
 create view public.feed_posts
 with (security_invoker = true) as
 select
@@ -503,9 +467,6 @@ select
 from public.posts p
 join public.profiles pr on pr.id = p.author_id;
 
--- ════════════════════════════════════════════════════════════════════
---  Row Level Security
--- ════════════════════════════════════════════════════════════════════
 alter table public.profiles             enable row level security;
 alter table public.communities          enable row level security;
 alter table public.community_members    enable row level security;
@@ -518,12 +479,10 @@ alter table public.conversation_members enable row level security;
 alter table public.messages             enable row level security;
 alter table public.notifications        enable row level security;
 
--- profiles
 create policy profiles_select_all      on public.profiles for select using (true);
 create policy profiles_insert_own     on public.profiles for insert to authenticated with check (id = auth.uid());
 create policy profiles_update_own      on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 
--- communities
 create policy communities_select_visible on public.communities for select
   using (not is_private or public.is_community_member(id));
 create policy communities_insert_owner on public.communities for insert to authenticated
@@ -534,7 +493,6 @@ create policy communities_update_admins    on public.communities for update to a
 create policy communities_delete_owner            on public.communities for delete to authenticated
   using (owner_id = auth.uid());
 
--- community_members
 create policy members_select_visible on public.community_members for select
   using (public.can_view_community(community_id));
 create policy members_join_public   on public.community_members for insert to authenticated
@@ -556,7 +514,6 @@ create policy members_leave_or_kick     on public.community_members for delete t
     or (role <> 'owner' and public.community_role_of(community_id) in ('owner', 'admin', 'mod'))
   );
 
--- posts
 create policy posts_select_visible on public.posts for select
   using (community_id is null or public.can_view_community(community_id));
 create policy posts_insert_author                  on public.posts for insert to authenticated
@@ -573,24 +530,20 @@ create policy posts_delete_author_or_mod    on public.posts for delete to authen
     or (community_id is not null and public.community_role_of(community_id) in ('owner', 'admin', 'mod'))
   );
 
--- likes
 create policy likes_select        on public.likes for select using (public.can_view_post(post_id));
 create policy likes_insert_own      on public.likes for insert to authenticated
   with check (user_id = auth.uid() and public.can_view_post(post_id));
 create policy likes_delete_own     on public.likes for delete to authenticated using (user_id = auth.uid());
 
--- poll_votes
 create policy poll_votes_select   on public.poll_votes for select using (public.can_view_post(post_id));
 create policy poll_votes_insert_own on public.poll_votes for insert to authenticated
   with check (user_id = auth.uid() and public.can_view_post(post_id));
 create policy poll_votes_delete_own on public.poll_votes for delete to authenticated using (user_id = auth.uid());
 
--- follows
 create policy follows_select_all      on public.follows for select using (true);
 create policy follows_insert_own  on public.follows for insert to authenticated with check (follower_id = auth.uid());
 create policy follows_delete_own  on public.follows for delete to authenticated using (follower_id = auth.uid());
 
--- conversations
 create policy conversations_select_members on public.conversations for select to authenticated
   using (created_by = auth.uid() or public.is_conversation_member(id));
 create policy conversations_insert_creator        on public.conversations for insert to authenticated
@@ -598,7 +551,6 @@ create policy conversations_insert_creator        on public.conversations for in
 create policy conversations_update_members   on public.conversations for update to authenticated
   using (public.is_conversation_member(id)) with check (public.is_conversation_member(id));
 
--- conversation_members
 create policy conv_members_select  on public.conversation_members for select to authenticated
   using (public.is_conversation_member(conversation_id));
 create policy conv_members_insert_by_creator    on public.conversation_members for insert to authenticated
@@ -611,7 +563,6 @@ create policy conv_members_update_own on public.conversation_members for update 
 create policy conv_members_leave            on public.conversation_members for delete to authenticated
   using (user_id = auth.uid());
 
--- messages
 create policy messages_select_members     on public.messages for select to authenticated
   using (public.is_conversation_member(conversation_id));
 create policy messages_insert_member      on public.messages for insert to authenticated
@@ -621,7 +572,6 @@ create policy messages_update_own      on public.messages for update to authenti
 create policy messages_delete_own        on public.messages for delete to authenticated
   using (sender_id = auth.uid());
 
--- notifications (створюються лише тригерами)
 create policy notifications_select_own            on public.notifications for select to authenticated
   using (recipient_id = auth.uid());
 create policy notifications_mark_read on public.notifications for update to authenticated
@@ -629,7 +579,6 @@ create policy notifications_mark_read on public.notifications for update to auth
 create policy notifications_delete_own   on public.notifications for delete to authenticated
   using (recipient_id = auth.uid());
 
--- ── Привілеї на рівні колонок: лічильники змінюють лише тригери ─────
 revoke update on public.profiles from anon, authenticated;
 grant  update (username, display_name, avatar_url, cover_url, bio, status, location, website)
   on public.profiles to authenticated;
@@ -658,9 +607,6 @@ grant  update (title) on public.conversations to authenticated;
 revoke execute on function public.start_direct_conversation(uuid) from public, anon;
 grant  execute on function public.start_direct_conversation(uuid) to authenticated;
 
--- ════════════════════════════════════════════════════════════════════
---  Realtime: повідомлення, сповіщення, нові дописи
--- ════════════════════════════════════════════════════════════════════
 do $$
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
@@ -668,10 +614,6 @@ begin
   end if;
 end $$;
 
--- ════════════════════════════════════════════════════════════════════
---  Storage: avatars, covers, post-media
---  Шлях файлу: <bucket>/<user_id>/<ім'я файлу>
--- ════════════════════════════════════════════════════════════════════
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values
   ('avatars',    'avatars',    true, 2097152,  array['image/png', 'image/jpeg', 'image/webp', 'image/gif']),

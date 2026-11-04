@@ -22,7 +22,6 @@ test("story avatar and add controls hydrate without HTML repair or React #418", 
       globalThis.document = dom.window.document
       Object.defineProperty(globalThis, "navigator", { configurable: true, value: dom.window.navigator })
       const container = document.getElementById("root")
-      // An HTML parser would close an outer button before a nested button.
       assert.equal(container.querySelectorAll(":scope > div > button").length, 2)
       assert.equal(container.querySelectorAll("button button").length, 0)
       const errors = []

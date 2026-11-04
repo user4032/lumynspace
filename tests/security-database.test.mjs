@@ -48,7 +48,6 @@ test("database permission matrix: MFA, media ownership, deletion leases and writ
       insert into auth.mfa_factors(user_id,status) values('${enrolled}','verified');
       insert into storage.buckets values('post-media',true),('chat-files',false);
     `)
-    // Exercise the real audience function against fixture tables, rather than a simplified replacement.
     const baseline = await readFile(new URL("../supabase/migrations/0002_mvp.sql", import.meta.url), "utf8")
     for (const name of ["is_blocked_between", "is_accepted_follower", "can_view_post"]) {
       const definition = baseline.match(new RegExp(`create or replace function public\\.${name}\\([\\s\\S]*?\\$\\$;`))?.[0]
@@ -112,7 +111,6 @@ test("database permission matrix: MFA, media ownership, deletion leases and writ
     await row("update profiles set is_private=false where id=$1",[a])
     await row("update posts set expires_at=null,audience='close_friends' where id=$1",[post.id])
     await login(b)
-    // Knowing someone else's path cannot launder it through an attacker's public post.
     await row("insert into posts(author_id,audience,media) values($1,'public',$2)",[b,JSON.stringify([{type:"image",url:`/api/media/post-media/${path}`}])])
     assert.equal((await row("select public.can_access_post_media($1) as ok",[path]))[0].ok,false)
     await login("","aal1","anon")
@@ -169,7 +167,6 @@ test("database permission matrix: MFA, media ownership, deletion leases and writ
     assert.equal((await row("select status from lumyn_private.account_deletion_jobs where id=$1",[job]))[0].status,"done")
 
     await login(b)
-    // PostgREST also uses READ ONLY for POST calls to STABLE/IMMUTABLE RPCs.
     await db.exec("select set_config('request.path','/rpc/for_you_feed',false); select set_config('request.method','POST',false); begin read only")
     try { await row("select public.lumyn_request_guard()") }
     finally { await db.exec("rollback") }

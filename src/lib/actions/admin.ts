@@ -7,7 +7,6 @@ export type AdminResult = { ok: true } | { ok: false; error: string }
 
 type Rpc = (fn: string, args?: object) => PromiseLike<{ data: unknown; error: { message: string } | null }>
 
-/** Усі перевірки прав — у SQL (admin_require у кожній RPC). Тут лише виклик. */
 async function call(fn: string, args: object, paths: string[] = ["/admin/users", "/admin/reports"]): Promise<AdminResult> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return { ok: false, error: "Немає підключення" }

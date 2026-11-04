@@ -128,7 +128,6 @@ export function QuotedPost({ quote }: { quote: NonNullable<Post["quote"]> }) {
   )
 }
 
-/** Прожектор: координати курсора → CSS-змінні (без ре-рендерів) */
 export function useSpotlight<T extends HTMLElement>() {
   const ref = useRef<T>(null)
   const onPointerMove = (e: React.PointerEvent<T>) => {
@@ -141,7 +140,6 @@ export function useSpotlight<T extends HTMLElement>() {
   return { ref, onPointerMove }
 }
 
-/** «Спалах» картки на світло: тінь акцентом світла 0 → сильна → 0 за 300 мс */
 export function LightFlash({ flash }: { flash: number }) {
   return (
     <AnimatePresence>
@@ -163,7 +161,6 @@ export function LightFlash({ flash }: { flash: number }) {
   )
 }
 
-/** Інлайн-редагування свого допису: onDone(saved|null) — збережено чи скасовано */
 export function PostEditBox({ post, onDone }: { post: Post; onDone: (saved: Post | null) => void }) {
   const [text, setText] = useState(post.content)
   const [pending, startTransition] = useTransition()
@@ -208,9 +205,7 @@ export function PostCard({
 }: {
   post: Post
   index?: number
-  /** щойно опублікований — з'являється згори */
   animate?: boolean
-  /** перша сторінка стрічки — каскад 40 мс */
   stagger?: boolean
 }) {
   const router = useRouter()

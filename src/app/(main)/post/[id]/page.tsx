@@ -21,7 +21,6 @@ async function loadPost(id: string): Promise<{ post: Post; replies: Post[] } | n
 }
 
 export async function generateMetadata({ params }: PageProps<"/post/[id]">): Promise<Metadata> {
-  // лише під час запиту: Supabase читає сесію (Date.now()) — у пререндері це заборонено
   await connection()
   const { id } = await params
   const post = (await loadPost(id))?.post
@@ -41,7 +40,6 @@ async function PostContent({ params }: { params: PageProps<"/post/[id]">["params
   const { id } = await params
   const data = await loadPost(id)
   if (!data) notFound()
-  // гість бачить сам пост (RLS віддає лише публічне), але без композера й дій
   let guest = false
   if (!isMockMode) {
     const { getSupabaseServerClient } = await import("@/lib/supabase/server")

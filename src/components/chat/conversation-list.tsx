@@ -17,7 +17,6 @@ import { useRealtime } from "@/hooks/useRealtime"
 import { NewMessageDialog } from "./new-message-dialog"
 import { useI18n } from "@/lib/i18n/context"
 
-/** Аватар розмови: група — коло з іконкою, пряма — аватар співрозмовника */
 function ConversationAvatar({ c }: { c: Conversation }) {
   if (c.group)
     return (
@@ -37,7 +36,6 @@ export function ConversationList({ conversations, activeId, meId = "u_me" }: { c
   const router = useRouter()
   const [newOpen, setNewOpen] = useState(false)
   const [query, setQuery] = useState("")
-  // Supabase: нове повідомлення в будь-якій моїй розмові (RLS) → оновити список і лічильники
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (refreshTimer.current) clearTimeout(refreshTimer.current) }, [])
   useRealtime<{ id: string }>({

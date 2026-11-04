@@ -5,7 +5,6 @@ import { createPortal } from "react-dom"
 import { AnimatePresence, motion } from "framer-motion"
 import { ChevronLeft, ChevronRight, Download, X } from "lucide-react"
 
-/** Повноекранний переглядач фото поста: стрілки, клавіатура, свайпи, лічильник. */
 export function PhotoLightbox({
   photos,
   index,
@@ -30,7 +29,6 @@ export function PhotoLightbox({
     return () => window.removeEventListener("keydown", onKey)
   }, [next, prev, onClose])
 
-  // не даємо сторінці скролитися під повноекранним переглядом
   useEffect(() => {
     const prev = document.body.style.overflow
     document.body.style.overflow = "hidden"
@@ -39,7 +37,6 @@ export function PhotoLightbox({
     }
   }, [])
 
-  // свайпи на телефоні
   const touchX = useRef(0)
   const onStart = (e: React.TouchEvent) => {
     touchX.current = e.touches[0].clientX
@@ -65,7 +62,6 @@ export function PhotoLightbox({
       onTouchStart={onStart}
       onTouchEnd={onEnd}
     >
-      {/* верх: лічильник і дії */}
       <div className="flex items-center justify-between p-3 text-white" onClick={(e) => e.stopPropagation()}>
         <span className="font-mono text-sm tabular">
           {i + 1} / {photos.length}
@@ -90,7 +86,6 @@ export function PhotoLightbox({
         </span>
       </div>
 
-      {/* фото */}
       <div className="relative flex flex-1 items-center justify-center overflow-hidden px-2 pb-4">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
@@ -135,7 +130,6 @@ export function PhotoLightbox({
         )}
       </div>
 
-      {/* мініатюри, якщо фото кілька */}
       {photos.length > 1 && (
         <div className="flex justify-center gap-2 overflow-x-auto p-3" onClick={(e) => e.stopPropagation()}>
           {photos.map((p, idx) => (

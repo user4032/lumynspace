@@ -1,5 +1,3 @@
--- 0025: приватність спільнот — видимий список учасників і гільдія під дописом.
--- Ідемпотентно: можна запускати повторно.
 
 alter table public.communities
   add column if not exists members_visible boolean not null default true;

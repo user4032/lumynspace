@@ -16,7 +16,6 @@ type Star = {
 type Wave = { x: number; y: number; started: number }
 type InputFlash = { x: number; y: number; started: number; latest: number }
 
-/** A quiet, interactive silver star field used only on the auth screen. */
 export function AuthCosmos({ children }: { children: ReactNode }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -178,7 +177,6 @@ export function AuthCosmos({ children }: { children: ReactNode }) {
         }
       }
 
-      // A few fine links gather around the pointer like a tiny living constellation.
       if (nearby.length) {
         nearby.sort((a, b) => a.distance - b.distance)
         const links = nearby.slice(0, 7)

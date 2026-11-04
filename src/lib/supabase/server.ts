@@ -10,14 +10,6 @@ import { redirect } from "next/navigation"
 import { assuranceDecision } from "@/lib/auth-assurance"
 import { isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env"
 
-/**
- * Серверний клієнт Supabase (Server Components, Server Actions, Route Handlers).
- * Повертає null у демо-режимі.
- *
- * `connection()` — лише під час справжнього запиту: auth-клієнт Supabase
- * перевіряє строк дії сесії через Date.now(), а Next (cacheComponents) забороняє
- * це під час пререндеру (зокрема generateMetadata з cookies сесії).
- */
 export const getSupabaseServerClient = cache(async (options?: { allowPendingMfa?: boolean }): Promise<SupabaseClient<Database> | null> => {
   if (!isSupabaseConfigured) return null
   await connection()
@@ -34,7 +26,6 @@ export const getSupabaseServerClient = cache(async (options?: { allowPendingMfa?
             cookieStore.set(name, value, options)
           )
         } catch {
-          // Виклик із Server Component — ігноруємо: сесію оновлює proxy.ts
         }
       },
     },

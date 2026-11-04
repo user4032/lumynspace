@@ -25,7 +25,6 @@ import { timeAgo } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { useNow } from "@/hooks/useNow"
 
-/** Повноекранний переглядач сторіс: прогрес-бари, автоперехід, тапи вліво/вправо, взаємодії. */
 export function StoryViewer({
   groups,
   startIndex,
@@ -45,7 +44,6 @@ export function StoryViewer({
   const now = useNow()
   const group = groups[gi]
 
-  // взаємодії глядача (перекривають дані зі стрічки після натискання)
   const [lightOverride, setLightOverride] = useState<Record<string, { on: boolean; count: number }>>({})
   const [reactionOverride, setReactionOverride] = useState<Record<string, string | null>>({})
   const [lightPending, setLightPending] = useState(false)
@@ -56,11 +54,9 @@ export function StoryViewer({
   const [sending, setSending] = useState(false)
   const [lightPulse, setLightPulse] = useState(0)
   const [reactionBurst, setReactionBurst] = useState<{ emoji: string; id: number } | null>(null)
-  // перебіг показу поточного сторіс (0..1) для верхнього прогресу й таймера
   const [progress, setProgress] = useState(0)
   const [videoTime, setVideoTime] = useState(0)
   const [videoDuration, setVideoDuration] = useState(0)
-  // статистика автора
   const [insightsOpen, setInsightsOpen] = useState(false)
   const [insights, setInsights] = useState<StoryInsights | null>(null)
   const [insightsLoading, setInsightsLoading] = useState(false)
@@ -69,7 +65,6 @@ export function StoryViewer({
     setSi((s) => {
       if (!group) return s
       if (s + 1 < group.stories.length) return s + 1
-      // наступний автор або закриття
       if (gi + 1 < groups.length) {
         setGi(gi + 1)
         return 0
@@ -87,7 +82,6 @@ export function StoryViewer({
     }
   }
 
-  // позначаємо переглянутими (по одному запиту на сторіс, мовчки)
   useEffect(() => {
     const st = group?.stories[si]
     if (!st || st.seen || seenIds.current.has(st.id)) return
@@ -100,7 +94,6 @@ export function StoryViewer({
   const isVideo = story?.mime.startsWith("video/") ?? false
   const paused = composerFocused || editorMenuOpen || reactionOpen || insightsOpen
 
-  // новий сторіс — чистий композер і закрита статистика
   /* eslint-disable react-hooks/set-state-in-effect -- навмисне скидання тимчасового UI при зміні сторіс */
   useEffect(() => {
     setReply("")
@@ -115,7 +108,6 @@ export function StoryViewer({
   }, [storyId])
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  // автоперехід для картинок + живий прогрес (пауза, поки відповідаємо / обираємо реакцію / дивимось статистику)
   useEffect(() => {
     if (!story || isVideo || paused) return
     const total = Math.max(3, story.durationSec) * 1000
@@ -136,7 +128,6 @@ export function StoryViewer({
     return () => clearInterval(t)
   }, [story, isVideo, paused, next])
 
-  // відео теж ставимо на паузу під час взаємодій
   useEffect(() => {
     const v = videoRef.current
     if (!v) return
@@ -144,13 +135,11 @@ export function StoryViewer({
     else void v.play().catch(() => undefined)
   }, [paused, storyId])
 
-  // Esc
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if(e.defaultPrevented || editorMenuOpen)return
       if (e.key === "Escape") return onClose()
       const target = e.target as HTMLElement | null
-      // стрілки в полі відповіді мають рухати каретку, а не гортати сторіс
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return
       if (e.key === "ArrowRight") next()
       if (e.key === "ArrowLeft") prev()
@@ -226,9 +215,7 @@ export function StoryViewer({
         aria-modal="true"
         aria-label={`Історії ${group.author.name}`}
       >
-        {/* центр: вертикальне медіа */}
         <div className="relative h-full max-h-dvh w-full max-w-md overflow-hidden sm:h-[92dvh] sm:rounded-2xl">
-          {/* прогрес */}
           <div className="absolute inset-x-0 top-0 z-20 flex gap-1 p-2.5">
             {group.stories.map((s, i) => (
               <span key={s.id} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/20 shadow-[0_0_0_1px_rgb(0_0_0/0.2)]">
@@ -243,7 +230,6 @@ export function StoryViewer({
             ))}
           </div>
 
-          {/* шапка */}
           <div className="absolute inset-x-0 top-4 z-20 mt-2 flex items-center gap-2.5 px-4 pt-2 text-white">
             <Link href={`/${group.author.username}`} onClick={onClose} className="flex min-w-0 items-center gap-2.5">
               <UserAvatar user={group.author} size="md" className="rounded-full ring-1 ring-white/30" />
@@ -306,7 +292,6 @@ export function StoryViewer({
             </span>
           </div>
 
-          {/* медіа */}
           {isVideo ? (
             <video
               ref={videoRef}
@@ -332,7 +317,6 @@ export function StoryViewer({
             <img key={story.id} src={story.mediaUrl} alt={articlePlainText(story.caption ?? "")} className="size-full bg-black object-contain" />
           )}
 
-          {/* низ: підпис + реакції + відповідь + світло */}
           {(story.caption || !group.isMe) && (
             <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-3 pt-10 pb-3 text-white">
               {story.caption && <p className="mb-2 text-center text-sm"><RichText text={story.caption}/></p>}
@@ -517,7 +501,6 @@ export function StoryViewer({
             </div>
           )}
 
-          {/* навігація: тап-зони + стрілки */}
           <button type="button" aria-label="Попередня" onClick={prev} className="absolute inset-y-0 left-0 z-10 w-1/4" />
           <button type="button" aria-label="Наступна" onClick={next} className="absolute inset-y-0 right-0 z-10 w-1/4" />
           {gi > 0 && (
@@ -547,7 +530,6 @@ export function StoryViewer({
             </button>
           )}
 
-          {/* статистика автора */}
           {insightsOpen && (
             <div className="absolute inset-0 z-30 flex flex-col bg-black/90 text-white backdrop-blur-sm">
               <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
@@ -634,7 +616,6 @@ export function StoryViewer({
   )
 }
 
-/** 0:05 — хвилини:секунди для таймера програвання. */
 function clock(seconds: number) {
   const total = Math.max(0, Math.floor(seconds))
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`

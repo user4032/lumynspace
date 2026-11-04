@@ -9,7 +9,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
   if (!client) return new Response(null, { status: 503 })
   const name = path.join("/")
   const { data: allowed, error } = await client.rpc("can_access_post_media", { p_name: name })
-  // No service-role access until the caller's own RLS-aware authorization succeeds.
   if (error || allowed !== true) return new Response(null, { status: 404, headers: { "Cache-Control": "private, no-store" } })
   const admin = getSupabaseAdminClient()
   if (!admin) return new Response(null, { status: 503 })
@@ -24,7 +23,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
       return new Response(null, { status: [404, 416].includes(response.status) ? response.status : 502 })
     }
     const mime = response.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase()
-    // Never turn user-uploaded HTML/SVG into executable content on the app origin.
     if (!mime || !["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "video/mp4", "video/webm", "video/quicktime"].includes(mime)) {
       await response.body?.cancel()
       return new Response(null, { status: 415, headers: { "Cache-Control": "private, no-store" } })

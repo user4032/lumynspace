@@ -1,4 +1,3 @@
-/** PostgREST returns plain error objects rather than Error instances. */
 export function feedErrorMessage(error: unknown): string {
   if (error && typeof error === "object" && "code" in error) {
     const code = String(error.code)

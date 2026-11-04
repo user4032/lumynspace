@@ -1,4 +1,3 @@
-/** Палітра акцентів профілю. Перший — фірмовий колір Lumyn. */
 export const ACCENTS: { name: string; value: string }[] = [
   { name: "Електрик", value: "#3b8eff" },
   { name: "Фіолет", value: "#8b5cf6" },
@@ -16,7 +15,6 @@ export function isHexColor(v: string) {
   return /^#[0-9a-f]{6}$/i.test(v)
 }
 
-/** Текст поверх акценту: чорний для світлих кольорів, білий для темних. */
 export function accentForeground(hex: string) {
   if (!isHexColor(hex)) return "#ffffff"
   const n = parseInt(hex.slice(1), 16)
@@ -28,7 +26,6 @@ export function accentForeground(hex: string) {
   return lum > 0.33 ? "#0a0a0a" : "#ffffff"
 }
 
-/** CSS-змінні акценту для обгортки (профіль, картка, прев'ю). */
 export function accentVars(hex: string | undefined | null): React.CSSProperties {
   const c = hex && isHexColor(hex) ? hex : DEFAULT_ACCENT
   return { "--accent-user": c, "--accent-user-fg": accentForeground(c) } as React.CSSProperties

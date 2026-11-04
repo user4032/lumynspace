@@ -8,13 +8,8 @@ import { VERIFIED_PATH } from "@/components/verified-path"
 
 const HOVER_DELAY = 250
 
-/** мишка з точним курсором → ховер-підказка; інакше (телефон) — тап */
 const canHover = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches
 
-/**
- * Печатка верифікації з підказкою: ховер на десктопі, тап на телефоні.
- * Тап не веде на профіль — лише показує/ховає підказку.
- */
 export function VerifiedBadgeHint({ className, shimmer = true }: { className?: string; shimmer?: boolean }) {
   const [open, setOpen] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -40,7 +35,6 @@ export function VerifiedBadgeHint({ className, shimmer = true }: { className?: s
       <PopoverTrigger
         asChild
         onClick={(e) => {
-          // підказка замість переходу на профіль/пост
           e.preventDefault()
           e.stopPropagation()
           if (!canHover()) setOpen((o) => !o)

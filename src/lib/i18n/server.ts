@@ -18,7 +18,6 @@ export function createTranslator(locale: Locale): Translator {
   }
 }
 
-/** Мова з cookie. Викликати лише в запитах (Server Components / Actions). */
 export async function getLocale(): Promise<Locale> {
   const store = await cookies()
   return resolveLocale(store.get(LOCALE_COOKIE)?.value)

@@ -12,7 +12,6 @@ import { useI18n } from "@/lib/i18n/context"
 
 type Person = { id: string; username: string; name: string; avatarUrl: string | null }
 
-/** «Додати до групи»: пошук людей, мультивибір, без тих, хто вже в групі. */
 export function AddGroupMembersDialog({
   open,
   onOpenChange,
@@ -22,7 +21,6 @@ export function AddGroupMembersDialog({
   open: boolean
   onOpenChange: (v: boolean) => void
   convId: string
-  /** id усіх поточних учасників (включно зі мною) */
   existingIds: string[]
 }) {
   const { t } = useI18n()

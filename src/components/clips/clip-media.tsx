@@ -20,7 +20,6 @@ export function ClipAudioControls({ audio, onChange }: { audio: ClipAudio; onCha
   </div>
 }
 
-/** Every clip receives the feed's shared audio state; only visible media plays. */
 export function ClipMedia({ src, preload, audio, autoplay = true }: { src: string; preload: "auto" | "metadata"; audio: ClipAudio; autoplay?: boolean }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const backgroundRef = useRef<HTMLVideoElement>(null)

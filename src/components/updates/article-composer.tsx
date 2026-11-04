@@ -71,7 +71,6 @@ export function ArticleComposer({ content, onChange, title, summary, categoryLab
   function shortcut(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return
     const key = event.key.toLowerCase()
-    // event.code also works while typing with the Ukrainian keyboard layout.
     const code = event.code
     if (event.shiftKey && (key === "s" || code === "KeyS")) { event.preventDefault(); inline("spoiler"); return }
     if (event.shiftKey) return

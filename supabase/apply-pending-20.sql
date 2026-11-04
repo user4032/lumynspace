@@ -1,15 +1,8 @@
--- apply-pending-20: уривок 0004, якого немає в живій БД.
--- Симптоми: приватні спільноти не видно в каталозі/профілі, а запити
--- на вступ падають із "Could not find the table public.community_join_requests".
--- Ідемпотентно: можна запускати повторно.
 
--- ── 1. Приватні спільноти видимі всім (назва, опис, лічильник) ───────
--- Дописи й учасники далі закриває can_view_community() / members_select_visible.
 drop policy if exists communities_select_visible on public.communities;
 drop policy if exists communities_select_all on public.communities;
 create policy communities_select_all on public.communities for select using (true);
 
--- ── 2. Запити на вступ ──────────────────────────────────────────────
 create table if not exists public.community_join_requests (
   community_id uuid not null references public.communities (id) on delete cascade,
   user_id      uuid not null default auth.uid() references public.profiles (id) on delete cascade,
@@ -34,7 +27,6 @@ drop policy if exists join_requests_delete on public.community_join_requests;
 create policy join_requests_delete on public.community_join_requests for delete to authenticated
   using (user_id = auth.uid() or public.community_role_of(community_id) in ('owner', 'admin', 'mod'));
 
--- ── 3. Схвалення / відхилення запиту ────────────────────────────────
 create or replace function public.respond_join_request(p_community uuid, p_user uuid, p_accept boolean)
 returns void language plpgsql security definer set search_path = ''
 as $$
@@ -53,10 +45,8 @@ begin
   end if;
 end $$;
 
--- ── 4. Права ────────────────────────────────────────────────────────
 grant select, insert, delete on public.community_join_requests to authenticated;
 revoke execute on function public.respond_join_request(uuid, uuid, boolean) from public, anon;
 grant execute on function public.respond_join_request(uuid, uuid, boolean) to authenticated;
 
--- PostgREST кешує схему: після створення таблиці/функції хай перечитає.
 notify pgrst, 'reload schema';

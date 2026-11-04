@@ -10,7 +10,6 @@ type SyntaxNode = {
 }
 type Token = { marker: "||" | "++" } | { node: SyntaxNode }
 
-/** Formatting across Markdown nodes; escaped delimiters and code remain literal. */
 export function remarkArticleFormatting() {
   return (tree: Root, file: { value: unknown }) => {
     const source = String(file.value)
@@ -66,7 +65,6 @@ export function remarkArticleFormatting() {
   }
 }
 
-/** Keep spoiler contents out of cards and shared-link metadata. */
 export function articlePlainText(content: string) {
   return content.replace(/\\?\|\\?\|[\s\S]*?\\?\|\\?\|/g, "[прихований текст]")
     .replace(/```[^\n]*\n([\s\S]*?)```/g, "$1")
@@ -76,7 +74,6 @@ export function articlePlainText(content: string) {
     .replace(/[*_~`]|\+\+|\|/g, "").replace(/\s+/g, " ").trim()
 }
 
-/** Preserve offsets while excluding hidden/literal URLs from automatic embeds. */
 export function textForEmbeds(content:string){
   return content.replace(/(?<!`)(`+)[^]*?\1(?!`)/g,match=>" ".repeat(match.length))
     .replace(/\|\|[^]*?\|\|/g,match=>" ".repeat(match.length))

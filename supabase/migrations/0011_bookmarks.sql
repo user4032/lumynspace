@@ -1,5 +1,3 @@
--- 0011: закладки дописів (кнопка «Зберегти» під постом + сторінка /bookmarks)
--- Ідемпотентно: можна запускати повторно.
 
 create table if not exists public.bookmarks (
   user_id    uuid not null references public.profiles (id) on delete cascade,

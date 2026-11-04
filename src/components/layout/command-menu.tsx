@@ -63,7 +63,6 @@ function CommandMenu({ open, setOpen }: Ctx) {
   const [remote, setRemote] = React.useState<Remote>(EMPTY)
   const q = query.trim()
 
-  // Supabase: пошук по всіх профілях, спільнотах і дописах (з затримкою 250 мс)
   React.useEffect(() => {
     if (isMockMode || q.length < 2) return
     let alive = true
@@ -79,10 +78,8 @@ function CommandMenu({ open, setOpen }: Ctx) {
   }, [q])
   const found = !isMockMode && q.length >= 2 ? remote : EMPTY
 
-  // люди, яких я читаю + знайдені
   const follows = isMockMode ? users.slice(1) : (livePeople ?? [])
   const people = [...follows, ...found.people.filter((u) => !follows.some((f) => f.id === u.id))]
-  // спільноти: демо або знайдені; тренди — лише в демо
   const demoCommunities = isMockMode ? communities : found.communities
   const demoTrends = isMockMode ? trends.slice(0, 3) : []
 

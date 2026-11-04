@@ -1,5 +1,3 @@
--- 0022: прихована рамка "Злий" (evil) — видається лише кодами з адмінки, у каталозі її немає.
--- Додає ключ evil до дозволених у frame_codes (create_frame_codes перевіряє той самий список).
 
 alter table public.frame_codes drop constraint if exists frame_codes_frame_check;
 alter table public.frame_codes

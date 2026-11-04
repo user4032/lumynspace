@@ -45,7 +45,6 @@ const FOOTER = [
   },
 ]
 
-/** Спільна оболонка інформаційних сторінок: хедер-табси + футер. */
 export function LegalShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const mounted = useMounted()
@@ -54,7 +53,6 @@ export function LegalShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const client = getSupabaseBrowserClient()
     if (!client) return
-    // INITIAL_SESSION covers an existing login; later events also handle logout.
     const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
       setSignedIn(Boolean(session?.user && !session.user.is_anonymous))
     })

@@ -1,26 +1,12 @@
--- ════════════════════════════════════════════════════════════════════
---  Lumyn 0002 — MVP: «Світло» і Glow-дописи, аудиторія (близькі друзі / кола),
---  тюнер стрічки й ранжування «Для тебе», кастомізація профілю,
---  приватність (приватні акаунти, політика DM, неповнолітні), інвайти,
---  бронювання ніків, блок / мют / скарги.
---
---  Міграція безпечна для виконання в одній транзакції (Supabase SQL Editor,
---  `supabase db push`): нові значення enum використовуються лише всередині
---  тіл функцій, які виконуються пізніше.
--- ════════════════════════════════════════════════════════════════════
 
--- ── Налаштування механік (одне місце, щоб крутити баланс) ───────────
--- Тримайте синхронно з src/lib/glow.ts
 create or replace function public.glow_base_hours()     returns integer language sql stable as $$ select 24 $$;
 create or replace function public.glow_hours_per_light() returns integer language sql stable as $$ select 1 $$;
 create or replace function public.glow_max_hours()      returns integer language sql stable as $$ select 72 $$;
 create or replace function public.glow_permanent_at()   returns integer language sql stable as $$ select 25 $$;
 create or replace function public.invites_per_user()    returns integer language sql stable as $$ select 5 $$;
 create or replace function public.min_age()             returns integer language sql stable as $$ select 16 $$;
--- true → онбординг вимагає інвайт-код (закрита бета)
 create or replace function public.invite_only()         returns boolean language sql stable as $$ select true $$;
 
--- ── Нові типи ───────────────────────────────────────────────────────
 create type public.post_mode     as enum ('permanent', 'glow');
 create type public.post_audience as enum ('public', 'close_friends', 'circle');
 create type public.dm_policy     as enum ('everyone', 'followers', 'nobody');
@@ -34,9 +20,6 @@ alter type public.notification_type add value if not exists 'light';
 alter type public.notification_type add value if not exists 'friend_joined';
 alter type public.notification_type add value if not exists 'follow_request';
 
--- ════════════════════════════════════════════════════════════════════
---  1. likes → lights («Світло»)
--- ════════════════════════════════════════════════════════════════════
 drop view if exists public.feed_posts;
 drop trigger if exists likes_count  on public.likes;
 drop trigger if exists likes_notify on public.likes;
@@ -52,9 +35,6 @@ alter policy likes_delete_own on public.lights rename to lights_delete_own;
 
 alter table public.posts rename column like_count to light_count;
 
--- ════════════════════════════════════════════════════════════════════
---  2. Нові колонки
--- ════════════════════════════════════════════════════════════════════
 alter table public.posts
   add column mode       public.post_mode     not null default 'permanent',
   add column expires_at timestamptz,
@@ -68,10 +48,8 @@ alter table public.profiles
   add column accent_color      text not null default '#3b8eff' check (accent_color ~ '^#[0-9a-f]{6}$'),
   add column banner_style      text not null default 'aurora'
                                check (banner_style in ('aurora', 'mesh', 'grid', 'image', 'solid')),
-  -- {"top4": [uuid, …], "now_playing": {"title": "…", "artist": "…"} }
   add column widgets           jsonb not null default '{}'::jsonb check (jsonb_typeof(widgets) = 'object'),
   add column status_expires_at timestamptz,
-  -- {"social": 0..1 (0 = друзі, 1 = рекомендації), "media": 0..1 (0 = текст, 1 = медіа)}
   add column feed_prefs        jsonb not null default '{"social": 0.5, "media": 0.5}'::jsonb
                                check (jsonb_typeof(feed_prefs) = 'object'),
   add column birth_year        smallint check (birth_year between 1900 and 2100),
@@ -83,9 +61,6 @@ alter table public.profiles
 alter table public.follows
   add column status public.follow_status not null default 'accepted';
 
--- ════════════════════════════════════════════════════════════════════
---  3. Нові таблиці
--- ════════════════════════════════════════════════════════════════════
 create table public.close_friends (
   owner_id   uuid not null references public.profiles (id) on delete cascade,
   friend_id  uuid not null references public.profiles (id) on delete cascade,
@@ -94,7 +69,6 @@ create table public.close_friends (
   check (owner_id <> friend_id)
 );
 
--- Кола (v0.2: власні аудиторії з окремою «персоною»)
 create table public.circles (
   id         uuid primary key default gen_random_uuid(),
   owner_id   uuid not null default auth.uid() references public.profiles (id) on delete cascade,
@@ -154,7 +128,6 @@ create table public.reports (
   resolved_at timestamptz
 );
 
--- ── Індекси ─────────────────────────────────────────────────────────
 create index posts_glow_expires_idx      on public.posts (expires_at) where mode = 'glow';
 create index posts_light_count_idx       on public.posts (light_count desc, created_at desc) where reply_to is null;
 create index close_friends_friend_idx    on public.close_friends (friend_id);
@@ -164,9 +137,6 @@ create index blocks_blocked_idx          on public.blocks (blocked_id);
 create index reports_status_created_idx  on public.reports (status, created_at desc);
 create index follows_pending_idx         on public.follows (following_id) where status = 'pending';
 
--- ════════════════════════════════════════════════════════════════════
---  4. Допоміжні функції (security definer — без рекурсії RLS)
--- ════════════════════════════════════════════════════════════════════
 create or replace function public.is_blocked_between(a uuid, b uuid)
 returns boolean language sql stable security definer set search_path = ''
 as $$
@@ -185,16 +155,10 @@ as $$
   )
 $$;
 
-/** Вік за роком народження (грубо, без дня/місяця — для MVP достатньо). */
 create or replace function public.age_from_birth_year(y smallint)
 returns integer language sql stable
 as $$ select case when y is null then null else extract(year from now())::int - y end $$;
 
-/**
- * Чи може поточний користувач бачити допис. Єдине джерело правди для
- * posts / lights / poll_votes: спільнота, термін Glow, аудиторія,
- * приватний акаунт, блокування.
- */
 create or replace function public.can_view_post(pid uuid)
 returns boolean language sql stable security definer set search_path = ''
 as $$
@@ -226,7 +190,6 @@ as $$
   )
 $$;
 
-/** Чи можна написати користувачу (політика DM + блокування). */
 create or replace function public.can_dm(sender uuid, recipient uuid)
 returns boolean language sql stable security definer set search_path = ''
 as $$
@@ -236,7 +199,6 @@ as $$
        select case r.dm_policy
          when 'everyone'  then true
          when 'nobody'    then false
-         -- «followers»: схвалені читачі отримувача або ті, кого читає сам отримувач
          else public.is_accepted_follower(sender, recipient)
            or public.is_accepted_follower(recipient, sender)
        end
@@ -244,11 +206,7 @@ as $$
      ), false)
 $$;
 
--- ════════════════════════════════════════════════════════════════════
---  5. Тригери
--- ════════════════════════════════════════════════════════════════════
 
--- 5.1 Нормалізація нового допису: клієнт не може задати термін, лічильники чи дату.
 create or replace function public.posts_before_insert()
 returns trigger language plpgsql set search_path = ''
 as $$
@@ -268,10 +226,6 @@ end $$;
 create trigger posts_normalize before insert on public.posts
   for each row execute function public.posts_before_insert();
 
--- 5.2 Світло: лічильник + подовження життя Glow + перетворення на постійний.
---  expires_at = min(created_at + base + light_count·per_light, created_at + max)
---  Формула детермінована: «світло → прибрав → світло» не накручує час.
---  На permanent_at світла допис стає постійним назавжди (не відкочується).
 create or replace function public.apply_light_change()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -308,7 +262,6 @@ declare
   author uuid;
 begin
   select author_id into author from public.posts where id = new.post_id;
-  -- одне сповіщення на пару (хто, допис): «світло → прибрав → світло» не спамить
   if author is not null and author <> new.user_id and not exists (
        select 1 from public.notifications
        where type = 'light'::public.notification_type and actor_id = new.user_id and post_id = new.post_id) then
@@ -321,7 +274,6 @@ end $$;
 create trigger lights_notify after insert on public.lights
   for each row execute function public.notify_on_light();
 
--- 5.3 Підписки: приватний акаунт → запит (pending), лічильники лише для accepted.
 create or replace function public.follows_before_insert()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -379,7 +331,6 @@ drop trigger if exists follows_notify on public.follows;
 create trigger follows_notify after insert or update of status on public.follows
   for each row execute function public.notify_on_follow();
 
--- Акаунт став публічним → усі запити автоматично схвалюються
 create or replace function public.accept_pending_on_public()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -393,7 +344,6 @@ end $$;
 create trigger profiles_accept_pending after update of is_private on public.profiles
   for each row execute function public.accept_pending_on_public();
 
--- 5.4 Блокування розриває підписки, «близьких друзів» і членство в колах в обидва боки.
 create or replace function public.on_block()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -414,7 +364,6 @@ end $$;
 create trigger blocks_after_insert after insert on public.blocks
   for each row execute function public.on_block();
 
--- 5.5 Сповіщення не створюються між заблокованими і від заглушених.
 create or replace function public.notifications_guard()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -429,8 +378,6 @@ end $$;
 create trigger notifications_guard before insert on public.notifications
   for each row execute function public.notifications_guard();
 
--- 5.6 Неповнолітні (16–17): приватний акаунт і DM лише від читачів за замовчуванням.
---     Рік народження задається один раз; неповнолітнім недоступна політика «усі».
 create or replace function public.profiles_privacy_defaults()
 returns trigger language plpgsql set search_path = ''
 as $$
@@ -459,7 +406,6 @@ end $$;
 create trigger profiles_privacy before insert or update on public.profiles
   for each row execute function public.profiles_privacy_defaults();
 
--- 5.7 Інвайти: не більше invites_per_user() на користувача.
 create or replace function public.invites_limit()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -475,7 +421,6 @@ end $$;
 create trigger invites_limit before insert on public.invites
   for each row execute function public.invites_limit();
 
--- 5.8 Скарги: статус задає лише модерація.
 create or replace function public.reports_before_insert()
 returns trigger language plpgsql set search_path = ''
 as $$
@@ -489,11 +434,7 @@ end $$;
 create trigger reports_normalize before insert on public.reports
   for each row execute function public.reports_before_insert();
 
--- ════════════════════════════════════════════════════════════════════
---  6. RPC
--- ════════════════════════════════════════════════════════════════════
 
-/** Згенерувати інвайт-код (XXXX-XXXX). Ліміт перевіряє тригер. */
 create or replace function public.create_invite()
 returns text language plpgsql security definer set search_path = ''
 as $$
@@ -515,7 +456,6 @@ begin
   return c;
 end $$;
 
-/** Чи вільний нік (не зайнятий профілем і не заброньований). Доступно анонімам для лендінгу. */
 create or replace function public.is_handle_available(p_handle text)
 returns boolean language sql stable security definer set search_path = ''
 as $$
@@ -524,7 +464,6 @@ as $$
      and not exists (select 1 from public.reserved_handles where handle = p_handle)
 $$;
 
-/** Вейтліст: забронювати нік на пошту (одна бронь на пошту). */
 create or replace function public.reserve_handle(p_handle text, p_email text)
 returns boolean language plpgsql security definer set search_path = ''
 as $$
@@ -539,10 +478,6 @@ begin
   return found;
 end $$;
 
-/**
- * Онбординг: нік, рік народження, інвайт, акцент.
- * Нік, заброньований на вейтлісті, може забрати лише власник тієї ж пошти.
- */
 create or replace function public.complete_onboarding(
   p_username    text,
   p_birth_year  smallint,
@@ -598,13 +533,11 @@ begin
   if inviter is not null then
     insert into public.notifications (recipient_id, actor_id, type)
     values (inviter, me, 'friend_joined'::public.notification_type);
-    -- той, хто запросив, і новачок одразу читають одне одного
     insert into public.follows (follower_id, following_id) values (me, inviter) on conflict do nothing;
     insert into public.follows (follower_id, following_id) values (inviter, me) on conflict do nothing;
   end if;
 end $$;
 
-/** Схвалити / відхилити запит на підписку. */
 create or replace function public.respond_follow_request(p_follower uuid, p_accept boolean)
 returns void language plpgsql security definer set search_path = ''
 as $$
@@ -619,7 +552,6 @@ begin
   end if;
 end $$;
 
--- DM: перевизначаємо з урахуванням політики та блокувань
 create or replace function public.start_direct_conversation(other_user uuid)
 returns uuid
 language plpgsql security definer set search_path = ''
@@ -651,8 +583,6 @@ begin
   return conv;
 end $$;
 
--- Автоматичний нік при реєстрації не забирає заброньовані на вейтлісті ніки
--- (крім випадку, коли пошта збігається з бронню).
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql security definer set search_path = ''
@@ -694,9 +624,6 @@ begin
   return new;
 end $$;
 
--- ════════════════════════════════════════════════════════════════════
---  7. Стрічки
--- ════════════════════════════════════════════════════════════════════
 create view public.feed_posts
 with (security_invoker = true) as
 select
@@ -710,13 +637,6 @@ select
 from public.posts p
 join public.profiles pr on pr.id = p.author_id;
 
-/**
- * «Для тебе»: ранжування з вагами з profiles.feed_prefs.
- *   social: 0 → більше друзів, 1 → більше рекомендацій
- *   media:  0 → більше тексту, 1 → більше фото/коду/опитувань
- * security invoker: RLS (аудиторія, Glow, блоки, приватність) діє автоматично.
- * Повертає причину показу для рекомендованих (не від тих, кого ви читаєте).
- */
 create or replace function public.for_you_feed(p_limit integer default 20, p_offset integer default 0)
 returns table (
   post_id         uuid,
@@ -755,7 +675,6 @@ as $$
   ),
   scored as (
     select c.*,
-      -- свіжість: ~0.66 на старті, ~0.15 через добу
       (1.0::float8 / power(c.age_h + 2.0, 0.6)
       * (case when c.followed
               then 1.0 + 2.0 * (1.0 - me.social)
@@ -788,7 +707,6 @@ as $$
   limit least(greatest(p_limit, 1), 100) offset greatest(p_offset, 0)
 $$;
 
-/** «Підписки»: хронологічно, лише схвалені підписки + власні, без заглушених. */
 create or replace function public.following_feed(p_limit integer default 20, p_before timestamptz default null)
 returns setof public.feed_posts
 language sql stable security invoker set search_path = ''
@@ -802,9 +720,6 @@ as $$
   limit least(greatest(p_limit, 1), 100)
 $$;
 
--- ════════════════════════════════════════════════════════════════════
---  8. RLS
--- ════════════════════════════════════════════════════════════════════
 alter table public.close_friends    enable row level security;
 alter table public.circles          enable row level security;
 alter table public.circle_members   enable row level security;
@@ -814,7 +729,6 @@ alter table public.blocks           enable row level security;
 alter table public.mutes            enable row level security;
 alter table public.reports          enable row level security;
 
--- posts: видимість через can_view_post (аудиторія, Glow, приватність, блоки)
 drop policy if exists posts_select_visible on public.posts;
 create policy posts_select_visible on public.posts for select
   using (public.can_view_post(id));
@@ -829,11 +743,9 @@ create policy posts_insert_author on public.posts for insert to authenticated
     and (repost_of is null or public.can_view_post(repost_of))
   );
 
--- lights: як і раніше, але видимість через can_view_post (термін Glow, блоки…)
 drop policy if exists lights_select on public.lights;
 create policy lights_select on public.lights for select using (public.can_view_post(post_id));
 
--- follows: бачимо схвалені всім, pending — лише учасникам; схвалює той, на кого підписуються
 drop policy if exists follows_select_all on public.follows;
 create policy follows_select_visible on public.follows for select
   using (status = 'accepted' or follower_id = auth.uid() or following_id = auth.uid());
@@ -842,12 +754,10 @@ create policy follows_accept_by_target on public.follows for update to authentic
 create policy follows_remove_follower on public.follows for delete to authenticated
   using (following_id = auth.uid());
 
--- profiles: заблоковані не бачать профіль один одного
 drop policy if exists profiles_select_all on public.profiles;
 create policy profiles_select_visible on public.profiles for select
   using (auth.uid() is null or id = auth.uid() or not public.is_blocked_between(auth.uid(), id));
 
--- messages: не можна писати, якщо є блокування з будь-ким у розмові
 drop policy if exists messages_insert_member on public.messages;
 create policy messages_insert_member on public.messages for insert to authenticated
   with check (
@@ -861,12 +771,10 @@ create policy messages_insert_member on public.messages for insert to authentica
     )
   );
 
--- close_friends: список бачить і змінює лише власник
 create policy close_friends_owner on public.close_friends for all to authenticated
   using (owner_id = auth.uid())
   with check (owner_id = auth.uid() and not public.is_blocked_between(owner_id, friend_id));
 
--- circles / circle_members
 create policy circles_owner on public.circles for all to authenticated
   using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 create policy circle_members_owner on public.circle_members for all to authenticated
@@ -875,7 +783,6 @@ create policy circle_members_owner on public.circle_members for all to authentic
 create policy circle_members_self_read on public.circle_members for select to authenticated
   using (user_id = auth.uid());
 
--- invites
 create policy invites_select_own on public.invites for select to authenticated
   using (inviter_id = auth.uid() or used_by = auth.uid());
 create policy invites_insert_own on public.invites for insert to authenticated
@@ -883,26 +790,21 @@ create policy invites_insert_own on public.invites for insert to authenticated
 create policy invites_delete_unused on public.invites for delete to authenticated
   using (inviter_id = auth.uid() and used_by is null);
 
--- reserved_handles: лише через reserve_handle(); прямий доступ закрито (пошти не витікають)
--- (RLS увімкнено, політик немає → anon/authenticated не бачать і не пишуть напряму)
 
--- blocks / mutes
 create policy blocks_own on public.blocks for all to authenticated
   using (blocker_id = auth.uid()) with check (blocker_id = auth.uid());
 create policy mutes_own on public.mutes for all to authenticated
   using (muter_id = auth.uid()) with check (muter_id = auth.uid());
 
--- reports: створити й побачити свої; розгляд — service_role / модератори
 create policy reports_insert_own on public.reports for insert to authenticated
   with check (reporter_id = auth.uid());
 create policy reports_select_own on public.reports for select to authenticated
   using (reporter_id = auth.uid());
 
--- ── Привілеї на рівні колонок ───────────────────────────────────────
 revoke update on public.profiles from anon, authenticated;
 grant  update (display_name, avatar_url, cover_url, bio, status, status_expires_at, location, website,
                accent_color, banner_style, widgets, feed_prefs, birth_year, is_private, dm_policy)
-  on public.profiles to authenticated;   -- username і onboarded_at — лише через complete_onboarding
+  on public.profiles to authenticated;
 
 revoke update on public.posts from anon, authenticated;
 grant  update (content, media) on public.posts to authenticated;
@@ -926,11 +828,6 @@ grant  execute on function public.following_feed(integer, timestamptz)   to auth
 grant  execute on function public.is_handle_available(text)              to anon, authenticated;
 grant  execute on function public.reserve_handle(text, text)             to anon, authenticated;
 
--- ════════════════════════════════════════════════════════════════════
---  9. Прибирання згаслих Glow-дописів (pg_cron, якщо доступний)
---     Згаслі одразу ховаються RLS; фізично видаляються через 7 днів
---     (автор ще бачить їх у своєму «архіві»).
--- ════════════════════════════════════════════════════════════════════
 create or replace function public.purge_expired_glow()
 returns integer language plpgsql security definer set search_path = ''
 as $$

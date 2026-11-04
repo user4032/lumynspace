@@ -21,7 +21,6 @@ const components:Components={
     : <a href={href} target="_blank" rel="noreferrer noopener" className="text-brand hover:underline">{children}</a>,
 }
 
-/** Safe inline formatting; the output stays valid even inside a caption paragraph. */
 export function RichText({text}:{text:string}){
   return <span className="whitespace-normal"><Markdown
     remarkPlugins={[[remarkGfm,{singleTilde:false}],remarkArticleFormatting,remarkPostLinks,remarkBreaks]}

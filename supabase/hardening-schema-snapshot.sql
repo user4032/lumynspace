@@ -1,4 +1,3 @@
--- Recovery metadata only. This is NOT a backup of database rows, Auth users or Storage bytes.
 create schema if not exists lumyn_private;
 revoke all on schema lumyn_private from public,anon,authenticated;
 create table if not exists lumyn_private.schema_restore_points (

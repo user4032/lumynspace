@@ -11,12 +11,9 @@ import { cn } from "@/lib/utils"
 import { getProfileEmbed, type ProfileEmbed } from "@/lib/actions/social"
 import { useI18n } from "@/lib/i18n/context"
 
-/** Спільний кеш на сесію: однакові посилання в чаті не смикають сервер щоразу. */
 const cache = new Map<string, ProfileEmbed | null>()
 
-/** Embed профілю під повідомленням: аватар, статистика й останній допис. */
 export function ProfileLinkPreview({ url }: { url: string }) {
-  // key — щоб при зміні URL стан перечитувався з кешу, а не змінювався в ефекті
   return <ProfileEmbedCard key={url} url={url} />
 }
 

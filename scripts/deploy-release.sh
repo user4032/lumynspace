@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Run on the existing Lumyn Ubuntu host. This release keeps DB-dependent features disabled.
 set -euo pipefail
 archive=${1:?archive required}
 release=${2:?git SHA required}
@@ -24,7 +23,6 @@ for name in .env .env.production .env.production.local; do
 done
 key_file=/home/ubuntu/.lumyn-server-actions.key
 if [ ! -f "$key_file" ]; then
-  # Bootstrap from the active build so unchanged action IDs survive this rollout.
   node - "$current/.next/server/server-reference-manifest.json" "$key_file" <<'JS'
 const fs = require('node:fs');
 const manifest = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
@@ -46,7 +44,6 @@ npm run build
 node scripts/verify-action-continuity.mjs "$current/.next/server/server-reference-manifest.json" "$candidate/.next/server/server-reference-manifest.json"
 printf '{"release":"%s","sha256":"%s"}\n' "$release" "$checksum" > release.json
 node scripts/check-candidate.mjs
-# Existing open tabs can finish loading their hashed JS/CSS assets.
 cp -a --update=none "$current/.next/static/." "$candidate/.next/static/"
 cd /home/ubuntu
 stopped=0

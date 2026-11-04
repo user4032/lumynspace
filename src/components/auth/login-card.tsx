@@ -18,7 +18,6 @@ const SWAP = {
   exit: (direction: number) => ({ opacity: 0, x: direction > 0 ? -28 : 28, filter: "blur(8px)" }),
 }
 
-/** Мінімалістична форма входу/реєстрації з анімованим перемиканням режимів. */
 export function LoginCard() {
   const t = useT()
   const [state, setState] = useState<{ mode: Mode; direction: number }>({ mode: "login", direction: 0 })

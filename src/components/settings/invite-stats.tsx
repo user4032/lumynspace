@@ -11,7 +11,6 @@ import { isMockMode } from "@/lib/env"
 
 type Referral = { username: string; name: string; avatarUrl: string | null; joinedAt: string }
 
-/** «Ваш вплив»: хто прийшов у Lumyn через мої інвайт-коди. */
 export function InviteStats() {
   const [list, setList] = useState<Referral[] | null>(null)
 

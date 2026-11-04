@@ -8,7 +8,6 @@ import { isMockMode } from "@/lib/env"
 import { cn } from "@/lib/utils"
 import { StoryViewer } from "./story-viewer"
 
-/** Смуга сторіс над стрічкою: лише інші автори (своя історія живе в рядку композера). */
 export function StoriesBar() {
   const [groups, setGroups] = useState<StoryGroup[] | null>(null)
   const [openAt, setOpenAt] = useState<number | null>(null)

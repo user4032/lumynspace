@@ -16,7 +16,6 @@ export const metadata: Metadata = {
   robots: { index: false },
 }
 
-/** Компактна картка поста для вбудовування на сайтах (iframe /embed/<id>). */
 export default function EmbedPage({ params }: PageProps<"/embed/[id]">) {
   return (
     <Suspense fallback={<main className="grid min-h-dvh place-items-center bg-background" />}>

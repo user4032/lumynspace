@@ -13,7 +13,6 @@ type I18nValue = {
   locale: Locale
   t: Translate
   tp: TranslatePlural
-  /** Зберігає вибір у cookie і перезавантажує серверний рендер. */
   setLocale: (locale: Locale) => void
 }
 
@@ -66,7 +65,6 @@ export function useI18n() {
   return ctx
 }
 
-/** Короткі хелпери для компонентів, яким потрібен лише переклад. */
 export function useT() {
   return useI18n().t
 }

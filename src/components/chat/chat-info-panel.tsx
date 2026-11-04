@@ -24,7 +24,6 @@ import { splitLegacy } from "./message-body"
 import { AddGroupMembersDialog } from "@/components/chat/add-group-members-dialog"
 import { useI18n } from "@/lib/i18n/context"
 
-/** Панель «Інформація» в чаті: профіль, спільні читачі, медіа й файли, mute, блок/скарга. */
 export function ChatInfoPanel({
   conversation,
   convId,
@@ -49,7 +48,6 @@ export function ChatInfoPanel({
   const [muted, setMuted] = useState<boolean | null>(null)
   const saved = /^[0-9a-f-]{36}$/i.test(convId)
   const isGroup = Boolean(conversation.group)
-  // керувати учасниками групи може лише її творець
   const [isCreator, setIsCreator] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const [kick, setKick] = useState<{ id: string; name: string } | null>(null)
@@ -112,7 +110,6 @@ export function ChatInfoPanel({
     if (!supabase || !meId) return
     let cancelled = false
     void (async () => {
-      // спільні: ті, кого я читаю, і хто читає співрозмовника
       const { data: mine } = await supabase.from("follows").select("following_id").eq("follower_id", meId).eq("status", "accepted").limit(1000)
       const ids = (mine ?? []).map((r) => r.following_id).filter((id) => id !== user.id)
       let n = 0
@@ -154,7 +151,6 @@ export function ChatInfoPanel({
   const files = atts.filter((a) => a.kind === "file")
   const statusLive = user.status && (!user.statusExpiresAt || Date.parse(user.statusExpiresAt) > now)
 
-  // Група: назва + учасники (медіа й mute — ті самі)
   if (conversation.group)
     return (
       <aside className="absolute inset-0 z-20 flex flex-col overflow-y-auto bg-background md:static md:w-80 md:shrink-0 md:border-l">

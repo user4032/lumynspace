@@ -3,7 +3,6 @@ import { getSupabaseServerClient } from "@/lib/supabase/server"
 
 const LASTFM_USER_RE = /^[A-Za-z][\w-]{1,14}$/
 
-/** Зараз грає (Last.fm). ?u=<нік Lumyn> — чужий профіль, без параметра — мій. */
 export async function GET(request: NextRequest) {
   const supabase = await getSupabaseServerClient()
   const key = process.env.LASTFM_API_KEY

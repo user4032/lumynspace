@@ -161,7 +161,6 @@ function AuthenticatedHeader() {
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onSelect={() => {
-                  // не лишаємо мій профіль у localStorage для наступного акаунта
                   if (!isMockMode) viewerActions.reset()
                   void signOut()
                 }}

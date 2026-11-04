@@ -7,7 +7,6 @@ import { protectedPostMediaUrl } from "@/lib/media-path"
 import { isPrivatePostMediaEnabled, SUPABASE_URL } from "@/lib/env"
 import { BUILD_KINDS,type BuildKind } from "@/lib/builders"
 
-/** Перетворює рядок view feed_posts у модель UI. */
 export function mapFeedRow(row: FeedPostRow, reason: PostReason | null = null): Post {
   const media = (Array.isArray(row.media) ? row.media : []) as PostMedia[]
   const poll = media.find((m) => m.type === "poll")
@@ -52,10 +51,6 @@ export function mapFeedRow(row: FeedPostRow, reason: PostReason | null = null): 
   }
 }
 
-/**
- * Дозаповнює рядки назвою/slug спільноти, якщо view feed_posts їх ще не має
- * (наприклад, до застосування міграції 0025). Після міграції — нуль запитів.
- */
 export async function withCommunityMeta(supabase: SupabaseClient<Database>, rows: FeedPostRow[]): Promise<FeedPostRow[]> {
   const ids = [
     ...new Set(
@@ -74,12 +69,6 @@ export async function withCommunityMeta(supabase: SupabaseClient<Database>, rows
   })
 }
 
-/**
- * Рядки стрічки → моделі UI з розв'язком репостів:
- *  • чистий репост (без тексту) → оригінальний допис + «X поширив»
- *  • цитування (репост + текст)  → допис із вбудованим quote
- *  • оригінал видалено/не видно  → репост-обгортку не показуємо
- */
 export async function resolveFeedRows(supabase: SupabaseClient<Database>, inputRows: FeedPostRow[]): Promise<Post[]> {
   const enriched = await withCommunityMeta(supabase, inputRows)
   const rows = [...new Map(enriched.map((row) => [row.id, row])).values()]

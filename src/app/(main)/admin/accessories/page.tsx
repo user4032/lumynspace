@@ -62,7 +62,6 @@ export default function AdminAccessoriesPage() {
       <div className="px-4 py-5 sm:px-5">
         <AdminNav active="accessories" />
 
-        {/* генерація */}
         <div className="mb-6 rounded-xl border bg-subtle/40 p-4">
           <p className="text-sm font-medium">Згенерувати коди</p>
           <div className="mt-3 flex flex-wrap items-end gap-3">
@@ -133,7 +132,6 @@ export default function AdminAccessoriesPage() {
           )}
         </div>
 
-        {/* список */}
         {rows === null ? (
           <p className="py-10 text-center text-sm text-muted-foreground">Завантаження…</p>
         ) : rows.length === 0 ? (

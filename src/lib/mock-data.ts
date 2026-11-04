@@ -14,7 +14,6 @@ import type {
 import { MOCK_NOW, minutesAgo } from "./format"
 import { computeExpiry } from "./glow"
 
-/* ─────────────────────────── Користувачі ─────────────────────────── */
 
 const u = (p: Partial<User> & Pick<User, "id" | "username" | "name">): User => ({
   bio: "",
@@ -197,7 +196,6 @@ export const getUserByUsername = (username: string) =>
 
 const [, olena, maksym, iryna, andriy, sofia, nazar, daria, vlad, , taras] = users
 
-/* ─────────────────────────── Спільноти ─────────────────────────── */
 
 export const communities: Community[] = [
   {
@@ -283,7 +281,6 @@ export const communities: Community[] = [
 
 export const getCommunity = (slug: string) => communities.find((c) => c.slug === slug)
 
-/* ─────────────────────────── Дописи ─────────────────────────── */
 
 const p = (x: Partial<Post> & Pick<Post, "id" | "author" | "content">): Post => {
   const post: Post = {
@@ -496,7 +493,6 @@ limit 20;`,
   }),
 ]
 
-/* ── Glow-дописи, близькі друзі й рекомендації ───────────────────── */
 
 const glowPosts: Post[] = [
   p({
@@ -583,9 +579,7 @@ const glowPosts: Post[] = [
   }),
 ]
 
-/* ── Сигнали для ранжування (у Supabase їх рахує for_you_feed) ─────── */
 
-/** кого «я» читаю в демо */
 export const followingIds = new Set(["u_olena", "u_maksym", "u_andriy", "u_sofia"])
 
 type Signals = { friendLitBy?: User; communityPopular?: boolean; newAuthor?: boolean }
@@ -601,7 +595,6 @@ const signals: Record<string, Signals> = {
 const hoursOld = (iso: string) => (MOCK_NOW - Date.parse(iso)) / 3_600_000
 const hasMedia = (post: Post) => post.media.length > 0 || Boolean(post.poll)
 
-/** Та сама формула, що й у SQL-функції public.for_you_feed (0002_mvp.sql). */
 export function scorePost(post: Post, prefs: FeedPrefs) {
   const baseId = post.id.replace(/-r\d+$/, "")
   const sig = signals[baseId] ?? {}
@@ -629,7 +622,6 @@ export function reasonFor(post: Post): PostReason | null {
 export const PAGE_SIZE = 6
 const TOTAL_PAGES = 5
 
-/** Увесь пул дописів: живі + «старіші» копії для нескінченного скролу. */
 function buildPool(): Post[] {
   const live = [...glowPosts, ...basePosts]
   const out: Post[] = [...live]
@@ -655,7 +647,6 @@ function buildPool(): Post[] {
 let poolCache: Post[] | null = null
 const pool = () => (poolCache ??= buildPool())
 
-/** Ранжований / хронологічний список для вкладки. */
 export function feedFor(tab: FeedTab, prefs: FeedPrefs = { social: 0.5, media: 0.5 }): Post[] {
   const visible = pool().filter((x) => !x.replyTo)
   const activityReplies = visible
@@ -691,7 +682,6 @@ export const postsByUser = (userId: string) => {
     .filter((x) => x.author.id === userId)
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
   if (own.length > 0) return own
-  // для поточного користувача — кілька власних дописів
   return [
     p({
       id: `w-${userId}-1`,
@@ -752,7 +742,6 @@ export const repliesFor = (postId: string): Post[] => [
   }),
 ]
 
-/* ─────────────────────────── Права колонка ─────────────────────────── */
 
 export const trends: Trend[] = [
   { tag: "Next.js 16", category: "Технології", posts: 12400 },
@@ -764,7 +753,6 @@ export const trends: Trend[] = [
 
 export const suggestedUsers = [iryna, andriy, daria]
 
-/* ─────────────────────────── Повідомлення ─────────────────────────── */
 
 const msg = (id: string, senderId: string, content: string, m: number) => ({
   id,
@@ -822,9 +810,7 @@ export const conversations: Conversation[] = [
 
 export const getConversation = (id: string) => conversations.find((c) => c.id === id)
 
-/* ─────────────────────────── Сповіщення ─────────────────────────── */
 
-/** Лише справжні події, без «фейкових» нагадувань і без стріків. */
 export const notifications: Notification[] = [
   { id: "n1", type: "light", actor: olena, postId: "w-u_me-1", preview: "Перший допис на моїй стіні в Lumyn…", createdAt: minutesAgo(3), read: false },
   { id: "n2", type: "friend_joined", actor: vlad, preview: "приєднався за вашим інвайтом", createdAt: minutesAgo(9), read: false },
@@ -839,7 +825,6 @@ export const notifications: Notification[] = [
   { id: "n11", type: "reply", actor: daria, postId: "p1", preview: "А можна приклад, як це виглядає у UI?", createdAt: minutesAgo(60 * 49), read: true },
 ].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)) as Notification[]
 
-/** Інвайти поточного користувача (5 на людину) */
 export const myInvites = [
   { code: "LMN7-K2QX", usedBy: vlad, usedAt: minutesAgo(9) },
   { code: "GLOW-8RTZ", usedBy: null, usedAt: null },
@@ -848,10 +833,8 @@ export const myInvites = [
   { code: "LITE-3JYC", usedBy: null, usedAt: null },
 ]
 
-/** Демо-коди, які приймає онбординг без Supabase */
 export const DEMO_INVITE_CODES = ["LUMN-2026", "GLOW-8RTZ", "SPRK-4MHD", "NOVA-6WPE", "LITE-3JYC"]
 
-/** Зайняті / заброньовані ніки в демо */
 export const takenHandles = new Set([...users.map((x) => x.username), "admin", "lumyn", "support", "root"])
 
 export const photos = ["/mock/photo-1.jpg", "/mock/photo-2.jpg", "/mock/photo-3.jpg", "/mock/photo-4.jpg", "/mock/photo-5.jpg", "/mock/photo-6.jpg"]

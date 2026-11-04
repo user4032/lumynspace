@@ -1,4 +1,3 @@
-/** A reset supersedes in-flight pagination; stale results cannot release its lock. */
 export class RequestGeneration {
   private generation = 0
   private busy = false

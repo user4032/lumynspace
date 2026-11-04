@@ -3,7 +3,6 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { isPrivatePostMediaEnabled } from "@/lib/env"
 
-/** Бакети Supabase Storage (міграції 0001 + 0004). Шлях файлу завжди <uid>/<uuid>.<ext>. */
 export type MediaBucket = "avatars" | "covers" | "post-media" | "community-media"
 
 const LIMITS: Record<MediaBucket, number> = {
@@ -14,7 +13,6 @@ const LIMITS: Record<MediaBucket, number> = {
 }
 const TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]
 export const IMAGE_ACCEPT = TYPES.join(",")
-/** Відео в дописах (бакет post-media, міграція 0009): до 50 МБ */
 export const VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime"]
 export const VIDEO_LIMIT = 50 * 1024 * 1024
 export const POST_MEDIA_ACCEPT = [...TYPES, ...VIDEO_TYPES].join(",")
@@ -22,7 +20,6 @@ export const isVideoFile = (file: File) => VIDEO_TYPES.includes(file.type)
 
 export type UploadResult = { ok: true; url: string; path: string } | { ok: false; error: string }
 
-/** Завантажує фото у власну теку користувача й повертає публічне посилання. */
 export async function uploadImage(bucket: MediaBucket, file: File): Promise<UploadResult> {
   const supabase = getSupabaseBrowserClient()
   if (!supabase) return { ok: false, error: "Завантаження доступне лише з Supabase" }
@@ -45,7 +42,6 @@ export async function uploadImage(bucket: MediaBucket, file: File): Promise<Uplo
   return { ok: true, url: data.publicUrl, path }
 }
 
-/** Розміри відео (метадані), без завантаження всього файлу */
 export function videoSize(file: File): Promise<{ width: number; height: number }> {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file)
@@ -63,7 +59,6 @@ export function videoSize(file: File): Promise<{ width: number; height: number }
   })
 }
 
-/** Розміри зображення (для media.width/height). */
 export function imageSize(file: File): Promise<{ width: number; height: number }> {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file)

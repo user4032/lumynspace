@@ -1,5 +1,4 @@
-﻿-- 0027: Колекції закладок (папки)
--- Ідемпотентно.
+﻿
 
 create table if not exists public.bookmark_collections (
   id uuid primary key default gen_random_uuid(),

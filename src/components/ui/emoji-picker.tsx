@@ -21,7 +21,6 @@ export function EmojiPicker({
 }) {
   const [open, setOpen] = useState(false)
 
-  // Popover рендериться в портал: не обрізається overflow-hidden композера й не ховається під фото
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>

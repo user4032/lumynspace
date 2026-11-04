@@ -28,7 +28,6 @@ const toSlug = (name: string) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 40)
 
-/** «Створити» спільноту (Supabase: я стаю власником) */
 export function CreateCommunityButton() {
   const router = useRouter()
   const [open, setOpen] = useState(false)

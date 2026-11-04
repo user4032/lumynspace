@@ -2,7 +2,6 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Темна тема вмикається класом .dark на будь-якому предку (next-themes ставить його на <html>). */
 @custom-variant dark (&:is(.dark *));
 
 [data-focus="true"] [data-public-count] {
@@ -14,7 +13,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
-  /* Після підключення Onest у layout.tsx: var(--font-heading-src), var(--font-geist-sans), ... */
   --font-heading: var(--font-heading-src, var(--font-geist-sans)), ui-sans-serif, system-ui, sans-serif;
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -60,11 +58,9 @@
   }
 }
 
-/* ── Дизайн-токени ───────────────────────────────────────────── */
 :root,
 .light {
   --radius: 0.5rem;
-  /* світла палітра в дусі Vercel / Resend: білий аркуш, сірі поверхні */
   --background: #ffffff;
   --foreground: #000000;
   --subtle: #fafafa;
@@ -85,7 +81,6 @@
   --border: #eaeaea;
   --input: #e5e5e5;
   --ring: #000000;
-  /* бренд = чорнило; бурштин лишається лише для реакції Glow */
   --brand: #000000;
   --brand-foreground: #ffffff;
   --glow: #e58a00;
@@ -105,7 +100,6 @@
 }
 
 .dark {
-  /* чорне тло + нейтральні графітові поверхні, як у Vercel / Resend */
   --background: #000000;
   --foreground: #ededed;
   --subtle: #0a0a0a;
@@ -238,7 +232,6 @@
     animation: var(--animate-shimmer);
   }
 
-  /* моно-ярлики секцій: <h3 class="eyebrow">Кого читати</h3> */
   .eyebrow {
     font-family: var(--font-mono);
     font-size: 0.6875rem;
@@ -247,7 +240,6 @@
     color: var(--muted-foreground);
   }
 
-  /* власні повідомлення в чаті — замість білого бабла */
   .bubble-me {
     background: color-mix(in oklab, var(--brand) 16%, var(--card));
     color: var(--foreground);
@@ -255,7 +247,6 @@
   }
 }
 
-/* код у дописах */
 .code-block code {
   counter-reset: sh-line-number;
 }
@@ -270,9 +261,6 @@
   opacity: 0.6;
 }
 
-/* ════════════════════════════════════════════════════════════════
-   Lumyn v2 — світло, Glow, прожектор, переходи
-   ════════════════════════════════════════════════════════════════ */
 
 .spotlight {
   --x: 50%;
@@ -718,7 +706,6 @@
   15% { opacity: 1; transform: translateY(-8px) scale(1); }
   100% { opacity: 0; transform: translateY(-76px) scale(0.9) rotate(14deg); }
 }
-/* ── Liquid-glass тултіп для полів входу/реєстрації ─────────────────── */
 .email-tooltip{
   --r:12px; --ax:24px; --err:#ff7a70;
   position:fixed;left:0;top:0;z-index:50;pointer-events:none;
@@ -749,7 +736,6 @@
   transition:opacity .16s ease-out,transform .2s cubic-bezier(.2,.8,.2,1),visibility 0s;
 }
 
-/* градієнтний hairline-контур */
 .email-tooltip::before{
   content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
   background:linear-gradient(155deg,rgba(255,255,255,.55),rgba(255,255,255,.08) 38%,rgba(255,255,255,.04) 62%,rgba(255,255,255,.22));
@@ -757,7 +743,6 @@
   -webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
 }
-/* верхній відблиск */
 .email-tooltip::after{
   content:"";position:absolute;left:8px;right:8px;top:1px;height:42%;pointer-events:none;
   border-radius:calc(var(--r) - 3px) calc(var(--r) - 3px) 60% 60% / calc(var(--r) - 3px) calc(var(--r) - 3px) 100% 100%;
@@ -767,7 +752,6 @@
 .email-tooltip .ico{flex:none;width:16px;height:16px;display:block;color:var(--err);filter:drop-shadow(0 0 6px rgba(255,122,112,.35))}
 .email-tooltip .txt{position:relative}
 
-/* стрілочка */
 .email-tooltip .arrow{position:absolute;left:calc(var(--ax) - 8px);width:16px;height:8px;pointer-events:none}
 .email-tooltip .arrow::before,
 .email-tooltip .arrow::after{content:"";position:absolute;inset:0;clip-path:polygon(0 100%,50% 0,100% 100%)}

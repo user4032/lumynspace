@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 
-/** Реєстрація/оновлення push-підписки поточного користувача (міграція 0012). */
 export async function POST(request: NextRequest) {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return NextResponse.json({ error: "push unavailable" }, { status: 503 })
@@ -29,7 +28,6 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({ ok: true })
 }
 
-/** Видалення підписки (вийшов/вимкнув сповіщення). */
 export async function DELETE(request: NextRequest) {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return NextResponse.json({ error: "push unavailable" }, { status: 503 })

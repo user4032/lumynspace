@@ -34,7 +34,6 @@ language sql stable security definer set search_path = '' as $$
   select j.status,j.created_at,j.completed_at from lumyn_private.account_deletion_jobs j where j.user_id=auth.uid()
 $$;
 
--- Replace the old immediate-delete RPC, including callers running an older client.
 create or replace function public.delete_my_account()
 returns void language plpgsql security definer set search_path = '' as $$
 begin perform public.request_account_deletion((select username from public.profiles where id=auth.uid())); end $$;

@@ -7,7 +7,6 @@ type Track = { title: string; artist: string; url?: string; image?: string | nul
 
 const POLL_MS = 30_000
 
-/** «Зараз грає» з Last.fm; якщо нічого не грає — fallback (ручний трек). */
 export function LastfmNow({ handle, fallback }: { handle: string; fallback?: ReactNode }) {
   const [track, setTrack] = useState<Track | null>(null)
 

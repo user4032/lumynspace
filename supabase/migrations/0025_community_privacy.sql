@@ -1,13 +1,7 @@
--- 0025: приватність спільнот — видимий список учасників і гільдія під дописом.
--- Ідемпотентно: можна запускати повторно.
 
--- ── 1. Налаштування: показувати список учасників ─────────────────────
 alter table public.communities
   add column if not exists members_visible boolean not null default true;
 
--- ── 2. Учасники приватної спільноти видимі (якщо це дозволено) ──────
--- Дописи лишаються закритими через can_view_community(). Тут — лише
--- список учасників, щоб приватну спільноту можна було знайти й роздивитись.
 drop policy if exists members_select_visible on public.community_members;
 create policy members_select_visible on public.community_members for select
   using (
@@ -21,9 +15,6 @@ create policy members_select_visible on public.community_members for select
     )
   );
 
--- ── 3. feed_posts: назва й slug спільноти для чіпа «у гільдії» ──────
--- CREATE OR REPLACE не можна: колонки p.* заморожені, тому пересоздаємо
--- view (CASCADE падає лише following_feed — відновлюємо нижче).
 drop view if exists public.feed_posts cascade;
 
 create view public.feed_posts
@@ -47,7 +38,6 @@ left join public.communities c on c.id = p.community_id;
 
 grant select on public.feed_posts to authenticated, anon;
 
--- відновлюємо following_feed (returns setof feed_posts)
 create or replace function public.following_feed(p_limit integer default 20, p_before timestamptz default null)
 returns setof public.feed_posts
 language sql stable security invoker set search_path = ''

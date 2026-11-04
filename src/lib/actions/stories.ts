@@ -8,7 +8,6 @@ import { sendMessage, startDirectConversation } from "./social"
 
 const UUID_RE = /^[0-9a-f-]{36}$/i
 
-/** Підказка, якщо 0024 ще не застосовано (таблиці взаємодій відсутні). */
 function schemaError(error: { code?: string; message: string }) {
   if (error.code === "42P01" || error.code === "42703" || error.code === "PGRST205" || error.code === "PGRST204") {
     return "Взаємодії зі сторіс ще не налаштовані: запустіть apply-pending-18.sql"
@@ -36,7 +35,6 @@ function toActor(p: ProfileLite | undefined, id: string): StoryActor {
   }
 }
 
-/** Живі сторіс, згруповані за автором: спершу моя, потім непереглянуті (свіжіші вище), потім переглянуті. */
 export async function getStoryFeed(): Promise<ActionResult<StoryGroup[]>> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return { ok: true, mock: true, data: [] }
@@ -70,7 +68,6 @@ export async function getStoryFeed(): Promise<ActionResult<StoryGroup[]>> {
       .select("id, username, display_name, avatar_url, verified, frame, frame_expires_at")
       .in("id", [...new Set(list.map((s) => s.author_id))]),
     supabase.from("story_views").select("story_id, viewer_id").in("story_id", ids),
-    // 0024 може бути ще не застосовано — тоді просто без взаємодій
     supabase.from("story_lights").select("story_id, user_id").in("story_id", ids),
     supabase.from("story_reactions").select("story_id, user_id, emoji").in("story_id", ids),
   ])
@@ -179,7 +176,6 @@ export async function deleteStory(storyId: string): Promise<ActionResult> {
   return error ? { ok: false, error: error.message } : { ok: true }
 }
 
-/** Позначити сторіс переглянутими (сірі кола). */
 export async function markStoriesSeen(storyIds: string[]): Promise<ActionResult> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return { ok: true, mock: true }
@@ -195,7 +191,6 @@ export async function markStoriesSeen(storyIds: string[]): Promise<ActionResult>
   return error ? { ok: false, error: error.message } : { ok: true }
 }
 
-/** Поставити / зняти «світло» на сторіс. Повертає новий стан і кількість. */
 export async function toggleStoryLight(storyId: string): Promise<ActionResult<{ on: boolean; count: number }>> {
   if (!UUID_RE.test(storyId)) return { ok: false, error: "Некоректна історія" }
   const supabase = await getSupabaseServerClient()
@@ -224,7 +219,6 @@ export async function toggleStoryLight(storyId: string): Promise<ActionResult<{ 
   return { ok: true, data: { on: !existing, count: count ?? 0 } }
 }
 
-/** Поставити / змінити / зняти реакцію на сторіс (одна на користувача). */
 export async function setStoryReaction(storyId: string, emoji: string | null): Promise<ActionResult<{ emoji: string | null }>> {
   if (!UUID_RE.test(storyId)) return { ok: false, error: "Некоректна історія" }
   const next = emoji && (STORY_REACTIONS as readonly string[]).includes(emoji) ? emoji : null
@@ -246,7 +240,6 @@ export async function setStoryReaction(storyId: string, emoji: string | null): P
   return error ? { ok: false, error: schemaError(error) } : { ok: true, data: { emoji: next } }
 }
 
-/** Статистика власного сторіс: хто дивився, хто світив і які реакції. */
 export async function getStoryInsights(storyId: string): Promise<ActionResult<StoryInsights>> {
   if (!UUID_RE.test(storyId)) return { ok: false, error: "Некоректна історія" }
   const supabase = await getSupabaseServerClient()
@@ -295,7 +288,6 @@ export async function getStoryInsights(storyId: string): Promise<ActionResult<St
   }
 }
 
-/** Одне сторіс для перегляду з чату (клік по прев'ю у відповіді). */
 export async function getStoryThread(storyId: string): Promise<ActionResult<StoryGroup | null>> {
   if (!UUID_RE.test(storyId)) return { ok: false, error: "Некоректна історія" }
   const supabase = await getSupabaseServerClient()
@@ -369,7 +361,6 @@ export async function getStoryThread(storyId: string): Promise<ActionResult<Stor
   }
 }
 
-/** Відповідь на сторіс: створює/знаходить DM з автором і надсилає туди текст. */
 export async function replyToStory(storyId: string, text: string): Promise<ActionResult<string>> {
   if (!UUID_RE.test(storyId)) return { ok: false, error: "Некоректна історія" }
   const body = text.trim().slice(0, 1000)

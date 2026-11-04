@@ -8,14 +8,12 @@ import { UserAvatar } from "@/components/user-avatar"
 import { users, currentUser } from "@/lib/mock-data"
 import { isMockMode } from "@/lib/env"
 
-// демо-люди лише в демо-режимі; із Supabase — тільки pool із БД
 const byId = new Map<string, User>(isMockMode ? [currentUser, ...users].map((u) => [u.id, u]) : [])
 export const resolveUsers = (ids: string[] | undefined, pool: User[] = []) => {
   const fromPool = new Map(pool.map((u) => [u.id, u]))
   return (ids ?? []).map((id) => fromPool.get(id) ?? byId.get(id)).filter((u): u is User => Boolean(u)).slice(0, 4)
 }
 
-/** «Топ-4»: чотири найближчі люди — привіт MySpace */
 export function TopFour({ ids, pool }: { ids?: string[]; pool?: User[] }) {
   const reduce = useReducedMotion()
   const list = resolveUsers(ids, pool)
@@ -49,7 +47,6 @@ export function TopFour({ ids, pool }: { ids?: string[]; pool?: User[] }) {
   )
 }
 
-/** «Зараз грає» з еквалайзером в акценті профілю */
 export function NowPlaying({ track }: { track?: { title: string; artist: string } | null }) {
   if (!track?.title) return null
   return (

@@ -1,4 +1,3 @@
--- Тест 0003 (перший користувач без інвайту). Потрібна СВІЖА БД: stubs → 0001 → 0002 → 0003, без даних з 01/02.
 \set ON_ERROR_STOP on
 set client_min_messages = notice;
 create or replace function public._t(cond boolean, msg text) returns void language plpgsql as $$

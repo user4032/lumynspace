@@ -1,4 +1,3 @@
-/** Геометрія кропу: однакова для прев'ю в діалозі й для canvas-експорту. */
 
 export type CropViewport = { width: number; height: number }
 export type CropOffset = { x: number; y: number }
@@ -6,13 +5,11 @@ export type CropArea = { sx: number; sy: number; sw: number; sh: number }
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 
-/** Масштаб, за якого фото повністю покриває вьюпорт (як object-cover). */
 export function coverScale(imageWidth: number, imageHeight: number, viewportWidth: number, viewportHeight: number) {
   if (!imageWidth || !imageHeight || !viewportWidth || !viewportHeight) return 1
   return Math.max(viewportWidth / imageWidth, viewportHeight / imageHeight)
 }
 
-/** Частина оригіналу, яка потрапляє у видимий прямокутник кропу. */
 export function cropArea({
   imageWidth,
   imageHeight,
@@ -38,10 +35,6 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
   return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality))
 }
 
-/**
- * Малює кроп у canvas. Спочатку зменшує до 2× цільового розміру, потім до
- * фінального — так браузер не робить один різкий стрибок і не дає аліасингу.
- */
 function drawCropped(ctx: CanvasRenderingContext2D, image: HTMLImageElement, area: CropArea, outWidth: number, outHeight: number) {
   const ratio = Math.min(1, (outWidth * 2) / area.sw, (outHeight * 2) / area.sh)
   let width = Math.max(1, Math.round(area.sw * ratio))
@@ -83,7 +76,6 @@ function drawCropped(ctx: CanvasRenderingContext2D, image: HTMLImageElement, are
   }
 }
 
-/** Ріже оригінал за областю й віддає готовий File для Storage. */
 export async function cropImageToFile(
   image: HTMLImageElement,
   area: CropArea,

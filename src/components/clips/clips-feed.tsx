@@ -28,7 +28,6 @@ function ClipPlayback({ src, audio, index }: { src: string; audio: ClipAudio; in
   return <ClipMedia src={src} audio={audio} preload={index < 2 ? "auto" : "metadata"} autoplay={autoplay} />
 }
 
-/** Один кліп: вертикальне відео на весь екран, автовідтворення при скролі */
 function Clip({ post, index, audio }: { post: Post; index: number; audio: ClipAudio }) {
   const video = post.media.find((m) => m.type === "video")
   const [flash, setFlash] = useState(0)
@@ -64,7 +63,6 @@ function Clip({ post, index, audio }: { post: Post; index: number; audio: ClipAu
       style={accentVars(post.author.accentColor)}
       className="relative flex h-full w-full snap-start snap-always items-center justify-center overflow-hidden bg-black"
     >
-      {/* спалах світла */}
       {flash > 0 && (
         <span
           aria-hidden
@@ -75,10 +73,8 @@ function Clip({ post, index, audio }: { post: Post; index: number; audio: ClipAu
 
       <ClipPlayback src={video.url} audio={audio} index={index} />
 
-      {/* затемнення під текстом */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/75 to-transparent" />
 
-      {/* дії праворуч */}
       <div className="absolute right-2.5 bottom-24 z-20 flex flex-col items-center gap-4 text-white">
         <div className="flex flex-col items-center gap-1">
           <LightButton lit={light.lit} count={light.lights} onToggle={light.toggle} size="lg" layout="stacked" className="text-white hover:text-white" />
@@ -101,7 +97,6 @@ function Clip({ post, index, audio }: { post: Post; index: number; audio: ClipAu
         <ShareMenu post={post} iconClass="size-5.5" />
       </div>
 
-      {/* автор і опис */}
       <div className="absolute inset-x-0 bottom-0 z-20 p-4 pb-6 pr-20 text-white">
         <Link href={`/${post.author.username}`} className="flex items-center gap-2.5">
           <UserAvatar user={post.author} size="lg" borderless />
@@ -122,7 +117,6 @@ function Clip({ post, index, audio }: { post: Post; index: number; audio: ClipAu
         )}
       </div>
 
-      {/* Панель коментарів */}
       {openComments && (
         <>
           <div
@@ -172,13 +166,11 @@ function Clip({ post, index, audio }: { post: Post; index: number; audio: ClipAu
   )
 }
 
-/** Стрічка кліпів: вертикальний snap-скрол, як у Shorts/Reels */
 export function ClipsFeed({ posts }: { posts: Post[] }) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [audio, setAudio] = useState<ClipAudio>({ muted: true, volume: 1 })
 
   useEffect(() => {
-    // хапає клавіші ↑/↓ для перемикання кліпів
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || (e.target instanceof Element && e.target.closest("input, textarea, select, video, button, [contenteditable=true], [role=slider]"))) return
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return

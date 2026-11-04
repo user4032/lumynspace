@@ -1,6 +1,3 @@
--- apply-pending-2.sql: Supabase → SQL Editor → Run. Міграції 0007 + 0008 (ідемпотентно).
--- В кінці робить @denys адміном і верифікованим. Інший нік — змініть останній рядок.
--- Ідемпотентно: можна запускати повторно.
 
 alter table public.posts add column if not exists view_count integer not null default 0;
 
@@ -11,10 +8,8 @@ create table if not exists public.post_views (
   primary key (post_id, viewer_id)
 );
 alter table public.post_views enable row level security;
--- без політик: пишемо/читаємо лише через RPC нижче
 revoke all on public.post_views from anon, authenticated;
 
--- клієнт не може задати view_count при створенні
 create or replace function public.posts_reset_views()
 returns trigger language plpgsql set search_path = ''
 as $$ begin new.view_count := 0; return new; end $$;
@@ -22,7 +17,6 @@ drop trigger if exists posts_reset_views on public.posts;
 create trigger posts_reset_views before insert on public.posts
   for each row execute function public.posts_reset_views();
 
--- Записати перегляд (автор не рахується) і повернути актуальну кількість.
 create or replace function public.record_post_view(p_post uuid)
 returns integer language plpgsql security definer set search_path = ''
 as $$
@@ -42,20 +36,15 @@ end $$;
 revoke execute on function public.record_post_view(uuid) from public;
 grant execute on function public.record_post_view(uuid) to anon, authenticated;
 
--- Лише прочитати кількість (для картки поширення)
 create or replace function public.post_view_count(p_post uuid)
 returns integer language sql stable security definer set search_path = ''
 as $$ select case when public.can_view_post(p_post) then (select view_count from public.posts where id = p_post) else 0 end $$;
 revoke execute on function public.post_view_count(uuid) from public;
 grant execute on function public.post_view_count(uuid) to anon, authenticated;
 
--- 0008: адмінка — is_admin, verified, журнал дій, RPC з перевіркою адміна на сервері.
--- Ідемпотентно. Потребує 0007 (posts.view_count).
 
 alter table public.profiles add column if not exists verified boolean not null default false;
 alter table public.profiles add column if not exists is_admin boolean not null default false;
--- Користувачі не можуть змінювати verified / is_admin: update дозволено лише на перелічені колонки (0002/0005),
--- але на всяк випадок явно забираємо.
 revoke update (verified, is_admin) on public.profiles from anon, authenticated;
 
 create or replace function public.is_admin()
@@ -64,7 +53,6 @@ as $$ select coalesce((select p.is_admin from public.profiles p where p.id = aut
 revoke execute on function public.is_admin() from public;
 grant execute on function public.is_admin() to anon, authenticated;
 
--- ── Журнал дій адмінів ──────────────────────────────────────────────
 create table if not exists public.admin_actions (
   id          bigint generated always as identity primary key,
   admin_id    uuid references public.profiles (id) on delete set null,
@@ -90,7 +78,6 @@ returns void language plpgsql stable security definer set search_path = ''
 as $$ begin if not public.is_admin() then raise exception 'forbidden' using errcode = '42501'; end if; end $$;
 revoke execute on function public.admin_require() from public, anon, authenticated;
 
--- Шлях файлу в Storage з публічного URL: .../object/public/<bucket>/<path>
 create or replace function public.admin_try_delete_file(p_url text)
 returns void language plpgsql security definer set search_path = ''
 as $$
@@ -101,12 +88,11 @@ begin
   n := split_part(substring(split_part(p_url, '/object/public/', 2) from length(b) + 2), '?', 1);
   begin
     delete from storage.objects where bucket_id = b and name = n;
-  exception when others then null; -- best effort (новий Supabase може забороняти прямий delete)
+  exception when others then null;
   end;
 end $$;
 revoke execute on function public.admin_try_delete_file(text) from public, anon, authenticated;
 
--- ── Дії над користувачами ───────────────────────────────────────────
 create or replace function public.admin_search_users(p_query text default '', p_limit integer default 50)
 returns table (id uuid, username text, display_name text, avatar_url text, cover_url text,
                verified boolean, is_admin boolean, followers_count integer, posts_count integer, created_at timestamptz)
@@ -183,7 +169,6 @@ begin
   delete from auth.users where id = p_user;
 end $$;
 
--- ── Скарги ──────────────────────────────────────────────────────────
 drop policy if exists reports_select_admin on public.reports;
 create policy reports_select_admin on public.reports for select to authenticated using (public.is_admin());
 
@@ -210,7 +195,6 @@ begin
   perform public.admin_log('delete_post', a, p_post);
 end $$;
 
-/** Відкриті скарги + автор цілі (для швидких дій) */
 create or replace function public.admin_open_reports(p_limit integer default 100)
 returns table (id uuid, target_type text, target_id uuid, reason text, details text, created_at timestamptz,
                reporter_username text, target_user uuid, target_username text, target_preview text)
@@ -247,7 +231,6 @@ begin
   end loop;
 end $$;
 
--- ── feed_posts: + author_verified (і view_count з 0007) ──────────────
 drop function if exists public.following_feed(integer, timestamptz);
 drop view if exists public.feed_posts;
 create view public.feed_posts
@@ -279,5 +262,4 @@ as $$
 $$;
 grant execute on function public.following_feed(integer, timestamptz) to authenticated;
 
--- ── Зробити себе адміном (нік denys) ────────────────────────────────
 update public.profiles set is_admin = true, verified = true where username = 'denys';

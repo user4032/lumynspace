@@ -13,7 +13,6 @@ type BuyButtonProps = {
 };
 
 export function BuyButton({ href, disabled, className }: BuyButtonProps) {
-  // унікальні id, бо на сторінці кілька кнопок
   const uid = useId().replace(/:/g, "");
   const grad = `tg-grad-${uid}`;
   const clip = `tg-clip-${uid}`;
@@ -33,7 +32,6 @@ export function BuyButton({ href, disabled, className }: BuyButtonProps) {
         className,
       )}
     >
-      {/* літачок, що вилітає з-за кнопки на клік */}
       <span
         className={cn("buy-btn__fly", launch && "go")}
         onAnimationEnd={() => setLaunch(false)}
@@ -45,10 +43,8 @@ export function BuyButton({ href, disabled, className }: BuyButtonProps) {
         </svg>
       </span>
 
-      {/* біла поверхня */}
       <span className="buy-btn__bg" aria-hidden="true" />
 
-      {/* логотип Telegram, з'являється на hover */}
       <svg
         className="buy-btn__icon"
         xmlns="http://www.w3.org/2000/svg"

@@ -16,7 +16,6 @@ async function session() {
 
 const DEMO = { ok: false, error: "У демо-режимі спільноти не змінюються" } as const
 
-/** Нова спільнота: тригер add_community_owner робить мене owner. */
 export async function createCommunity(input: {
   name: string
   slug: string
@@ -42,7 +41,6 @@ export async function createCommunity(input: {
   return { ok: true, data: { slug } }
 }
 
-/** Назва/опис/приватність/фото (owner, admin — RLS communities_update_admins). */
 export async function updateCommunity(
   id: string,
   patch: { name?: string; description?: string; isPrivate?: boolean; membersVisible?: boolean; avatarUrl?: string | null; coverUrl?: string | null }
@@ -71,7 +69,6 @@ export async function updateCommunity(
   return { ok: true }
 }
 
-/** Запит у приватну спільноту (або скасування запиту). */
 export async function requestToJoin(communityId: string, on: boolean): Promise<ActionResult> {
   const { supabase, me } = await session()
   if (!supabase) return { ok: true, mock: true }
@@ -92,7 +89,6 @@ export async function respondJoinRequest(communityId: string, userId: string, ac
   return error ? { ok: false, error: error.message } : { ok: true }
 }
 
-/** Роль учасника (RLS: owner — будь-яку, крім owner; admin — mod/member). */
 export async function setMemberRole(communityId: string, userId: string, role: Exclude<CommunityRole, "owner">): Promise<ActionResult> {
   const { supabase, me } = await session()
   if (!supabase) return DEMO
@@ -107,7 +103,6 @@ export async function setMemberRole(communityId: string, userId: string, role: E
   return { ok: true }
 }
 
-/** Прибрати учасника зі спільноти (owner/admin/mod; власника — ніколи). */
 export async function removeMember(communityId: string, userId: string): Promise<ActionResult> {
   const { supabase, me } = await session()
   if (!supabase) return DEMO

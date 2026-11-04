@@ -36,11 +36,9 @@ import { useDeviceDraft } from "@/hooks/useDeviceDraft"
 import { requestFingerprint, validPostDraft } from "@/lib/post-request"
 
 const MAX = 500
-/** міні-блог: чисто текстовий допис — до 2000 символів (check у 0001) */
 const TEXT_MAX = 2000
 const MOCK_IMAGES = ["/mock/post-1.jpg", "/mock/post-2.jpg", "/mock/post-3.jpg", "/mock/post-4.jpg"]
 
-/** SVG-кільце ліміту: акцент → бурштин (≤ 40) → червоне (≤ 10 і понад ліміт) */
 function CharRing({ count, limit = MAX }: { count: number; limit?: number }) {
   const { t } = useI18n()
   const r = 9
@@ -73,7 +71,6 @@ function CharRing({ count, limit = MAX }: { count: number; limit?: number }) {
   )
 }
 
-/** Перемикач Glow: іскра, що «загоряється» */
 function GlowToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
   const reduce = useReducedMotion()
   const { t } = useI18n()
@@ -130,7 +127,6 @@ function GlowToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => v
 
 type Circle = { id: string; name: string; emoji: string }
 
-/** Supabase: мої кола (таблиця circles, RLS — лише власник) */
 function useMyCircles(enabled: boolean) {
   const [circles, setCircles] = useState<Circle[]>([])
   useEffect(() => {
@@ -230,19 +226,15 @@ export function Composer({
   surface = "flat",
 }: {
   onPublish?: (post: Post) => void
-  /** Supabase: допис збережено (post зі справжнім id) або не вдалося (null — прибрати оптимістичний) */
   onSettled?: (localId: string, post: Post | null) => void
   placeholder?: string
   compact?: boolean
   communityId?: string | null
   replyTo?: string | null
-  /** цитований допис (репост із коментарем) */
   quote?: Post | null
   onCancelQuote?: () => void
   submitLabel?: string
-  /** збільшіть → фокус на поле відповіді (кнопка «Відповісти» на сторінці поста) */
   focusSignal?: number
-  /** card — окрема картка в стрічці; flat — смуга в потоці (сторінка поста, профіль) */
   surface?: "flat" | "card"
 }) {
   const me = useMe()
@@ -292,7 +284,6 @@ export function Composer({
     if (!draft.ready || draft.recovery) return
     if (dirty) draft.persist({ text, image, code, poll, mode, audience, circleId, imageMeta, request: request.current }, null)
     else draft.clear()
-    // Save each committed edit without a debounce that navigation could interrupt.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, image, code, poll, mode, audience, circleId, imageMeta, dirty, draft.ready, draft.recovery])
 
@@ -305,14 +296,12 @@ export function Composer({
     return () => clearTimeout(t)
   }, [])
 
-  // «Відповісти» на цій же сторінці → фокус у поле відповіді
   useEffect(() => {
     if (focusSignal <= 0) return
     ref.current?.focus()
     ref.current?.scrollIntoView({ block: "center", behavior: "smooth" })
   }, [focusSignal])
 
-  // клік поза порожнім композером → назад у «пігулку»
   useEffect(() => {
     if (compact || !open) return
     const onDown = (e: PointerEvent) => {
@@ -367,7 +356,6 @@ export function Composer({
     if (ref.current) ref.current.style.height = "auto"
   }, [pending, draft.ready, draft.recovery, t])
 
-  // Supabase Storage: post-media/<uid>/<uuid>.<ext>
   const onPickImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     e.target.value = ""
@@ -651,7 +639,6 @@ export function Composer({
                   >
                     <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5">
                       <div className="-ml-2 flex items-center">
-                        {/* у демо — випадкове стокове фото; справжнє завантаження з'явиться разом із Supabase Storage */}
                         {isMockMode ? (
                           <ToolButton label={t("composer.tools.image")} onClick={() => setImage(MOCK_IMAGES[Math.floor(Date.now() / 1000) % MOCK_IMAGES.length])}>
                             <ImageIcon />

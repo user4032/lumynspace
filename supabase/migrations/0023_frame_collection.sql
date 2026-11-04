@@ -1,7 +1,3 @@
--- 0023: колекція рамок + сповіщення про закінчення терміну.
--- Активовані рамки більше не губляться: усі зберігаються в user_frames, користувач обирає будь-яку.
--- Тимчасові рамки видаляються після expires_at, а в сповіщення падає подія frame_expired.
--- Ідемпотентно: можна запускати повторно.
 
 alter type public.notification_type add value if not exists 'frame_expired';
 
@@ -23,7 +19,6 @@ create policy "user_frames_select_own" on public.user_frames
 revoke insert, update, delete on public.user_frames from anon, authenticated;
 grant select on public.user_frames to authenticated;
 
--- наявні активні рамки переносимо в колекцію (щоб нічого не загубилось)
 insert into public.user_frames (user_id, frame, expires_at, code, acquired_at)
 select p.id, p.frame, p.frame_expires_at, p.frame_code, now()
   from public.profiles p
@@ -31,7 +26,6 @@ select p.id, p.frame, p.frame_expires_at, p.frame_code, now()
    and (p.frame_expires_at is null or p.frame_expires_at > now())
 on conflict (user_id, frame) do nothing;
 
--- історія кодів: повертаємо в колекцію всі рамки, які вже активували (навіть якщо profiles.frame перезаписали)
 insert into public.user_frames (user_id, frame, expires_at, code, acquired_at)
 select distinct on (c.used_by, c.frame)
        c.used_by,
@@ -46,9 +40,7 @@ select distinct on (c.used_by, c.frame)
  order by c.used_by, c.frame, c.used_at desc nulls last
 on conflict (user_id, frame) do nothing;
 
--- ── RPC ───────────────────────────────────────────────────────────────
 
--- Користувач: обрати рамку зі своєї колекції
 create or replace function public.select_my_frame(p_frame text)
 returns jsonb language plpgsql security definer set search_path = ''
 as $$
@@ -69,7 +61,6 @@ begin
   return jsonb_build_object('frame', uf.frame, 'expires_at', uf.expires_at);
 end $$;
 
--- Прибрати протухлі рамки з колекції й створити по одному сповіщенню на кожну
 create or replace function public.sync_expired_frames()
 returns integer language plpgsql security definer set search_path = ''
 as $$
@@ -98,7 +89,6 @@ begin
   return n;
 end $$;
 
--- Активувати код: рамка потрапляє в колекцію (upsert), профіль перемикається на неї.
 create or replace function public.activate_frame_code(p_code text)
 returns jsonb language plpgsql security definer set search_path = ''
 as $$
@@ -110,7 +100,6 @@ begin
   if c.revoked then raise exception 'code revoked'; end if;
   if c.used_by is not null then raise exception 'code used'; end if;
 
-  -- сезонні рамки тимчасові, решта — постійні (expires_at = null)
   v_exp := case when c.frame like 'hw-%' then now() + make_interval(days => c.duration_days) end;
 
   update public.frame_codes set used_by = me, used_at = now() where code = c.code;
@@ -128,7 +117,6 @@ begin
   return jsonb_build_object('frame', c.frame, 'expires_at', v_exp);
 end $$;
 
--- Деактивація коду адміном: прибирає саме цю рамку з колекції (повернення коштів)
 create or replace function public.revoke_frame_code(p_code text)
 returns void language plpgsql security definer set search_path = ''
 as $$
@@ -141,7 +129,6 @@ begin
    where frame_code = upper(btrim(p_code));
 end $$;
 
--- Прибирання активної рамки більше не видаляє її з колекції
 create or replace function public.clear_my_frame()
 returns void language plpgsql security definer set search_path = ''
 as $$

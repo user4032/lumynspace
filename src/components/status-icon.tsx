@@ -1,10 +1,6 @@
 import { cn } from "@/lib/utils"
 import type { MessageKey } from "@/lib/i18n/messages"
 
-/**
- * Іконки статусу Lumyn: сітка 24, лінія 1.75, округлі кінці. Кожна має маленьку «іскру» —
- * спільний мотив із логотипом (лише там, де доречно, без перевантаження).
- */
 export const STATUS_ICONS = {
   coding: { label: "Кодю", d: ["M8.5 7 3.5 12l5 5", "M15.5 7l5 5-5 5", "M13.25 5.5 10.75 18.5"] },
   music: { label: "Слухаю музику", d: ["M9 18V6.5l10-2V16", "M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z", "M19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z", "M9 10l10-2"] },
@@ -22,7 +18,6 @@ export type StatusIconKey = keyof typeof STATUS_ICONS
 export const STATUS_ICON_KEYS = Object.keys(STATUS_ICONS) as StatusIconKey[]
 export const isStatusIconKey = (v: unknown): v is StatusIconKey => typeof v === "string" && v in STATUS_ICONS
 
-/** Ключі локалізованих підписів статусів (uk-рядок вище — фолбек) */
 export const STATUS_LABEL_KEYS: Record<StatusIconKey, MessageKey> = {
   coding: "status.coding",
   music: "status.music",

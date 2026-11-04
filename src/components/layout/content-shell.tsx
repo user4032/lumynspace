@@ -5,8 +5,6 @@ import { usePathname } from "next/navigation"
 
 export function ContentShell({ children, rail }: { children: ReactNode; rail: ReactNode }) {
   const pathname = usePathname()
-  // Cached routes remain in the DOM inside hidden Activities. Only the active
-  // route may decide the shell width, never a descendant's data-layout marker.
   const wide = ["settings", "notifications", "messages"].includes(pathname.split("/")[1])
   return (
     <div data-wide={wide} className="group/shell mx-auto flex max-w-[1240px] justify-center px-0 md:px-4">

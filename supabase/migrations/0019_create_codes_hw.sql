@@ -1,5 +1,3 @@
--- 0019: create_frame_codes приймає хелловінські рамки (фікс «invalid frame»).
--- Ідемпотентно. (Не забудьте також apply-pending-11.sql — констрейнт таблиці.)
 
 create or replace function public.create_frame_codes(p_frame text, p_count integer, p_days integer)
 returns text[] language plpgsql security definer set search_path = ''

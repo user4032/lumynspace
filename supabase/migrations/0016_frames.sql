@@ -1,11 +1,7 @@
--- 0016: рамки профілів за промокодами (MVP-монетизація)
--- каталог рамок статичний у коді; тут — активації, коди, статуси
--- Ідемпотентно: можна запускати повторно.
 
 alter table public.profiles add column if not exists frame text;
 alter table public.profiles add column if not exists frame_expires_at timestamptz;
 alter table public.profiles add column if not exists frame_code text;
--- frame / frame_expires_at / frame_code клієнт не може міняти напряму:
 revoke update (frame, frame_expires_at, frame_code) on public.profiles from anon, authenticated;
 
 create table if not exists public.frame_codes (
@@ -20,12 +16,9 @@ create table if not exists public.frame_codes (
 );
 
 alter table public.frame_codes enable row level security;
--- доступ лише через RPC нижче
 revoke all on public.frame_codes from anon, authenticated;
 
--- ── RPC ───────────────────────────────────────────────────────────────
 
--- Адмін: згенерувати N одноразових кодів на рамку
 create or replace function public.create_frame_codes(p_frame text, p_count integer, p_days integer)
 returns text[] language plpgsql security definer set search_path = ''
 as $$
@@ -51,7 +44,6 @@ begin
   return codes;
 end $$;
 
--- Адмін: список кодів (з нікнеймом, хто активував)
 create or replace function public.list_frame_codes()
 returns table (code text, frame text, duration_days int, used_by uuid, used_username text, used_at timestamptz, revoked boolean, created_at timestamptz)
 language sql stable security definer set search_path = ''
@@ -63,7 +55,6 @@ as $$
   limit 300
 $$;
 
--- Користувач: активувати рамку одноразовим кодом
 create or replace function public.activate_frame_code(p_code text)
 returns jsonb language plpgsql security definer set search_path = ''
 as $$
@@ -84,7 +75,6 @@ begin
   return jsonb_build_object('frame', c.frame, 'expires_at', now() + make_interval(days => c.duration_days));
 end $$;
 
--- Адмін: деактивувати код (повернення коштів) — рамка у користувача гасне
 create or replace function public.revoke_frame_code(p_code text)
 returns void language plpgsql security definer set search_path = ''
 as $$
@@ -96,7 +86,6 @@ begin
    where frame_code = upper(btrim(p_code));
 end $$;
 
--- Користувач: прибрати свою рамку
 create or replace function public.clear_my_frame()
 returns void language plpgsql security definer set search_path = ''
 as $$
@@ -114,9 +103,6 @@ grant execute on function public.activate_frame_code(text) to authenticated;
 grant execute on function public.revoke_frame_code(text) to authenticated;
 grant execute on function public.clear_my_frame() to authenticated;
 
--- ── view feed_posts + рамка автора ───────────────────────────────────
--- CREATE OR REPLACE не можна: колонки p.* у старій view «заморожені» (без edited_at/view_count),
--- тому пересоздаємо view з CASCADE (падає лише following_feed — відновлюємо нижче)
 drop view if exists public.feed_posts cascade;
 
 create view public.feed_posts
@@ -137,7 +123,6 @@ join public.profiles pr on pr.id = p.author_id;
 
 grant select on public.feed_posts to authenticated, anon;
 
--- відновлюємо following_feed (returns setof feed_posts)
 create or replace function public.following_feed(p_limit integer default 20, p_before timestamptz default null)
 returns setof public.feed_posts
 language sql stable security invoker set search_path = ''

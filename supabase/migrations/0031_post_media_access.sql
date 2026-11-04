@@ -1,4 +1,3 @@
--- Install access rules BEFORE deploying /api/media; activate private bucket AFTER deployment.
 begin;
 create or replace function public.can_access_post_media(p_name text)
 returns boolean language sql stable security definer set search_path = '' as $$
@@ -24,13 +23,10 @@ grant execute on function public.can_access_post_media(text) to anon, authentica
 drop policy if exists post_media_authorized_read on storage.objects;
 create policy post_media_authorized_read on storage.objects for select to anon, authenticated
   using (bucket_id = 'post-media' and public.can_access_post_media(name));
--- Restrictive policy also constrains older permissive read policies.
 drop policy if exists post_media_audience on storage.objects;
 create policy post_media_audience on storage.objects as restrictive for select to anon, authenticated
   using (bucket_id <> 'post-media' or public.can_access_post_media(name));
 
--- Called manually only after all deployed clients render the protected /api/media URL.
--- Not executable through the public Data API.
 create or replace function lumyn_private.activate_private_post_media()
 returns void language plpgsql security definer set search_path = '' as $$
 begin

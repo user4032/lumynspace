@@ -1,5 +1,3 @@
--- Перевірка після застосування 0004 у Supabase (лише читання).
--- Supabase Dashboard → SQL Editor → вставити → Run.
 select 'таблиці без RLS' as check, coalesce(string_agg(c.relname, ', '), '— немає') as result
   from pg_class c join pg_namespace n on n.oid = c.relnamespace
  where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity

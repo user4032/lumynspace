@@ -12,10 +12,6 @@ import { readCalmPreferences } from "@/lib/calm-preferences"
 
 const PEOPLE_LIMIT = 200
 
-/**
- * Supabase: підтягує мій профіль і списки (близькі, блок, мют, кого читаю) у viewer-store,
- * а якщо онбординг ще не пройдено — веде на /onboarding. У демо нічого не робить.
- */
 export function ViewerSync() {
   const router = useRouter()
 
@@ -31,7 +27,6 @@ export function ViewerSync() {
       const me = auth.user?.id
       if (!me || cancelled) return
 
-      // 0023: протухлі рамки зникають з колекції, у сповіщення падає frame_expired
       await supabase.rpc("sync_expired_frames")
 
       const [profileRes, closeRes, blocksRes, mutesRes, followsRes, bookmarksRes] = await Promise.all([
@@ -40,10 +35,8 @@ export function ViewerSync() {
         supabase.from("blocks").select("blocked_id").eq("blocker_id", me),
         supabase.from("mutes").select("muted_id").eq("muter_id", me),
         supabase.from("follows").select("following_id").eq("follower_id", me).eq("status", "accepted").limit(PEOPLE_LIMIT),
-        // 0011: якщо міграцію ще не запускали — просто порожній список
         supabase.from("bookmarks").select("post_id").eq("user_id", me).order("created_at", { ascending: false }).limit(500),
       ])
-      // status_icon окремо: якщо міграцію 0009 ще не запущено, решта профілю не ламається
       const iconRes = await supabase.from("profiles").select("status_icon" as "id").eq("id", me).maybeSingle()
       const calmRes = await supabase.from("user_preferences").select("settings").eq("user_id", me).maybeSingle()
       if (cancelled) return
@@ -94,7 +87,6 @@ export function ViewerSync() {
 
       if (!row.onboarded_at && !window.location.pathname.startsWith("/onboarding")) router.replace("/onboarding")
 
-      // Realtime синхронізація «кого читаю»
       followsChannel = supabase
         .channel(`follows-sync:${me}`)
         .on(
@@ -124,7 +116,6 @@ export function ViewerSync() {
       cancelled = true
       if (followsChannel) void supabase.removeChannel(followsChannel)
     }
-    // профіль тягнемо раз на монтування layout; навігація всередині (main) не перезавантажує
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

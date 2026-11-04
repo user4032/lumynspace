@@ -1,4 +1,3 @@
--- Project pages, voluntary collaborators, subscriptions and linked updates.
 begin;
 create table if not exists public.projects (
   id uuid primary key default gen_random_uuid(),
@@ -104,7 +103,6 @@ grant select,insert,delete on public.project_follows,public.project_updates to a
 grant select,insert,update,delete on public.post_contexts to authenticated;
 revoke all on public.projects,public.project_collaborators,public.project_follows,public.project_updates,public.post_contexts from anon;
 
--- One transaction: a failed link never leaves an orphaned published update.
 create or replace function public.publish_project_update(p_project uuid,p_content text,p_request uuid,p_kind text default 'progress',p_question text default '')
 returns uuid language plpgsql security invoker set search_path = '' as $$
 declare project_owner uuid; private_owner boolean;

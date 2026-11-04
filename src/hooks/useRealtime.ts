@@ -5,21 +5,14 @@ import type { RealtimePostgresDeletePayload, RealtimePostgresInsertPayload, Real
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 
 type Options<Row extends Record<string, unknown>> = {
-  /** таблиця в схемі public */
   table: string
-  /** фільтр Realtime, напр. `conversation_id=eq.<id>` */
   filter?: string
   enabled?: boolean
   onInsert: (row: Row) => void
-  /** 0021: живі редагування й видалення */
   onUpdate?: (row: Row, old: Partial<Row>) => void
   onDelete?: (old: Partial<Row>) => void
 }
 
-/**
- * Підписка на зміни в таблиці через Supabase Realtime.
- * У демо-режимі (без .env) нічого не робить.
- */
 export function useRealtime<Row extends Record<string, unknown>>({
   table,
   filter,
@@ -31,7 +24,6 @@ export function useRealtime<Row extends Record<string, unknown>>({
   const insertRef = useRef(onInsert)
   const updateRef = useRef(onUpdate)
   const deleteRef = useRef(onDelete)
-  // окремий канал на кожного підписника (однакові topic у supabase-js конфліктують)
   const uid = useId()
   useEffect(() => {
     insertRef.current = onInsert
@@ -68,10 +60,6 @@ export function useRealtime<Row extends Record<string, unknown>>({
   }, [table, filter, enabled, uid])
 }
 
-/**
- * Індикатор «друкує…» через Realtime Broadcast.
- * Повертає функцію notifyTyping(); onTyping викликається, коли друкує співрозмовник.
- */
 export function useTypingChannel(conversationId: string, userId: string, onTyping: (userId: string) => void) {
   const cb = useRef(onTyping)
   useEffect(() => {

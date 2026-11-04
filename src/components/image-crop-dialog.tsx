@@ -19,7 +19,6 @@ import { cn } from "@/lib/utils"
 
 export type CropKind = "avatar" | "cover"
 
-/** Кінцевий розмір файлу: аватар квадратний, обкладинка 3:1 (як у профілі). */
 const SPEC = {
   avatar: {
     width: 512,
@@ -43,10 +42,6 @@ const MIN_ZOOM = 1
 const MAX_ZOOM = 4
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 
-/**
- * Кроп як у Discord/Telegram: тягнеш фото, масштабуєш повзунком.
- * Геометрія береться з `@/lib/image-crop`, тому прев'ю й файл збігаються 1:1.
- */
 export function ImageCropDialog({
   file,
   kind,
@@ -56,16 +51,12 @@ export function ImageCropDialog({
   file: File
   kind: CropKind
   onClose: () => void
-  /** true → діалог закриється; false → лишиться відкритим (помилка вже показана тостом). */
   onConfirm: (file: File) => Promise<boolean>
 }) {
   const spec = SPEC[kind]
   const src = useMemo(() => URL.createObjectURL(file), [file])
   const [natural, setNatural] = useState<{ width: number; height: number } | null>(null)
-  // 0×0 = ще не виміряно. Реальний розмір приходить з ResizeObserver.
   const [viewport, setViewport] = useState({ width: 0, height: 0 })
-  // DialogContent живе в порталі й монтується після першого коміту,
-  // тому елемент беремо через callback-ref, а не через useRef + effect([]).
   const [viewportEl, setViewportEl] = useState<HTMLDivElement | null>(null)
   const [zoom, setZoom] = useState(MIN_ZOOM)
   const [offset, setOffset] = useState<CropOffset>({ x: 0, y: 0 })
@@ -80,8 +71,6 @@ export function ImageCropDialog({
     }
   }, [src])
 
-  // Розмір береться з layout-розміру (contentRect), а не з getBoundingClientRect:
-  // останній враховує transform (анімація zoom-in діалогу) і дає завужений розмір.
   useEffect(() => {
     if (!viewportEl) return
     const ro = new ResizeObserver((entries) => {
@@ -97,7 +86,6 @@ export function ImageCropDialog({
     return () => ro.disconnect()
   }, [viewportEl])
 
-  // Маленький файл часто вже complete до підписки на onLoad.
   const setImgEl = useCallback((el: HTMLImageElement | null) => {
     imgRef.current = el
     if (el && el.complete && el.naturalWidth > 0 && el.naturalHeight > 0) {
@@ -118,7 +106,6 @@ export function ImageCropDialog({
     }
   }
 
-  // Зсув завжди тримаємо в межах, навіть якщо вьюпорт змінився після перетягування.
   const lim = limits(zoom)
   const effOffset: CropOffset = {
     x: clamp(offset.x, -lim.x, lim.x),
@@ -242,7 +229,6 @@ export function ImageCropDialog({
             />
           )}
 
-          {/* Discord: коло = вписане коло квадрата-вьюпорта; затемнені лише 4 кути */}
           {kind === "avatar" && (
             <>
               <span
@@ -252,7 +238,6 @@ export function ImageCropDialog({
                     "radial-gradient(circle closest-side at center, transparent 99%, rgba(0,0,0,0.5) 100%)",
                 }}
               />
-              {/* border (а не ring/box-shadow): лишається всередині квадрата й не обрізається overflow-hidden */}
               <span className="pointer-events-none absolute inset-0 rounded-full border-[3px] border-white" />
             </>
           )}

@@ -2,7 +2,6 @@ import { CalendarDays } from "lucide-react"
 import { LegalShell } from "@/components/legal-shell"
 import { LegalToc } from "@/components/legal-toc"
 
-/** Лейаут юридичних сторінок: hero + sticky зміст + читабельна типографіка. */
 export function LegalPage({
   title,
   updated,
@@ -11,7 +10,6 @@ export function LegalPage({
 }: {
   title: string
   updated: string
-  /** один-два речення над змістом — що тут і для чого */
   intro?: string
   children: React.ReactNode
 }) {

@@ -9,10 +9,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        /* інвертована кнопка: біла на чорному / чорна на білому */
         default:
           "bg-primary text-primary-foreground hover:bg-primary/85",
-        /* єдиний акцент */
         brand:
           "bg-brand text-brand-foreground hover:bg-brand/90 shadow-[0_0_0_1px_color-mix(in_oklab,var(--brand)_60%,transparent),0_8px_24px_-8px_color-mix(in_oklab,var(--brand)_60%,transparent)]",
         secondary:

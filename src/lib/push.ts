@@ -12,7 +12,6 @@ if (isPushConfigured) webpush.setVapidDetails("mailto:support@lumyn.space", VAPI
 
 export type PushPayload = { title: string; body: string; url: string; tag?: string }
 
-/** Надіслати push усім підпискам користувача (нема підписок/ключів — тихо нічого). */
 export async function pushToUser(userId: string, payload: PushPayload): Promise<void> {
   if (!isPushConfigured) return
   const supabase = await getSupabaseServerClient()
@@ -50,13 +49,11 @@ export async function pushToUser(userId: string, payload: PushPayload): Promise<
           JSON.stringify(payload)
         )
       } catch (e) {
-        // підписка протухла (браузер видалив) — прибираємо
         const status = (e as { statusCode?: number }).statusCode
         if (status === 404 || status === 410) {
           try {
             await supabase.rpc("push_remove_endpoint", { p_endpoint: s.endpoint })
           } catch {
-            /* ігноруємо */
           }
         }
       }

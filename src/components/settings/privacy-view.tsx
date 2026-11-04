@@ -47,7 +47,6 @@ async function fetchMyInvites(): Promise<InviteItem[] | null> {
   return rows.map((r) => ({ code: r.code, usedBy: r.used_by ? (byId.get(r.used_by) ?? null) : null }))
 }
 
-/** Мої інвайти: у демо — мок, із Supabase — таблиця invites (RLS: лише свої) */
 function useMyInvites() {
   const [items, setItems] = useState<InviteItem[]>(isMockMode ? myInvites : [])
   useEffect(() => {

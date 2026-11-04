@@ -33,7 +33,6 @@ async function weeklyPostsFor(admin: SupabaseClient<never>, followingIds: string
     .order("created_at", { ascending: false })
     .limit(30)
   const rows = (data ?? []) as { id: string; content: string; light_count: number; author_id: string; expires_at: string | null }[]
-  // лише живе (не згаслий Glow)
   const alive = rows.filter((r) => !r.expires_at || Date.parse(r.expires_at) > Date.now()).slice(0, 5)
   if (!alive.length) return []
   const { data: profs } = await admin
@@ -99,10 +98,8 @@ function digestHtml(user: DigestUser, posts: DigestPost[], stats: { views: numbe
   </div></body></html>`
 }
 
-/** Тижневий дайджест: усім онбордненим користувачам з email (сервісний ключ обходить RLS). */
 export async function runWeeklyDigest(): Promise<{ sent: number; skipped: number; errors: string[] }> {
   if (!isDigestConfigured) throw new Error("digest not configured")
-  // без типів Database: тиснемо в службові таблиці (post_views), яких нема в типах
   const admin = createClient(URL_BASE!, SERVICE_KEY!, { auth: { persistSession: false } }) as unknown as SupabaseClient<never>
   const { data: preferences,error: preferencesError } = await admin.from("user_preferences").select("user_id, settings").limit(1000)
   if (preferencesError) throw new Error("Digest preference check unavailable")
@@ -115,7 +112,6 @@ export async function runWeeklyDigest(): Promise<{ sent: number; skipped: number
     auth: { user: SMTP_USER!, pass: SMTP_PASS! },
   })
 
-  // користувачі: онборднені профілі + email із auth
   const { data: profiles } = await admin.from("profiles").select("id, username, display_name").not("onboarded_at", "is", null).limit(1000)
   const profRows = (profiles ?? []) as { id: string; username: string; display_name: string }[]
   const emailById = new Map<string, string>()
@@ -145,7 +141,6 @@ export async function runWeeklyDigest(): Promise<{ sent: number; skipped: number
       if (blocked.error || muted.error) throw new Error("Digest visibility check unavailable")
       const hidden = new Set([...(blocked.data ?? []).flatMap((row: { blocker_id:string;blocked_id:string }) => [row.blocker_id,row.blocked_id]),...(muted.data ?? []).map((row: { muted_id:string }) => row.muted_id)])
       const [posts, stats] = await Promise.all([weeklyPostsFor(admin, followingIds.filter(id => !hidden.has(id))), ownStats(admin, p.id)])
-      // тихо пропускаємо зовсім неактивних: нема постів і нульова активність
       if (!posts.length && stats.views + stats.lights + stats.followers === 0) {
         result.skipped++
         continue

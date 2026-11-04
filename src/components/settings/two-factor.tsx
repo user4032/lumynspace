@@ -10,7 +10,6 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 
 type Factor = { id: string; status: string; friendly_name?: string | null }
 
-/** Двокрокова перевірка (TOTP): Google Authenticator, 1Password тощо. */
 export function TwoFactor() {
   const supabase = getSupabaseBrowserClient()
   const [factors, setFactors] = useState<Factor[] | null>(null)

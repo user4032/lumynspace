@@ -1,7 +1,6 @@
 import {articlePlainText,textForEmbeds} from "./article-markdown"
 import type {ChatAttachment} from "@/types"
 
-/** Old messages stored standalone public image URLs instead of attachments. */
 export const LEGACY_IMAGE_RE=/https:\/\/[^\s]+\/storage\/v1\/object\/public\/[^\s]+\.(?:png|jpe?g|webp|gif)(?:\?[^\s]*)?/gi
 
 export function splitMessageText(content:string){

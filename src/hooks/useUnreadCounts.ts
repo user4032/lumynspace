@@ -5,10 +5,6 @@ import type { RealtimeChannel } from "@supabase/supabase-js"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { isMockMode } from "@/lib/env"
 
-/**
- * Лічильники непрочитаного (Supabase): сповіщення (без «message») і повідомлення.
- * Один спільний стан і одна Realtime-підписка на notifications на всю вкладку.
- */
 type Counts = { notifications: number; messages: number }
 const EMPTY: Counts = { notifications: 0, messages: 0 }
 let counts: Counts = EMPTY
@@ -60,15 +56,10 @@ function subscribe(l: () => void) {
   return () => listeners.delete(l)
 }
 
-/**
- * { notifications, messages } — у демо завжди нулі (бейджі демо задано в nav-items).
- * pathname передає компонент (usePathname — лише всередині Suspense).
- */
 export function useUnreadCounts(pathname: string | null): Counts {
   const value = useSyncExternalStore(subscribe, () => counts, () => EMPTY)
   useEffect(() => {
     if (isMockMode) return
-    // після переходу (напр., відкрив розмову чи сповіщення) — перерахувати
     const t = setTimeout(() => void refreshUnread(), 600)
     return () => clearTimeout(t)
   }, [pathname])

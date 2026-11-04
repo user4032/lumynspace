@@ -13,7 +13,6 @@ import type { Post } from "@/types"
 import { articlePlainText } from "@/lib/article-markdown"
 
 export async function generateMetadata({ params }: PageProps<"/[username]">): Promise<Metadata> {
-  // лише під час запиту: Supabase читає сесію (Date.now()) — у пререндері це заборонено
   await connection()
   const { username } = await params
   const handle = decodeURIComponent(username)
@@ -47,7 +46,6 @@ export async function generateMetadata({ params }: PageProps<"/[username]">): Pr
   }
 }
 
-/** Фото з дописів на стіні (Supabase) */
 const photosFrom = (posts: Post[]) =>
   posts.flatMap((p) => p.media.flatMap((m) => (m.type === "image" ? [m.url] : []))).slice(0, 30)
 

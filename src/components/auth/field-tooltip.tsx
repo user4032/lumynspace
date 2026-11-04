@@ -9,11 +9,6 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect
 const subscribe = () => () => {}
 
-/**
- * Liquid-glass тултіп для поля форми.
- * Рендериться порталом у <body>, тому position:fixed не ламається від
- * transform/overflow батьківських елементів.
- */
 export function FieldTooltip({
   id,
   anchorId,
@@ -25,7 +20,6 @@ export function FieldTooltip({
 }) {
   const tipRef = useRef<HTMLDivElement>(null)
   const mounted = useSyncExternalStore(subscribe, () => true, () => false)
-  // тримаємо останній текст, щоб під час fade-out не було порожньої бульбашки
   const [lastMessage, setLastMessage] = useState("")
   if (message && message !== lastMessage) setLastMessage(message)
 

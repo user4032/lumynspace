@@ -1,7 +1,3 @@
-/**
- * Міні-конфеті без залежностей, у стилі GitHub: два «гарпуни» з нижніх кутів
- * святкують угору до центру. fireConfetti() малює ~2.4с і прибирає canvas.
- */
 const COLORS = ["#7c5cff", "#2AABEE", "#f59e0b", "#22c55e", "#ec4899", "#ffffff"]
 
 type P = {
@@ -77,7 +73,6 @@ export function fireConfetti() {
         ctx.arc(0, 0, p.h / 2, 0, Math.PI * 2)
         ctx.fill()
       } else {
-        // «плющимось» по осі обертання — ефект перевернення листочка
         ctx.scale(1, Math.abs(Math.sin(p.rot * 1.4)) * 0.8 + 0.2)
         ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h)
       }

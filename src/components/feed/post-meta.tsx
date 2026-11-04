@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button"
 import { useI18n } from "@/lib/i18n/context"
 import type { MessageKey } from "@/lib/i18n/messages"
 
-/** Відкрити тюнер стрічки з будь-якої картки («чому я це бачу» → «Налаштувати») */
 export const FeedTunerContext = createContext<{ open: () => void } | null>(null)
 
 const REASON_TEXT: Record<
@@ -28,7 +27,6 @@ const REASON_TEXT: Record<
 
 const REASON_ICON = { friend_light: SparkIcon, community_popular: Users, new_author: UserPlus, popular: TrendingUp }
 
-/** «Чому я це бачу» — чип над рекомендованим дописом */
 export function ReasonChip({ reason, onHide }: { reason: PostReason; onHide: () => void }) {
   const tuner = useContext(FeedTunerContext)
   const { t } = useI18n()
@@ -82,7 +80,6 @@ export function CloseFriendsChip() {
   )
 }
 
-/** «Glow · ще 7 год» у шапці допису */
 export function GlowBadge({ post, now, className }: { post: Pick<Post, "expiresAt" | "lights">; now: number; className?: string }) {
   const { t } = useI18n()
   const ms = remainingMs(post.expiresAt, now)

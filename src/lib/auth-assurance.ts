@@ -1,6 +1,5 @@
 export type Assurance = { currentLevel: string | null; nextLevel: string | null }
 
-/** Unknown/failed assurance is never treated as a successful second factor. */
 export function assuranceDecision(data: Assurance | null, error: unknown): "allowed" | "mfa" | "error" {
   if (error || !data || !["aal1", "aal2"].includes(data.currentLevel ?? "") || !["aal1", "aal2"].includes(data.nextLevel ?? "")) return "error"
   return data.nextLevel === "aal2" && data.currentLevel !== "aal2" ? "mfa" : "allowed"

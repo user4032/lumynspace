@@ -137,7 +137,6 @@ export const PostTextEditor=forwardRef<HTMLTextAreaElement,Props>(function PostT
   </>
 })
 
-/** The same editor with the standard form-field appearance. */
 export function FormattedTextarea({className,...props}:Props){
   return <PostTextEditor data-slot="textarea" className={cn("field-sizing-content min-h-16 w-full rounded-md border border-input bg-background px-3 py-2 text-base outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/15 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",className)} {...props}/>
 }

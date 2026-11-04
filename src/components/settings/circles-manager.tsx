@@ -16,10 +16,6 @@ import { confirm } from "@/components/ui/confirm-dialog"
 
 type CircleItem = { id: string; name: string; members: string[] }
 
-/**
- * Кола — власні аудиторії для дописів (аудиторія «circle» у композері).
- * Працює напряму через браузерний клієнт: RLS дозволяє лише власнику бачити й змінювати свої кола.
- */
 export function CirclesManager() {
   const { people = [], blocked } = useViewer()
   const [circles, setCircles] = useState<CircleItem[] | null>(null)

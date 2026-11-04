@@ -14,7 +14,6 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { useT } from "@/lib/i18n/context"
 import type { MessageKey } from "@/lib/i18n/messages"
 
-/** Людські повідомлення замість технічних відповідей Supabase */
 const ERRORS: [RegExp, MessageKey][] = [
   [/invalid login credentials/i, "login.error.invalid"],
   [/user already registered/i, "login.error.registered"],
@@ -35,11 +34,6 @@ const PRIMARY = "h-10 w-full rounded-lg bg-foreground text-background hover:bg-f
 
 type FieldErrors = { email?: MessageKey; password?: MessageKey }
 
-/**
- * Вхід і реєстрація поштою+паролем.
- * ?next=… — куди повернутись після входу (проксі додає для пости за посиланням тощо).
- * Режим «вхід / реєстрація» контролює батьківський перемикач, «відновлення» — внутрішній.
- */
 export function EmailAuthForm({ mode: tab = "login" }: { mode?: "login" | "signup" }) {
   const t = useT()
   const router = useRouter()
@@ -53,14 +47,12 @@ export function EmailAuthForm({ mode: tab = "login" }: { mode?: "login" | "signu
   const [sent, setSent] = useState(false)
   const [sentType, setSentType] = useState<"signup" | "recovery" | null>(null)
   const [emailCode, setEmailCode] = useState("")
-  // 2FA: виклик після правильного пароля
   const [mfa, setMfa] = useState<{ factorId: string; challengeId: string } | null>(null)
   const [mfaCode, setMfaCode] = useState("")
 
   const mode: "login" | "signup" | "reset" = resetMode ? "reset" : tab
 
   const next = safeReturnPath(params.get("next"))
-  // невдалий OAuth-колбек приходить із ?error=auth
   const shownError = errorKey ?? (params.get("error") === "auth" ? "login.oauthFailed" : null)
 
   const verifyEmailCode = async (e: React.FormEvent) => {
@@ -94,7 +86,6 @@ export function EmailAuthForm({ mode: tab = "login" }: { mode?: "login" | "signu
     toast.success(t("login.newCodeSent"))
   }
 
-  /** 2FA: підтвердити код виклику */
   const verifyMfa = async () => {
     const supabase = getSupabaseBrowserClient()
     if (!supabase || !mfa) return
@@ -112,7 +103,6 @@ export function EmailAuthForm({ mode: tab = "login" }: { mode?: "login" | "signu
     if (!supabase) return setErrorKey("login.supabaseDisabled")
     const mail = email.trim().toLowerCase()
 
-    // Валідація всіх полів одразу: підсвічуємо кожне проблемне поле
     const errors: FieldErrors = {}
     if (!mail) errors.email = "login.field.required"
     else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) errors.email = "login.error.email"
@@ -131,7 +121,6 @@ export function EmailAuthForm({ mode: tab = "login" }: { mode?: "login" | "signu
     setErrorKey(null)
     setPending(true)
 
-    // «Забули пароль?» — надсилаємо лист відновлення
     if (mode === "reset") {
       const { error: err } = await supabase.auth.resetPasswordForEmail(mail, {
         redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/auth/reset")}`,
@@ -149,7 +138,6 @@ export function EmailAuthForm({ mode: tab = "login" }: { mode?: "login" | "signu
         setPending(false)
         return setErrorKey(humanError(err.message))
       }
-      // 2FA: якщо підключено верифікований фактор — просимо код
       const { data: aal, error: aalError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
       const assurance = assuranceDecision(aal, aalError)
       if (assurance === "error") {
@@ -180,7 +168,6 @@ export function EmailAuthForm({ mode: tab = "login" }: { mode?: "login" | "signu
     })
     setPending(false)
     if (err) return setErrorKey(humanError(err.message))
-    // потрібне підтвердження пошти → сесії ще нема
     if (data.session) {
       toast.success(t("login.toast.created"))
       router.refresh()

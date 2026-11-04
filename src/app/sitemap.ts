@@ -17,7 +17,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}/contact`, lastModified: UPDATED, changeFrequency: "monthly", priority: 0.4 },
   ]
 
-  // публічні дописи (anon-RLS: лише публічні й живі) — для індексації прев'ю
   const posts = isMockMode ? [] : await getPublicPostIds(200)
   for (const p of posts)
     pages.push({ url: `${SITE}/post/${p.id}`, lastModified: new Date(p.created_at), changeFrequency: "daily", priority: 0.7 })

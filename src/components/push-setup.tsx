@@ -8,7 +8,6 @@ import { isMockMode } from "@/lib/env"
 const ASKED_KEY = "lumyn:push:asked"
 const SUB_KEY = "lumyn:push:subscribed"
 
-/** base64 (URL-safe) → Uint8Array для applicationServerKey */
 function urlBase64ToUint8Array(base64: string) {
   const padding = "=".repeat((4 - (base64.length % 4)) % 4)
   const raw = atob((base64 + padding).replace(/-/g, "+").replace(/_/g, "/"))
@@ -29,7 +28,6 @@ async function saveSubscription(sub: PushSubscription) {
     try {
       window.localStorage.setItem(SUB_KEY, "1")
     } catch {
-      /* приватний режим */
     }
     toast.success("Сповіщення увімкнено", { description: "Тепер дізнаєтесь про відповіді й світло одразу." })
   } else toast.error("Не вдалося увімкнути сповіщення")
@@ -55,10 +53,6 @@ async function enable() {
   await saveSubscription(sub)
 }
 
-/**
- * Push-підготовка в авторизованій зоні: реєструє service worker,
- * од quietly відновлює підписку і один раз за сесцію пропонує увімкнути сповіщення.
- */
 export function PushSetup() {
   useEffect(() => {
     if (isMockMode || !("serviceWorker" in navigator)) return
@@ -81,7 +75,6 @@ export function PushSetup() {
         }
       })()
 
-      // вже погоджено, але підписка загубилась (новий браузер/через пів року) — тихо відновлюємо
       if (Notification.permission === "granted" && !stored) {
         const reg = await navigator.serviceWorker.getRegistration().catch(() => null)
         const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim()
@@ -92,12 +85,10 @@ export function PushSetup() {
         }
       }
 
-      // ще не питали й не вирішували — делікатно пропонуємо
       if (!asked && Notification.permission === "default") {
         try {
           window.sessionStorage.setItem(ASKED_KEY, "1")
         } catch {
-          /* ок */
         }
         toast("Дізнавайтесь про відповіді одразу", {
           description: "Сповіщення приходять навіть із закритою вкладкою.",

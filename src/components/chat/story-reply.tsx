@@ -16,7 +16,6 @@ function storyAuthor(story: ChatStorySnapshot) {
   return { ...story.author, online: false }
 }
 
-/** Компактне прев'ю історії у бульбашці чату — як у TikTok/Instagram. */
 export function StoryReplyCard({
   story,
   mine,
@@ -73,7 +72,6 @@ export function StoryReplyCard({
   )
 }
 
-/** Повноекранний перегляд знімка, коли сама історія вже зникла (24 год). */
 export function StorySnapshotViewer({
   story,
   loading,

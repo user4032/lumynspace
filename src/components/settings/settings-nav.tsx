@@ -55,7 +55,6 @@ export function SettingsNav() {
   )
 }
 
-/** Сегментований перемикач у стилі Vercel */
 export function Segmented<T extends string>({
   value,
   options,

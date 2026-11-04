@@ -1,9 +1,5 @@
--- apply-pending-14.sql: Supabase → SQL Editor → Run (= міграція 0028, ідемпотентно).
--- Груповані сповіщення про світло + стрік активності.
--- 1) лічильник згрупованих подій
 alter table public.notifications add column if not exists agg_count integer not null default 1;
 
--- 2) світло групується в один рядок: «X та ще N людей дали світло…»
 create or replace function public.notify_on_light()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -24,12 +20,10 @@ begin
     insert into public.notifications (recipient_id, actor_id, type, post_id)
     values (author, new.user_id, 'light'::public.notification_type, new.post_id);
   elsif last_actor <> new.user_id then
-    -- нова людина → піднімаємо рядок наверх, оновлюємо «останнього» і лічильник
     update public.notifications
        set agg_count = agg_count + 1, actor_id = new.user_id, created_at = now(), read_at = null
      where id = last_id;
   end if;
-  -- той самий актор повторно → не спамимо
   return null;
 end $$;
 
@@ -37,7 +31,6 @@ drop trigger if exists lights_notify on public.lights;
 create trigger lights_notify after insert on public.lights
   for each row execute function public.notify_on_light();
 
--- 3) стрік: днів поспіль із постом або світлом (закінчується сьогодні/вчора)
 create or replace function public.activity_streak()
 returns integer language sql stable security definer set search_path = ''
 as $$
@@ -48,7 +41,6 @@ as $$
   ), grp as (
     select d, row_number() over (order by d desc) as rn from days
   ), anchor as (
-    -- стрик живий, якщо активність була сьогодні або вчора
     select case when exists (select 1 from grp where d = current_date)
                 then current_date else current_date - 1 end as a
   )
