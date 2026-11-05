@@ -1,0 +1,39 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import React from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime"
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime"
+import { I18nProvider } from "../src/lib/i18n/context"
+import Module, { createRequire } from "node:module"
+import type { PublicAccount } from "../src/lib/public-account"
+
+test("welcome hides signup actions for signed-in visitors and legal return action belongs to its header", async () => {
+  const require = createRequire(import.meta.url), guard = require.resolve("server-only"), previous = require.cache[guard]
+  const serverEnvironment = new Module(guard)
+  serverEnvironment.exports = {}; serverEnvironment.loaded = true; require.cache[guard] = serverEnvironment
+  const { PublicAccountContext } = await import("../src/components/public-account")
+  const { LandingContent } = await import("../src/components/landing/landing-view")
+  const { LegalShellContent } = await import("../src/components/legal-shell")
+  if (previous) require.cache[guard] = previous; else delete require.cache[guard]
+  const signed: PublicAccount = { status: "signed-in", email: "builder@example.com", user: { id: "one", username: "builder", name: "Builder", joinedAt: "2026-01-01", bio: "", status: "", followers: 0, following: 0, postsCount: 0 } }
+  const router = { bfcacheId: "test", back() {}, forward() {}, refresh() {}, hmrRefresh() {}, push() {}, replace() {}, prefetch() {} }
+  const render = (account: PublicAccount, legal = false) => renderToStaticMarkup(<AppRouterContext.Provider value={router}><I18nProvider locale="uk"><PathnameContext.Provider value="/about"><PublicAccountContext.Provider value={account}>{legal ? <LegalShellContent><p>Body</p></LegalShellContent> : <LandingContent />}</PublicAccountContext.Provider></PathnameContext.Provider></I18nProvider></AppRouterContext.Provider>)
+  const html = render(signed)
+  assert.doesNotMatch(html, /href="\/login"|href="\/onboarding"|href="#waitlist"|Забронювати нік/)
+  assert.match(html, /Меню акаунта @builder/)
+  assert.match(html, /Lumyn — на головну/)
+  assert.match(html, /Повернутися в програму/)
+  assert.match(html, /25 світел/)
+  assert.doesNotMatch(html, /«Коло»|майже назавжди/)
+  const guest = render({ status: "guest", user: null, email: "" })
+  assert.match(guest, /href="\/login"/)
+  assert.match(guest, /href="#waitlist"/)
+  assert.doesNotMatch(guest, /Повернутися в програму|Меню акаунта/)
+  const legal = render(signed, true)
+  const header = legal.slice(legal.indexOf("<header"), legal.indexOf("</header>"))
+  const main = legal.slice(legal.indexOf("<main"), legal.indexOf("</main>"))
+  assert.match(header, /Повернутися в програму/)
+  assert.doesNotMatch(main, /Повернутися в програму/)
+  assert.doesNotMatch(render({ status: "guest", user: null, email: "" }, true), /Повернутися в програму/)
+})

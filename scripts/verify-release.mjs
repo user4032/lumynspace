@@ -13,7 +13,7 @@ export async function verifyRelease(origin, release) {
   const ready = await read("/api/health/ready")
   assert.equal(ready.status, 200, "database readiness")
   await ready.body?.cancel()
-  for (const path of ["/welcome", "/demo", "/updates", "/login", "/auth/mfa", "/about", "/guidelines"]) {
+  for (const path of ["/welcome", "/demo", "/updates", "/login", "/auth/mfa", "/about", "/guidelines", "/terms", "/privacy", "/contact"]) {
     const response = await read(path)
     assert.equal(response.status, 200, path)
     const text = await response.text()
@@ -24,7 +24,14 @@ export async function verifyRelease(origin, release) {
       assert.ok(!text.includes("Не вдалося завантажити оновлення."))
     }
     if (path === "/welcome") assert.ok(text.includes('href="/demo"'))
+    if (path === "/contact") assert.ok(text.includes("Написати в підтримку") && text.includes('id="support"'), "support form renders")
   }
+  const support = await fetch(new URL("/api/support", origin), { method: "POST", headers: { "Content-Type": "application/json", Origin: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://lumyn.space").origin }, body: "{}", signal: AbortSignal.timeout(20000) })
+  assert.equal(support.status, 400, "support rejects invalid input without sending mail")
+  await support.body?.cancel()
+  const telegram = await read("/telegram-logo.jpg")
+  assert.equal(telegram.status, 200, "Telegram asset available")
+  await telegram.body?.cancel()
   const admin = await read("/admin/updates")
   assert.ok([302, 303, 307, 308].includes(admin.status) && admin.headers.get("location")?.includes("/login"), "admin requires authentication")
   await admin.body?.cancel()

@@ -13,6 +13,8 @@ import { Slider } from "@/components/ui/slider"
 import { BannerArt } from "@/components/profile/profile-banner"
 import { checkHandle, reserveHandle } from "@/lib/actions/viewer"
 import { cn } from "@/lib/utils"
+import { GLOW } from "@/lib/glow"
+import { PublicAccountProvider, PublicAccountMenu, ReturnToApp, usePublicAccount } from "@/components/public-account"
 
 const HANDLE_RE = /^[a-z0-9_]{3,24}$/
 
@@ -24,10 +26,12 @@ function SectionLabel({ n, children }: { n: string; children: React.ReactNode })
   )
 }
 
-function GlowDemo() {
-  const [lights, setLights] = useState(6)
+export function GlowDemo() {
+  const [lights, setLights] = useState(GLOW.permanentAt - 1)
   const [lit, setLit] = useState(false)
-  const life = Math.min(1, (24 + lights) / 72)
+  const [permanent, setPermanent] = useState(false)
+  const hours = Math.min(GLOW.baseHours + lights * GLOW.hoursPerLight, GLOW.maxHours)
+  const life = permanent ? 1 : hours / GLOW.maxHours
   return (
     <div className="rounded-2xl border bg-card p-4">
       <div className="flex items-center justify-between text-xs">
@@ -35,11 +39,11 @@ function GlowDemo() {
           <SparkIcon filled className="size-3" /> Світло
         </span>
         <span className="inline-flex items-center gap-1 font-mono text-muted-foreground">
-          <Timer className="size-3" /> ще {24 + lights} год
+          <Timer className="size-3" /> {permanent ? "Постійний допис" : `ще ${hours} год`}
         </span>
       </div>
       <p className="mt-3 text-[15px] leading-relaxed">
-        Це демо добровільного формату Glow: допис живе добу, світло продовжує його життя. Звичайні дописи зберігаються постійно без умов.
+        Glow — добровільний тимчасовий формат: {GLOW.baseHours} години від публікації, +{GLOW.hoursPerLight} година за світло, а за {GLOW.permanentAt} світел допис стає постійним. Звичайні дописи зберігаються без умов.
       </p>
       <div className="mt-3 h-1 overflow-hidden rounded-full bg-muted">
         <motion.div className="h-full rounded-full bg-glow" animate={{ width: `${life * 100}%` }} transition={{ type: "spring", stiffness: 200, damping: 25 }} />
@@ -49,11 +53,13 @@ function GlowDemo() {
           lit={lit}
           count={lights}
           onToggle={() => {
-            setLit((v) => !v)
-            setLights((n) => (lit ? n - 1 : n + 1))
+            const next = lit ? lights - 1 : lights + 1
+            setLit(!lit)
+            setLights(next)
+            if (next >= GLOW.permanentAt) setPermanent(true)
           }}
         />
-        <span className="text-xs">натисніть — допис поживе довше</span>
+        <span className="text-xs">{permanent ? "Демо: допис став постійним" : "Демо: дайте 25-те світло"}</span>
       </div>
     </div>
   )
@@ -79,14 +85,14 @@ function TunerDemo() {
           нове {recs}%
         </motion.div>
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">Другий повзунок — текст чи медіа. І кожен допис каже, чому він тут.</p>
+      <p className="mt-3 text-xs text-muted-foreground">Умовний приклад балансу, а не точні частки дописів. У «Для тебе» також можна обирати між текстом і медіа та дивитися пояснення рекомендацій.</p>
     </div>
   )
 }
 
 const HERO = [
   { name: "Олена", handle: "olena", hue: "#ff3d81", text: "зібрала токени кольорів — інтерфейс одразу став спокійнішим", life: 0.9, lights: 24, hours: "ще 47 год", rot: -7, x: -250, y: 34 },
-  { name: "Максим", handle: "maksym_dev", hue: "#3b8eff", text: "ще одне світло — і цей допис лишиться назавжди", life: 1, lights: 24, hours: "майже назавжди", rot: 0, x: 0, y: 0 },
+  { name: "Максим", handle: "maksym_dev", hue: "#3b8eff", text: "показую першу версію проєкту — буду радий конструктивному відгуку", life: 1, lights: 25, hours: "Постійний допис", rot: 0, x: 0, y: 0 },
   { name: "Софія", handle: "sofia.codes", hue: "#2dd4bf", text: "о 3 ночі нарешті зрозуміла рекурсію. ділюся, поки не забула", life: 0.25, lights: 3, hours: "ще 6 год", rot: 7, x: 250, y: 40 },
 ]
 
@@ -240,19 +246,27 @@ function Waitlist() {
 }
 
 export function LandingView() {
+  return <PublicAccountProvider><LandingContent /></PublicAccountProvider>
+}
+
+export function LandingContent() {
   const reduce = useReducedMotion()
+  const account = usePublicAccount()
 
   return (
     <div className="relative min-h-dvh">
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b bg-background/70 px-5 py-3 backdrop-blur-xl sm:px-8">
-        <Logo />
+      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b bg-background/70 px-5 py-3 backdrop-blur-xl sm:px-8">
+        <Link href="/" aria-label="Lumyn — на головну"><Logo /></Link>
         <div className="flex items-center gap-2">
+          <ReturnToApp /><PublicAccountMenu />
+          {account.status === "guest" && <>
           <Button variant="ghost" size="sm" asChild>
             <Link href="/login">Увійти</Link>
           </Button>
           <Button size="sm" className="rounded-full" asChild>
             <a href="#waitlist">Забронювати нік</a>
           </Button>
+          </>}
         </div>
       </header>
 
@@ -273,6 +287,8 @@ export function LandingView() {
             Замість лайків — світло вдячності. Діліться роботою, ставте запитання й повертайтеся до своїх справ. Стрічку налаштовуєте ви.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            {account.status === "signed-in" && <Button asChild size="lg" className="group/enter rounded-full px-6"><Link href="/">Повернутися в програму <ArrowRight className="transition-transform group-hover/enter:translate-x-1 motion-reduce:transition-none" /></Link></Button>}
+            {account.status === "guest" && <>
             <Button size="lg" className="rounded-full px-6 shadow-[0_0_50px_-10px_var(--brand)]" asChild>
               <a href="#waitlist">
                 Забронювати нік <ArrowRight />
@@ -281,6 +297,7 @@ export function LandingView() {
             <Button size="lg" variant="secondary" className="rounded-full px-6" asChild>
               <Link href="/onboarding">Увійти з кодом</Link>
             </Button>
+            </>}
           </div>
         </motion.div>
         <HeroCards />
@@ -322,14 +339,14 @@ export function LandingView() {
           <SectionLabel n="02">Тюнер</SectionLabel>
           <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">Ви вирішуєте, що бачити</h2>
           <p className="mt-3 text-muted-foreground">
-            Хочете лише друзів — поверніть ліворуч. Хочете знаходити нових — праворуч. І завжди є вкладка «Коло»: дописи тих, кого ви читаєте, у хронологічному порядку.
+            У «Для тебе» можна змінити баланс знайомих і нових авторів. За замовчуванням є стрічка «Підписки» з дописами тих, кого ви читаєте, та проєктів, за якими стежите, у хронологічному порядку. Наступні дописи завантажуються за вашим натисканням.
           </p>
         </div>
         <TunerDemo />
       </section>
 
       <section className="mx-auto max-w-2xl px-5 pb-24 sm:px-8">
-        <Waitlist />
+        {account.status === "guest" && <Waitlist />}
         <p className="mt-4 text-center text-xs text-muted-foreground">
           Lumyn не продає дані й не надсилає «ви пропустили 12 дописів».{" "}
           <Link href="/demo" className="underline-offset-4 hover:underline">Подивитися демо</Link>

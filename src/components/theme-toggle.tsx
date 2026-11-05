@@ -3,7 +3,7 @@
 import { useTheme } from "next-themes"
 import { Laptop, Moon, Sun } from "lucide-react"
 import { motion } from "framer-motion"
-import { useSyncExternalStore } from "react"
+import { useState, useSyncExternalStore } from "react"
 import { flushSync } from "react-dom"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -83,13 +83,16 @@ export function ThemeSwitcher({ className }: { className?: string }) {
   const { theme } = useTheme()
   const switchTheme = useThemeTransition()
   const mounted = useMounted()
+  const [animateIndicator, setAnimateIndicator] = useState(false)
   const options = [
     { value: "system", icon: Laptop, label: t("settings.theme.system") },
     { value: "light", icon: Sun, label: t("settings.theme.light") },
     { value: "dark", icon: Moon, label: t("settings.theme.dark") },
   ]
   return (
-    <div role="radiogroup" aria-label={t("common.theme")} className={cn("inline-flex items-center rounded-full border p-0.5", className)}>
+    <div role="radiogroup" aria-label={t("common.theme")} className={cn("relative inline-flex items-center rounded-full border p-0.5", className)}>
+      <span aria-hidden="true" className={cn("pointer-events-none absolute top-0.5 left-0.5 size-7 rounded-full bg-muted ring-1 ring-border", animateIndicator && "transition-transform duration-200 ease-out motion-reduce:transition-none")}
+        style={{ visibility: mounted ? "visible" : "hidden", transform: `translateX(${Math.max(0, options.findIndex(option => option.value === theme)) * 28}px)` }} />
       {options.map((o) => {
         const active = mounted && theme === o.value
         return (
@@ -99,6 +102,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
             aria-checked={active}
             aria-label={o.label}
             onClick={(e) => {
+              setAnimateIndicator(true)
               const r = e.currentTarget.getBoundingClientRect()
               switchTheme(o.value, { x: r.left + r.width / 2, y: r.top + r.height / 2 })
             }}
@@ -107,13 +111,6 @@ export function ThemeSwitcher({ className }: { className?: string }) {
               active && "text-foreground"
             )}
           >
-            {active && (
-              <motion.span
-                layoutId="theme-switcher-pill"
-                className="absolute inset-0 rounded-full bg-muted ring-1 ring-border"
-                transition={{ type: "spring", stiffness: 500, damping: 35 }}
-              />
-            )}
             <o.icon className="relative size-3.5" />
           </button>
         )

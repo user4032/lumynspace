@@ -1,6 +1,14 @@
 import { spawn } from "node:child_process"
 import net from "node:net"
 import { verifyRelease } from "./verify-release.mjs"
+import nextEnv from "@next/env"
+import assert from "node:assert/strict"
+
+nextEnv.loadEnvConfig(process.cwd(), false)
+assert.ok(["SMTP_HOST", "SMTP_USER", "SMTP_PASS", "SUPPORT_TO"].every(name => process.env[name]?.trim()), "Support email configuration required")
+assert.match(process.env.SUPPORT_TO, /^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/, "Support recipient required")
+assert.ok(Number(process.env.SMTP_PORT ?? 587) > 0 && Number(process.env.SMTP_PORT ?? 587) < 65536, "Valid SMTP port required")
+console.log(JSON.stringify({ event: "support_config_verified" }))
 
 const port = 39073
 const probe = net.createServer()

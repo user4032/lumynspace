@@ -1,30 +1,17 @@
 "use client"
 
 import Link from "next/link"
-import { Bell, LogOut, Newspaper, PenSquare, Search, Info, Settings, Shield, Ticket, User } from "lucide-react"
+import { Bell, PenSquare, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Logo } from "@/components/logo"
-import { ThemeSwitcher } from "@/components/theme-toggle"
-import { UserAvatar } from "@/components/user-avatar"
-import { useMe, viewerActions } from "@/lib/viewer-store"
-import { CloseFriendsIcon } from "@/components/icons"
+import { useMe } from "@/lib/viewer-store"
 import { isMockMode } from "@/lib/env"
-import { signOut } from "@/lib/actions/auth"
 import { useCommandMenu } from "./command-menu"
 import { useUnreadCounts } from "@/hooks/useUnreadCounts"
-import { LanguageSwitcher } from "@/components/language-switcher"
 import { useT } from "@/lib/i18n/context"
 import { SidebarToggle } from "./sidebar-controls"
+import { AccountMenu } from "./account-menu"
 import { FocusToggle } from "@/components/calm-controls"
 
 export function Header({ guest = false }: { guest?: boolean }) {
@@ -98,77 +85,7 @@ function AuthenticatedHeader() {
             </Link>
           </Button>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger className="ml-1.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <UserAvatar user={me} size="md" className="size-8" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64">
-              <DropdownMenuLabel className="px-2 py-2">
-                <div className="text-sm font-medium text-foreground">{me.name}</div>
-                <div className="text-xs font-normal text-muted-foreground">@{me.username}</div>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuItem asChild>
-                  <Link href={`/${me.username}`}>
-                    <User /> {t("nav.profile")}
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/settings">
-                    <Settings /> {t("nav.settings")}
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/settings/privacy">
-                    <Shield /> {t("nav.privacy")}
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/settings/close-friends">
-                    <CloseFriendsIcon className="text-close" /> {t("nav.closeFriends")}
-                  </Link>
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/updates">
-                  <Newspaper /> {t("nav.updates")}
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/welcome">
-                  <Info /> {t("nav.about")}
-                </Link>
-              </DropdownMenuItem>
-              {isMockMode && (
-                <DropdownMenuItem asChild>
-                  <Link href="/onboarding">
-                    <Ticket /> {t("nav.onboardingDemo")}
-                  </Link>
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuSeparator />
-              <div className="flex items-center justify-between px-2 py-1.5 text-sm">
-                <span className="text-muted-foreground">{t("nav.theme")}</span>
-                <ThemeSwitcher />
-              </div>
-              <DropdownMenuSeparator />
-              <div className="flex items-center justify-between px-2 py-1.5 text-sm">
-                <span className="text-muted-foreground">{t("common.language")}</span>
-                <LanguageSwitcher />
-              </div>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onSelect={() => {
-                  if (!isMockMode) viewerActions.reset()
-                  void signOut()
-                }}
-              >
-                <LogOut /> {t("nav.signOut")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <AccountMenu user={me} />
         </div>
       </div>
     </header>

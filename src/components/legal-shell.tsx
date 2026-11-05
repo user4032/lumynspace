@@ -2,12 +2,9 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useEffect, useState } from "react"
-import { ArrowLeft } from "lucide-react"
 import { Logo } from "@/components/logo"
 import { ThemeSwitcher, useMounted } from "@/components/theme-toggle"
-import { Button } from "@/components/ui/button"
-import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { PublicAccountProvider, PublicAccountMenu, ReturnToApp, usePublicAccount } from "@/components/public-account"
 import { cn } from "@/lib/utils"
 
 const PAGES = [
@@ -39,34 +36,30 @@ const FOOTER = [
     title: "Зв'язок",
     links: [
       { href: "/contact", label: "Контакти" },
-      { href: "mailto:support@lumyn.space", label: "Підтримка" },
+      { href: "/contact#support", label: "Підтримка" },
       { href: "mailto:privacy@lumyn.space", label: "Приватність" },
     ],
   },
 ]
 
 export function LegalShell({ children }: { children: React.ReactNode }) {
+  return <PublicAccountProvider><LegalShellContent>{children}</LegalShellContent></PublicAccountProvider>
+}
+
+export function LegalShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const mounted = useMounted()
-  const [signedIn, setSignedIn] = useState(false)
-
-  useEffect(() => {
-    const client = getSupabaseBrowserClient()
-    if (!client) return
-    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
-      setSignedIn(Boolean(session?.user && !session.user.is_anonymous))
-    })
-    return () => subscription.unsubscribe()
-  }, [])
+  const account = usePublicAccount()
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
       <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-5">
+        <div className="mx-auto flex min-h-14 max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2">
           <Link href="/" aria-label="Lumyn — на головну" className="inline-flex shrink-0 items-center">
             <Logo />
           </Link>
-          <nav aria-label="Інформаційні сторінки" className="-mx-2 hidden items-center gap-1 sm:flex">
+          <ReturnToApp />
+          <nav aria-label="Інформаційні сторінки" className="order-last -mx-2 flex w-full items-center gap-1 overflow-x-auto lg:order-none lg:mx-0 lg:w-auto">
             {PAGES.map((p) => {
               const active = pathname === p.href
               return (
@@ -84,21 +77,11 @@ export function LegalShell({ children }: { children: React.ReactNode }) {
               )
             })}
           </nav>
-          <ThemeSwitcher />
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2"><ThemeSwitcher /><PublicAccountMenu /></div>
         </div>
       </header>
 
       <main className="flex-1">
-        {signedIn && (
-          <nav aria-label="Повернення в програму" className="mx-auto max-w-5xl px-5 pt-5">
-            <Button asChild variant="outline" size="sm">
-              <Link href="/">
-                <ArrowLeft aria-hidden="true" />
-                Повернутися в програму
-              </Link>
-            </Button>
-          </nav>
-        )}
         {children}
       </main>
 
@@ -114,7 +97,7 @@ export function LegalShell({ children }: { children: React.ReactNode }) {
             <nav key={col.title} aria-label={col.title}>
               <p className="text-[13px] font-semibold">{col.title}</p>
               <ul className="mt-3 space-y-2">
-                {col.links.map((l) => (
+                {col.links.filter(link => link.href !== "/login" || account.status === "guest").map((l) => (
                   <li key={l.label}>
                     <Link href={l.href} className="text-[13px] text-muted-foreground transition-colors hover:text-foreground">
                       {l.label}

@@ -1,0 +1,99 @@
+"use client"
+
+import Link from "next/link"
+import { LogOut, Newspaper, Info, Settings, Shield, Ticket, User as UserIcon } from "lucide-react"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import type { User } from "@/types"
+import { UserAvatar } from "@/components/user-avatar"
+import { ThemeSwitcher } from "@/components/theme-toggle"
+import { LanguageSwitcher } from "@/components/language-switcher"
+import { CloseFriendsIcon } from "@/components/icons"
+import { isMockMode } from "@/lib/env"
+import { viewerActions } from "@/lib/viewer-store"
+import { signOut } from "@/lib/actions/auth"
+import { useT } from "@/lib/i18n/context"
+
+export function AccountMenu({ user, showName = false }: { user: User; showName?: boolean }) {
+  const t = useT()
+  return (
+          <DropdownMenu>
+            <DropdownMenuTrigger aria-label={user.username ? `Меню акаунта @${user.username}` : "Меню акаунта"} className="ml-1.5 inline-flex max-w-40 items-center gap-2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <UserAvatar user={user} size="md" className="size-8" />{showName && <span className="max-w-16 truncate text-xs font-medium sm:max-w-28">{user.username ? `@${user.username}` : user.name}</span>}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuLabel className="px-2 py-2">
+                <div className="text-sm font-medium text-foreground">{user.name}</div>
+                <div className="text-xs font-normal text-muted-foreground">{user.username ? `@${user.username}` : "Акаунт Lumyn"}</div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem asChild>
+                  <Link href={user.username ? `/${user.username}` : "/"}>
+                    <UserIcon /> {t("nav.profile")}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/settings">
+                    <Settings /> {t("nav.settings")}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/settings/privacy">
+                    <Shield /> {t("nav.privacy")}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/settings/close-friends">
+                    <CloseFriendsIcon className="text-close" /> {t("nav.closeFriends")}
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href="/updates">
+                  <Newspaper /> {t("nav.updates")}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/welcome">
+                  <Info /> {t("nav.about")}
+                </Link>
+              </DropdownMenuItem>
+              {isMockMode && (
+                <DropdownMenuItem asChild>
+                  <Link href="/onboarding">
+                    <Ticket /> {t("nav.onboardingDemo")}
+                  </Link>
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <div className="flex items-center justify-between px-2 py-1.5 text-sm">
+                <span className="text-muted-foreground">{t("nav.theme")}</span>
+                <ThemeSwitcher />
+              </div>
+              <DropdownMenuSeparator />
+              <div className="flex items-center justify-between px-2 py-1.5 text-sm">
+                <span className="text-muted-foreground">{t("common.language")}</span>
+                <LanguageSwitcher />
+              </div>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onSelect={() => {
+                  if (!isMockMode) viewerActions.reset()
+                  void signOut()
+                }}
+              >
+                <LogOut /> {t("nav.signOut")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+  )
+}

@@ -1,7 +1,8 @@
 import Link from "next/link"
-import { ArrowRight, Compass, Eye, HeartHandshake, ShieldCheck } from "lucide-react"
+import { Compass, Eye, HeartHandshake, ShieldCheck } from "lucide-react"
 import { pageMeta } from "@/lib/seo"
 import { LegalShell } from "@/components/legal-shell"
+import { TryLumynButton } from "@/components/public-account"
 import { SparkIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 
@@ -52,11 +53,7 @@ export default function AboutPage() {
             алгоритм. Робимо спокійну альтернативу — тут, в Україні, без продажу даних і уваги.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Button asChild size="lg" className="rounded-full px-6">
-              <Link href="/welcome">
-                Спробувати Lumyn <ArrowRight className="size-4" />
-              </Link>
-            </Button>
+            <TryLumynButton />
             <Button asChild size="lg" variant="outline" className="rounded-full px-6">
               <Link href="/guidelines">Наші правила</Link>
             </Button>
