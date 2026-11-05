@@ -4,7 +4,7 @@ import { PostTextEditor } from "@/components/post-text-editor"
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { uploadChatFile, useSignedUrls, formatBytes } from "@/lib/chat-files"
 import { requestFingerprint } from "@/lib/post-request"
 import { formatVoice, messageSummary } from "./message-body"
@@ -37,6 +37,8 @@ import { confirm } from "@/components/ui/confirm-dialog"
 import { getStoryThread } from "@/lib/actions/stories";
 import type { MessageReaction } from "@/types";
 import { useRealtime, useTypingChannel } from "@/hooks/useRealtime";
+import { useNow } from "@/hooks/useNow";
+import { buildChatTimeline } from "@/lib/chat-dates";
 import { currentUser } from "@/lib/mock-data";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { formatTime, nowISO } from "@/lib/format";
@@ -73,6 +75,8 @@ const REACTIONS = ["👍", "❤️", "😂", "🔥", "😢", "🎉"] as const;
 export function ChatThread({ conversation }: { conversation: Conversation }) {
   const { t, locale } = useI18n();
   const [messages, setMessages] = useState<Message[]>(conversation.messages);
+  const now = useNow();
+  const timeline = useMemo(() => buildChatTimeline(messages, now, locale), [messages, now, locale]);
   const [text, setText] = useState("");
   const [uploading, setUploading] = useState(false)
   const [pending, setPending] = useState<ChatAttachment[]>([])
@@ -547,20 +551,19 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
 
       <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-6">
         <div className="mx-auto flex max-w-2xl flex-col gap-1">
-          <div className="my-3 flex items-center gap-3 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-            <span className="h-px flex-1 bg-border" /> {t("chat.today")} {" "}
-            <span className="h-px flex-1 bg-border" />
-          </div>
-          {messages.map((m, i) => {
+          {timeline.map(({ message: m, day, startsDay, grouped }, i) => {
             const mine = m.senderId === meId;
-            const prev = messages[i - 1];
-            const grouped = prev?.senderId === m.senderId;
             const sender = mine
               ? null
               : conversation.group?.members.find((u) => u.id === m.senderId) ?? conversation.user;
             return (
+              <Fragment key={m.id}>
+              {startsDay && day && <div className="my-3 flex items-center gap-3 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+                <span className="h-px flex-1 bg-border" />
+                <time dateTime={day.key}>{day.relative === "today" ? t("chat.today") : day.relative === "yesterday" ? t("activity.yesterday") : day.label}</time>
+                <span className="h-px flex-1 bg-border" />
+              </div>}
               <motion.div
-                key={m.id}
                 layout="position"
                 initial={
                   m.id.startsWith("local-")
@@ -665,10 +668,10 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                       onOpenStory={(story) => void openStory(story)}
                     />
                   )}
-                  <span className="mt-0.5 block text-right font-mono text-[10px] text-muted-foreground">
+                  <time dateTime={m.createdAt} className="mt-0.5 block text-right font-mono text-[10px] text-muted-foreground">
                     {formatTime(m.createdAt, locale)}
                     {m.editedAt ? ` · ${t("chat.edited")}` : ""}
-                  </span>
+                  </time>
 
                   <span
                     className={cn(
@@ -754,6 +757,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                 )}
                 </div>
               </motion.div>
+              </Fragment>
             );
           })}
           <AnimatePresence>
