@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto"
+import { inspectSupportMedia, SUPPORT_MEDIA, supportFileError } from "./support-media"
 
-export type SupportRequest = { email: string; name: string; subject: string; message: string; requestId: string }
+export type SupportAttachment = { filename: string; content: Buffer; contentType: string; contentDisposition: "attachment" }
+export type SupportRequest = { email: string; name: string; subject: string; message: string; requestId: string; attachments?: SupportAttachment[] }
 const emailPattern = /^[^\s<>@,;:"()[\]\\\r\n]+@(?:[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?\.)+[a-z]{2,63}$/i
 export function validSupportEmail(value: string) { return value.length <= 254 && emailPattern.test(value) }
 
@@ -8,6 +10,7 @@ export function createSupportEmail(input: SupportRequest, from: string, to: stri
   return { from, to, replyTo: input.email,
     subject: `[Lumyn #${input.requestId.slice(0, 8).toUpperCase()}] ${input.subject}`,
     text: `Звернення до підтримки Lumyn\n\nІм’я: ${input.name || "Не вказано"}\nEmail для відповіді: ${input.email}\nТема: ${input.subject}\n\n${input.message}\n\nНатисніть «Відповісти», щоб написати користувачу.`,
+    ...(input.attachments?.length ? { attachments: input.attachments } : {}),
     disableFileAccess: true, disableUrlAccess: true }
 }
 
@@ -25,12 +28,18 @@ export function createSupportHandler({ send, configured, origin, now = Date.now 
 }) {
   const buckets = new Map<string, { count: number; expires: number }>()
   const deliveries = new Map<string, { fingerprint: string; expires: number; result: Promise<boolean> }>()
+  let readers = 0
   const hash = (value: string) => createHash("sha256").update(value).digest("hex")
   const json = (status: number, body: object) => Response.json(body, { status, headers: { "Cache-Control": "no-store", ...(status === 429 ? { "Retry-After": "3600" } : {}) } })
   return async (request: Request) => {
     if (request.headers.get("origin") !== origin || request.headers.get("sec-fetch-site") === "cross-site") return json(403, { error: "Надсилайте звернення зі сторінки контактів Lumyn." })
-    if (!request.headers.get("content-type")?.startsWith("application/json")) return json(415, { error: "Непідтримуваний формат звернення." })
+    const contentType = request.headers.get("content-type") ?? ""
+    const multipart = contentType.startsWith("multipart/form-data;")
+    if (!multipart && !contentType.startsWith("application/json")) return json(415, { error: "Непідтримуваний формат звернення." })
+    if (readers >= 4) return json(429, { error: "Зараз надходить багато звернень. Спробуйте ще раз трохи пізніше." })
     let input: unknown
+    let files: File[] = []
+    readers++
     try {
       const reader = request.body?.getReader()
       if (!reader) throw new Error("empty")
@@ -39,19 +48,45 @@ export function createSupportHandler({ send, configured, origin, now = Date.now 
         const { done, value } = await reader.read()
         if (done) break
         size += value.length
-        if (size > 16384) { await reader.cancel(); throw new Error("size") }
+        if (size > (multipart ? SUPPORT_MEDIA.maxTotalBytes + 65536 : 16384)) { await reader.cancel(); throw new Error("size") }
         chunks.push(value)
       }
-      input = JSON.parse(Buffer.concat(chunks).toString("utf8"))
-    } catch { return json(400, { error: "Не вдалося прочитати звернення. Перевірте текст і спробуйте ще раз." }) }
+      const bytes = Buffer.concat(chunks)
+      if (multipart) {
+        const form = await new Response(bytes, { headers: { "Content-Type": contentType } }).formData()
+        const fields = ["email", "name", "subject", "message", "requestId", "company"]
+        for (const [name, value] of form) if (!fields.includes(name) && name !== "files" || fields.includes(name) && (typeof value !== "string" || value.length > 10000 || form.getAll(name).length > 1)) throw new Error("field")
+        input = Object.fromEntries(fields.map(name => [name, form.get(name) ?? ""]))
+        const media = form.getAll("files")
+        if (media.some(file => typeof file === "string")) throw new Error("file")
+        files = media as File[]
+      } else input = JSON.parse(bytes.toString("utf8"))
+    } catch { return json(400, { error: "Не вдалося прочитати звернення. Перевірте текст і розмір вкладень та спробуйте ще раз." }) }
+    finally { readers-- }
     if (input && typeof input === "object" && typeof (input as { company?: unknown }).company === "string" && (input as { company: string }).company) return json(200, { ok: true })
     const data = parseSupportRequest(input)
     if (!data) return json(400, { error: "Перевірте email, тему (3–120 символів) і повідомлення (10–5000 символів)." })
+    if (files.length > SUPPORT_MEDIA.maxFiles || files.reduce((sum, file) => sum + file.size, 0) > SUPPORT_MEDIA.maxTotalBytes) return json(400, { error: "Додайте не більше 5 файлів загальним розміром до 12 МБ." })
+    if (files.length) {
+      const attachments: SupportAttachment[] = []
+      for (const file of files) {
+        const error = supportFileError(file)
+        if (error) return json(400, { error })
+        const content = Buffer.from(await file.arrayBuffer()), detected = inspectSupportMedia(content, file.type)
+        if (!detected) return json(400, { error: "Один із файлів не є підтримуваним фото, відео або аудіо. Приберіть його й спробуйте ще раз." })
+        const stem = file.name.replace(/[\x00-\x1f\x7f/\\]/g, "_").replace(/\.[^.]*$/, "").slice(0, 100).trim() || "media"
+        attachments.push({ filename: `${stem}.${detected.extension}`, content, contentType: detected.mime, contentDisposition: "attachment" })
+      }
+      data.attachments = attachments
+    }
     if (!configured()) return json(503, { error: "Форма тимчасово недоступна. Напишіть через Telegram нижче; ваш текст залишається у формі." })
     const time = now()
     for (const [key, bucket] of buckets) if (bucket.expires <= time) buckets.delete(key)
     for (const [key, delivery] of deliveries) if (delivery.expires <= time) deliveries.delete(key)
-    const key = hash(data.email + data.requestId), fingerprint = hash(JSON.stringify(data))
+    const key = hash(data.email + data.requestId)
+    const digest = createHash("sha256").update(JSON.stringify({ ...data, attachments: undefined }))
+    for (const attachment of data.attachments ?? []) digest.update(JSON.stringify([attachment.filename, attachment.contentType, attachment.content.length])).update(attachment.content)
+    const fingerprint = digest.digest("hex")
     const previous = deliveries.get(key)
     if (previous && previous.fingerprint !== fingerprint) return json(409, { error: "Текст змінився. Повторіть надсилання з форми." })
     if (!previous) {

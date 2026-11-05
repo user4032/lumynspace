@@ -1,6 +1,9 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createSupportEmail, createSupportHandler, parseSupportRequest } from "../src/lib/support-request"
+import type { SupportRequest } from "../src/lib/support-request"
+import { SUPPORT_MEDIA } from "../src/lib/support-media"
+import nodemailer from "nodemailer"
 
 const input = { email: "person@example.com", name: "Іван", subject: "Не працює відео", message: "Відео не завантажується після відкриття кліпів.", requestId: "12345678-1234-4123-8123-123456789abc" }
 const request = (body: unknown, origin = "https://lumyn.test", ip = "127.0.0.1") => new Request("https://lumyn.test/api/support", { method: "POST", headers: { origin, "content-type": "application/json", "x-real-ip": ip }, body: JSON.stringify(body) })
@@ -48,4 +51,55 @@ test("support limits mail per email and retries a failed provider without claimi
   assert.equal((await handler(request(input))).status, 200)
   const disabled = createSupportHandler({ origin: "https://lumyn.test", configured: () => false, send: async () => { throw Error("must not send") } })
   assert.equal((await disabled(request(input))).status, 503)
+})
+
+const multipart = (files: File[]) => {
+  const body = new FormData()
+  for (const [name, value] of Object.entries(input)) body.set(name, value)
+  for (const file of files) body.append("files", file)
+  return new Request("https://lumyn.test/api/support", { method: "POST", headers: { origin: "https://lumyn.test", "x-real-ip": "127.0.0.1" }, body })
+}
+const pngBytes = new Uint8Array([137,80,78,71,13,10,26,10,1,2,3])
+
+test("support sends multipart media as real MIME attachments and includes binary content in retry identity", async () => {
+  const delivered: SupportRequest[] = []
+  const handler = createSupportHandler({ origin: "https://lumyn.test", configured: () => true, send: async data => { delivered.push(data); return true } })
+  const png = new File([pngBytes], "screen.png", { type: "text/html" })
+  const video = new File([new Uint8Array([0,0,0,24,102,116,121,112,105,115,111,109,0,0,0,0,105,115,111,109,109,112,52,49])], "record.mp4", { type: "video/mp4" })
+  const audio = new File(["RIFF0000WAVEdata"], "voice.wav", { type: "audio/wav" })
+  assert.equal((await handler(multipart([png, video, audio]))).status, 200)
+  assert.equal((await handler(multipart([png, video, audio]))).status, 200)
+  assert.equal(delivered.length, 1)
+  const attachment = delivered[0].attachments![0]
+  assert.equal(attachment.contentType, "image/png", "declared MIME is replaced with the detected media type")
+  assert.equal(attachment.filename, "screen.png")
+  assert.deepEqual(attachment.content, Buffer.from(pngBytes))
+  assert.deepEqual(delivered[0].attachments!.map(file => file.contentType), ["image/png", "video/mp4", "audio/wav"])
+  const mail = createSupportEmail(delivered[0], "Lumyn <hello@example.com>", "owner@example.com")
+  const output = await nodemailer.createTransport({ streamTransport: true, buffer: true, newline: "unix" }).sendMail(mail)
+  const mime = output.message.toString()
+  assert.match(mime, /Content-Type: image\/png/)
+  assert.match(mime, /Content-Type: video\/mp4/)
+  assert.match(mime, /Content-Type: audio\/wav/)
+  assert.match(mime, /Content-Disposition: attachment; filename=screen.png/)
+  assert.ok(mime.includes(Buffer.from(pngBytes).toString("base64")))
+  assert.match(mime, /Reply-To: person@example.com/)
+  const changed = pngBytes.slice(); changed[changed.length - 1] = 4
+  assert.equal((await handler(multipart([new File([changed], "screen.png", { type: "image/png" }), video, audio]))).status, 409)
+})
+
+test("support rejects disguised files and media limits before sending; JSON cannot attach server paths", async () => {
+  const delivered: SupportRequest[] = []
+  const handler = createSupportHandler({ origin: "https://lumyn.test", configured: () => true, send: async data => { delivered.push(data); return true } })
+  for (const files of [
+    [new File(["<svg><script/></svg>"], "fake.png", { type: "image/png" })],
+    [new File([pngBytes], "unsafe.svg", { type: "image/svg+xml" })],
+    [new File([], "empty.jpg", { type: "image/jpeg" })],
+    [new File([new Uint8Array(SUPPORT_MEDIA.maxFileBytes + 1)], "large.mp4", { type: "video/mp4" })],
+    Array.from({ length: 6 }, (_, index) => new File([pngBytes], `screen-${index}.png`, { type: "image/png" })),
+    [1, 2].map(index => new File([new Uint8Array(7 * 1024 * 1024)], `large-${index}.mp4`, { type: "video/mp4" })),
+  ]) assert.equal((await handler(multipart(files))).status, 400)
+  assert.equal(delivered.length, 0)
+  assert.equal((await handler(request({ ...input, attachments: [{ path: "/etc/passwd" }] }))).status, 200)
+  assert.equal(delivered[0].attachments, undefined)
 })

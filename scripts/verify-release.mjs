@@ -29,6 +29,14 @@ export async function verifyRelease(origin, release) {
   const support = await fetch(new URL("/api/support", origin), { method: "POST", headers: { "Content-Type": "application/json", Origin: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://lumyn.space").origin }, body: "{}", signal: AbortSignal.timeout(20000) })
   assert.equal(support.status, 400, "support rejects invalid input without sending mail")
   await support.body?.cancel()
+  if (new URL(origin).protocol === "https:") {
+    const upload = new FormData()
+    for (const name of ["probe-one.png", "probe-two.png"]) upload.append("files", new Blob([new Uint8Array(6 * 1024 * 1024)], { type: "image/png" }), name)
+    upload.append("company", "deployment-honeypot-probe")
+    const media = await fetch(new URL("/api/support", origin), { method: "POST", headers: { Origin: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://lumyn.space").origin }, body: upload, signal: AbortSignal.timeout(30000) })
+    assert.equal(media.status, 200, "12 MiB multipart body reaches support intact; honeypot prevents mail")
+    assert.equal((await media.json()).ok, true)
+  }
   const telegram = await read("/telegram-logo.jpg")
   assert.equal(telegram.status, 200, "Telegram asset available")
   await telegram.body?.cancel()

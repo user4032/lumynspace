@@ -38,6 +38,9 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    proxyClientMaxBodySize: "14mb",
+  },
   turbopack: {
     rules: {
       "*.css": {
