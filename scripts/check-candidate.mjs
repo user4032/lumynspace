@@ -5,7 +5,8 @@ import nextEnv from "@next/env"
 import assert from "node:assert/strict"
 
 nextEnv.loadEnvConfig(process.cwd(), false)
-assert.ok(["SMTP_HOST", "SMTP_USER", "SMTP_PASS", "SUPPORT_TO"].every(name => process.env[name]?.trim()), "Support email configuration required")
+assert.ok(["SMTP_HOST", "SMTP_USER", "SMTP_PASS", "SUPPORT_TO", "SUPABASE_SERVICE_ROLE_KEY"].every(name => process.env[name]?.trim()), "Support email and private storage configuration required")
+assert.ok(process.env.RESEND_API_KEY?.trim() || process.env.SMTP_HOST === "smtp.resend.com", "Idempotent support replies require Resend")
 assert.match(process.env.SUPPORT_TO, /^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/, "Support recipient required")
 assert.ok(Number(process.env.SMTP_PORT ?? 587) > 0 && Number(process.env.SMTP_PORT ?? 587) < 65536, "Valid SMTP port required")
 console.log(JSON.stringify({ event: "support_config_verified" }))

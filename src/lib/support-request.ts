@@ -10,7 +10,7 @@ export function createSupportEmail(input: SupportRequest, from: string, to: stri
   const origin = supportEmailOrigin(site)
   return { from, to, replyTo: input.email,
     subject: `[Lumyn #${input.requestId.slice(0, 8).toUpperCase()}] ${input.subject}`,
-    text: `Звернення до підтримки Lumyn\n\nІм’я: ${input.name || "Не вказано"}\nEmail для відповіді: ${input.email}\nТема: ${input.subject}\n\n${input.message}\n\nНатисніть «Відповісти», щоб написати користувачу.\n\nLumyn: ${origin}\nПідтримка: ${origin}/contact\nПриватність: ${origin}/privacy`,
+    text: `Звернення до підтримки Lumyn\n\nІм’я: ${input.name || "Не вказано"}\nEmail для відповіді: ${input.email}\nТема: ${input.subject}\n\n${input.message}\n\nВідповісти оформленим листом: ${origin}/admin/support/${encodeURIComponent(input.requestId)}\n\nLumyn: ${origin}\nПідтримка: ${origin}/contact\nПриватність: ${origin}/privacy`,
     html: renderSupportEmail(input, origin),
     ...(input.attachments?.length ? { attachments: input.attachments } : {}),
     disableFileAccess: true, disableUrlAccess: true }
@@ -25,8 +25,8 @@ export function parseSupportRequest(value: unknown): SupportRequest | null {
   return { email, name, subject, message, requestId }
 }
 
-export function createSupportHandler({ send, configured, origin, now = Date.now }: {
-  send: (request: SupportRequest) => Promise<boolean>; configured: () => boolean; origin: string; now?: () => number
+export function createSupportHandler({ send, store, configured, origin, now = Date.now }: {
+  send: (request: SupportRequest) => Promise<boolean>; store?: (request: SupportRequest) => Promise<"created" | "existing">; configured: () => boolean; origin: string; now?: () => number
 }) {
   const buckets = new Map<string, { count: number; expires: number }>()
   const deliveries = new Map<string, { fingerprint: string; expires: number; result: Promise<boolean> }>()
@@ -96,7 +96,15 @@ export function createSupportHandler({ send, configured, origin, now = Date.now 
       const limits: [string, number][] = [["global", 60], ["ip:" + hash(ip), 5], ["email:" + hash(data.email), 3]]
       if (buckets.size > 5000 || deliveries.size > 2000 || limits.some(([id, limit]) => (buckets.get(id)?.count ?? 0) >= limit)) return json(429, { error: "Забагато звернень. Спробуйте за годину або напишіть у Telegram." })
       for (const [id] of limits) { const bucket = buckets.get(id); buckets.set(id, { count: (bucket?.count ?? 0) + 1, expires: bucket?.expires ?? time + 3600000 }) }
-      deliveries.set(key, { fingerprint, expires: time + 3600000, result: Promise.resolve().then(() => send(data)).catch(() => false) })
+      deliveries.set(key, { fingerprint, expires: time + 3600000, result: Promise.resolve().then(async () => {
+        if (!store) return send(data)
+        const saved = await store(data)
+        if (saved === "created") {
+          const notified = await send(data).catch(() => false)
+          if (!notified) console.error("support_notification_failed")
+        }
+        return true
+      }).catch(() => false) })
     }
     if (!await deliveries.get(key)!.result) { deliveries.delete(key); return json(503, { error: "Не вдалося надіслати звернення. Спробуйте ще раз — ваш текст залишається у формі." }) }
     return json(200, { ok: true, reference: data.requestId.slice(0, 8).toUpperCase() })

@@ -1,5 +1,6 @@
 
 import type { UpdateArticle } from "@/lib/updates"
+import type { SupportTicket, SupportReply } from "@/lib/support-inbox"
 
 export type Json =
   | string
@@ -300,6 +301,8 @@ type Table<Row, Required extends keyof Row> = {
 export type Database = {
   public: {
     Tables: {
+      support_tickets: Table<SupportTicket, "id" | "fingerprint" | "email" | "subject" | "message">
+      support_replies: Table<SupportReply, "id" | "ticket_id" | "message" | "mail_payload">
       user_preferences: Table<{ user_id: string; settings: Json }, "user_id">
       post_thread_mutes: Table<{ user_id: string; post_id: string }, "user_id" | "post_id">
       projects: Table<{ id: string; owner_id: string; title: string; description: string; demo_url: string; repository_url: string; created_at: string; updated_at: string }, "title">

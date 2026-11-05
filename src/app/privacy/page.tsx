@@ -1,5 +1,6 @@
 import { pageMeta } from "@/lib/seo"
 import { LegalPage } from "@/components/legal-page"
+import Link from "next/link"
 
 export const metadata = pageMeta("Політика конфіденційності", "Які дані збирає Lumyn, навіщо і як їх видалити.", "/privacy")
 
@@ -7,7 +8,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Політика конфіденційності"
-      updated="24 жовтня 2026 р."
+      updated="5 листопада 2026 р."
       intro="Ми збираємо мінімум даних — лише те, без чого сервіс не працює. Не продаємо, не передаємо рекламодавцям, не будуємо профіль на кожного. Тут чесно описано, що зберігаємо і як це видалити."
     >
       <p>Lumyn збирає мінімум даних, необхідних для роботи сервісу. Ця Політика пояснює, які дані ми обробляємо і з якою метою.</p>
@@ -16,6 +17,7 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>Акаунт:</strong> email, нікнейм, ім&apos;я, аватар. При вході через Google або GitHub отримуємо email і ім&apos;я профілю.</li>
         <li><strong>Контент:</strong> пости, коментарі, повідомлення, підписки.</li>
+        <li><strong>Підтримка:</strong> вказані вами email, ім’я, тема, текст звернення, додані медіафайли та відповіді команди. Вони зберігаються в закритому розділі підтримки й доступні адміністраторам для опрацювання звернення.</li>
         <li><strong>Технічні:</strong> IP, тип пристрою, логи помилок.</li>
       </ul>
 
@@ -26,11 +28,13 @@ export default function PrivacyPage() {
       <h2>3. Хто обробляє дані</h2>
       <ul>
         <li><strong>Supabase</strong> — автентифікація, база даних, сховище файлів.</li>
+        <li><strong>Resend</strong> — надсилання листів, зокрема звернень і відповідей підтримки. Копії листів можуть залишатися в пошті одержувачів.</li>
         <li><strong>Google та GitHub</strong> — вхід в акаунт.</li>
       </ul>
 
       <h2>4. Ваші права</h2>
       <p>Ви можете видалити акаунт у налаштуваннях — дані видаляються каскадом. Запити: <a href="https://t.me/d4nys" target="_blank" rel="noopener noreferrer">Telegram @d4nys</a>.</p>
+      <p>Історія підтримки зберігається окремо від акаунта, зокрема для звернень гостей. Якщо хочете видалити звернення чи вкладення, напишіть через <Link href="/contact#support">форму підтримки</Link> або на <a href="mailto:privacy@lumyn.space">privacy@lumyn.space</a>.</p>
 
       <h2>5. Cookies</h2>
       <p>Ми використовуємо лише необхідні cookies для сесії та безпеки.</p>

@@ -1,8 +1,10 @@
 import nodemailer from "nodemailer"
 import { createSupportEmail, createSupportHandler, validSupportEmail } from "@/lib/support-request"
+import { storeSupportRequest } from "@/lib/support-storage"
 
 export const POST = createSupportHandler({
   origin: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://lumyn.space").origin,
+  store: storeSupportRequest,
   configured: () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS && validSupportEmail(process.env.SUPPORT_TO?.trim() ?? "")),
   send: async input => {
     const to = process.env.SUPPORT_TO!.trim(), port = Number(process.env.SMTP_PORT ?? 587)

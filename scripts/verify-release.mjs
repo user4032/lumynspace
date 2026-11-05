@@ -43,7 +43,7 @@ export async function verifyRelease(origin, release) {
   const admin = await read("/admin/updates")
   assert.ok([302, 303, 307, 308].includes(admin.status) && admin.headers.get("location")?.includes("/login"), "admin requires authentication")
   await admin.body?.cancel()
-  for (const path of ["/projects", "/projects/new", "/settings/reports"]) {
+  for (const path of ["/projects", "/projects/new", "/settings/reports", "/admin/support", "/admin/support/00000000-0000-4000-8000-000000000001"]) {
     const response = await read(path)
     assert.ok([302,303,307,308].includes(response.status) && response.headers.get("location")?.includes("/login"), `${path}: requires authentication`)
     await response.body?.cancel()
