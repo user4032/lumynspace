@@ -1,5 +1,5 @@
 import {
-  Bell, Bookmark, Clapperboard, Compass, FolderKanban, House, MessageSquare, Newspaper, Settings, User, Users, type LucideIcon,
+  Bell, Bookmark, Clapperboard, Compass, FolderKanban, House, LifeBuoy, MessageSquare, Newspaper, Settings, User, Users, type LucideIcon,
 } from "lucide-react"
 import { isMockMode } from "@/lib/env"
 import type { MessageKey } from "@/lib/i18n/messages"
@@ -25,6 +25,7 @@ export const navItems: NavItem[] = [
   { href: "/notifications", labelKey: "nav.notifications", icon: Bell, badge: isMockMode ? 4 : undefined, shortcut: "G N" },
   { href: "#", labelKey: "nav.profile", icon: User, shortcut: "G P", me: true },
   { href: "/settings", labelKey: "nav.settings", icon: Settings, shortcut: "G S" },
+  { href: "/contact#support", labelKey: "nav.support", icon: LifeBuoy },
 ]
 
 export function withMyProfile(items: NavItem[], username: string): NavItem[] {
