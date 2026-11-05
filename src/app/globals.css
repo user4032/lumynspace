@@ -712,7 +712,8 @@
   display:flex;align-items:center;gap:8px;
   padding:9px 14px 9px 11px;border-radius:var(--r);
   font-family:"Inter",ui-sans-serif,-apple-system,"SF Pro Text","Segoe UI",sans-serif;
-  font-size:13px;font-weight:500;line-height:18px;letter-spacing:-.006em;color:#f5f6f8;white-space:nowrap;
+  font-size:13px;font-weight:500;line-height:18px;letter-spacing:-.006em;color:#f5f6f8;white-space:normal;
+  max-width:min(420px,calc(100vw - 16px));overflow-wrap:anywhere;
   background:
     linear-gradient(180deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.04) 48%,rgba(255,255,255,.07) 100%),
     rgba(18,20,26,.55);
@@ -750,7 +751,7 @@
 }
 
 .email-tooltip .ico{flex:none;width:16px;height:16px;display:block;color:var(--err);filter:drop-shadow(0 0 6px rgba(255,122,112,.35))}
-.email-tooltip .txt{position:relative}
+.email-tooltip .txt{position:relative;min-width:0}
 
 .email-tooltip .arrow{position:absolute;left:calc(var(--ax) - 8px);width:16px;height:8px;pointer-events:none}
 .email-tooltip .arrow::before,

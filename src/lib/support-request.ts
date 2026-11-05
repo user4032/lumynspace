@@ -1,15 +1,17 @@
 import { createHash } from "node:crypto"
 import { inspectSupportMedia, SUPPORT_MEDIA, supportFileError } from "./support-media"
+import { validateSupportFields } from "./support-validation"
+import { renderSupportEmail, supportEmailOrigin } from "./support-email"
+export { validSupportEmail } from "./support-validation"
 
 export type SupportAttachment = { filename: string; content: Buffer; contentType: string; contentDisposition: "attachment" }
 export type SupportRequest = { email: string; name: string; subject: string; message: string; requestId: string; attachments?: SupportAttachment[] }
-const emailPattern = /^[^\s<>@,;:"()[\]\\\r\n]+@(?:[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?\.)+[a-z]{2,63}$/i
-export function validSupportEmail(value: string) { return value.length <= 254 && emailPattern.test(value) }
-
-export function createSupportEmail(input: SupportRequest, from: string, to: string) {
+export function createSupportEmail(input: SupportRequest, from: string, to: string, site = "https://lumyn.space") {
+  const origin = supportEmailOrigin(site)
   return { from, to, replyTo: input.email,
     subject: `[Lumyn #${input.requestId.slice(0, 8).toUpperCase()}] ${input.subject}`,
-    text: `Звернення до підтримки Lumyn\n\nІм’я: ${input.name || "Не вказано"}\nEmail для відповіді: ${input.email}\nТема: ${input.subject}\n\n${input.message}\n\nНатисніть «Відповісти», щоб написати користувачу.`,
+    text: `Звернення до підтримки Lumyn\n\nІм’я: ${input.name || "Не вказано"}\nEmail для відповіді: ${input.email}\nТема: ${input.subject}\n\n${input.message}\n\nНатисніть «Відповісти», щоб написати користувачу.\n\nLumyn: ${origin}\nПідтримка: ${origin}/contact\nПриватність: ${origin}/privacy`,
+    html: renderSupportEmail(input, origin),
     ...(input.attachments?.length ? { attachments: input.attachments } : {}),
     disableFileAccess: true, disableUrlAccess: true }
 }
@@ -19,7 +21,7 @@ export function parseSupportRequest(value: unknown): SupportRequest | null {
   const input = value as Record<string, unknown>
   if (!["email", "subject", "message", "requestId"].every(key => typeof input[key] === "string") || (input.name !== undefined && typeof input.name !== "string")) return null
   const email = String(input.email).trim().toLowerCase(), name = String(input.name ?? "").trim(), subject = String(input.subject).trim(), message = String(input.message).trim(), requestId = String(input.requestId)
-  if (!validSupportEmail(email) || name.length > 80 || subject.length < 3 || subject.length > 120 || /[\r\n\x00-\x1f\x7f]/.test(subject + name) || message.length < 10 || message.length > 5000 || /\x00/.test(message) || !/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(requestId)) return null
+  if (Object.keys(validateSupportFields({ email, name, subject, message })).length || !/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(requestId)) return null
   return { email, name, subject, message, requestId }
 }
 
