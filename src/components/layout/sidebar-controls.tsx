@@ -2,12 +2,15 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
-import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react"
+import { X } from "lucide-react"
 import { Button } from "../ui/button"
+import { cn } from "@/lib/utils"
+import { parseSidebarPreference, SIDEBAR_COOKIE, SIDEBAR_STORAGE_KEY } from "@/lib/sidebar-preference"
 
-const PREFERENCE = "lumyn:sidebar-open"
 const SidebarContext = createContext<{
   desktopOpen: boolean
+  mobileOpen: boolean
+  ready: boolean
   desktopTriggerRef: React.RefObject<HTMLButtonElement | null>
   toggleDesktop: () => void
   setMobileOpen: (open: boolean) => void
@@ -19,33 +22,54 @@ function useSidebar() {
   return value
 }
 
-export function SidebarProvider({ children }: { children: React.ReactNode }) {
-  const [desktopOpen, setDesktopOpen] = useState(true)
+function persistPreference(open: boolean) {
+  try { window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(open)) } catch {}
+  try { document.cookie = `${SIDEBAR_COOKIE}=${open}; Path=/; Max-Age=31536000; SameSite=Lax${window.location.protocol === "https:" ? "; Secure" : ""}` } catch {}
+}
+
+export function SidebarProvider({ children, initialOpen }: { children: React.ReactNode; initialOpen?: boolean }) {
+  const [initialPreference] = useState(initialOpen)
+  const [desktopOpen, setDesktopOpen] = useState(initialPreference ?? false)
+  const [ready, setReady] = useState(initialPreference !== undefined)
+  const [animate, setAnimate] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const desktopTriggerRef = useRef<HTMLButtonElement>(null)
+  const desktopOpenRef = useRef(desktopOpen)
 
   useEffect(() => {
+    if (initialPreference !== undefined) return
     let cancelled = false
     queueMicrotask(() => {
       if (cancelled) return
-      try { setDesktopOpen(window.localStorage.getItem(PREFERENCE) !== "false") } catch {}
+      let next = true
+      try { next = parseSidebarPreference(window.localStorage.getItem(SIDEBAR_STORAGE_KEY)) ?? true } catch {}
+      desktopOpenRef.current = next
+      setDesktopOpen(next)
+      setReady(true)
+      persistPreference(next)
     })
+    return () => { cancelled = true }
+  }, [initialPreference])
+
+  useEffect(() => {
     const desktop = window.matchMedia("(min-width: 768px)")
     const onResize = () => { if (desktop.matches) setMobileOpen(false) }
     desktop.addEventListener("change", onResize)
-    return () => { cancelled = true; desktop.removeEventListener("change", onResize) }
+    return () => { desktop.removeEventListener("change", onResize) }
   }, [])
 
   function toggleDesktop() {
-    const next = !desktopOpen
+    const next = !desktopOpenRef.current
+    desktopOpenRef.current = next
+    setAnimate(true)
     setDesktopOpen(next)
-    try { window.localStorage.setItem(PREFERENCE, String(next)) } catch {}
+    persistPreference(next)
   }
 
   return (
-    <SidebarContext.Provider value={{ desktopOpen, desktopTriggerRef, toggleDesktop, setMobileOpen }}>
+    <SidebarContext.Provider value={{ desktopOpen, mobileOpen, ready, desktopTriggerRef, toggleDesktop, setMobileOpen }}>
       <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
-        <div className="group/sidebar" data-sidebar={desktopOpen ? "open" : "closed"}>
+        <div className="group/sidebar" data-sidebar={desktopOpen ? "open" : "closed"} data-sidebar-animate={animate}>
           {children}
         </div>
       </DialogPrimitive.Root>
@@ -53,20 +77,31 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
   )
 }
 
+function MenuToggleIcon({ open }: { open: boolean }) {
+  const lineClass = "origin-center transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" className="size-5">
+    <path d="M5 12h14" className={lineClass} style={{ transform: open ? "rotate(45deg)" : "translateY(-5px)" }} />
+    <path d="M5 12h14" className={lineClass} style={{ opacity: open ? 0 : 1, transform: open ? "scaleX(0.4)" : "scaleX(1)" }} />
+    <path d="M5 12h14" className={lineClass} style={{ transform: open ? "rotate(-45deg)" : "translateY(5px)" }} />
+  </svg>
+}
+
 export function SidebarToggle({ openLabel, closeLabel }: { openLabel: string; closeLabel: string }) {
-  const { desktopOpen, desktopTriggerRef, toggleDesktop } = useSidebar()
+  const { desktopOpen, mobileOpen, ready, desktopTriggerRef, toggleDesktop } = useSidebar()
+  const buttonClass = "rounded-xl border transition-[background-color,border-color,transform] duration-200 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
   return (
     <>
       <Button
-        variant="ghost" size="icon-sm" className="hidden md:inline-flex"
+        variant="ghost" size="icon" className={cn(buttonClass, "hidden md:inline-flex", desktopOpen ? "border-brand/20 bg-brand/10 text-brand hover:bg-brand/15" : "border-border/70 bg-card/60 hover:bg-muted")}
+        disabled={!ready} aria-busy={!ready || undefined}
         ref={desktopTriggerRef} onClick={toggleDesktop} aria-controls="lumyn-sidebar" aria-expanded={desktopOpen}
         aria-label={desktopOpen ? closeLabel : openLabel} title={desktopOpen ? closeLabel : openLabel}
       >
-        {desktopOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
+        <MenuToggleIcon open={desktopOpen} />
       </Button>
       <DialogPrimitive.Trigger asChild>
-        <Button variant="ghost" size="icon-sm" className="md:hidden" aria-label={openLabel}>
-          <Menu />
+        <Button variant="ghost" size="icon" className={cn(buttonClass, "border-border/70 bg-card/60 hover:bg-muted md:hidden")} aria-label={mobileOpen ? closeLabel : openLabel}>
+          <MenuToggleIcon open={mobileOpen} />
         </Button>
       </DialogPrimitive.Trigger>
     </>
@@ -83,7 +118,8 @@ export function SidebarPanel({ children, title, closeLabel }: {
     <>
       <aside
         id="lumyn-sidebar" aria-label={title} aria-hidden={!desktopOpen || undefined} inert={!desktopOpen}
-        className="fixed top-14 bottom-0 left-0 z-30 hidden w-56 flex-col overflow-y-auto border-r bg-background px-3 py-4 transition-transform duration-200 md:flex data-[closed=true]:-translate-x-full motion-reduce:transition-none"
+        className="fixed top-14 bottom-0 left-0 z-30 hidden w-56 flex-col overflow-y-auto border-r bg-background px-3 py-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:flex group-data-[sidebar-animate=false]/sidebar:transition-none motion-reduce:transition-none"
+        style={{ transform: desktopOpen ? "translateX(0)" : "translateX(-100%)" }}
         data-closed={!desktopOpen}
       >
         {children}

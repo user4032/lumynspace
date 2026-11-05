@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import React, { act } from "react"
 import { JSDOM } from "jsdom"
 
-test("sidebar remembers desktop visibility and mobile dismissal releases focus and scroll", async () => {
+test("sidebar hydrates hidden preferences without flashing, toggles reliably, and mobile dismissal releases focus and scroll", async () => {
   const dom = new JSDOM('<div id="root"></div>', { url: "https://lumyn.invalid", pretendToBeVisual: true })
   const previous = new Map()
   function expose(name, value) {
@@ -23,22 +23,60 @@ test("sidebar remembers desktop visibility and mobile dismissal releases focus a
     dom.window.matchMedia = () => media
 
     const { SidebarProvider, SidebarToggle, SidebarPanel } = await import("../src/components/layout/sidebar-controls.tsx")
-    const { createRoot } = await import("react-dom/client")
-    function App() {
-      return React.createElement(SidebarProvider, null,
+    const { parseSidebarPreference, SIDEBAR_COOKIE, SIDEBAR_STORAGE_KEY } = await import("../src/lib/sidebar-preference.ts")
+    const { renderToString } = await import("react-dom/server")
+    const { createRoot, hydrateRoot } = await import("react-dom/client")
+    function App({ initialOpen } = {}) {
+      return React.createElement(SidebarProvider, { initialOpen },
         React.createElement(SidebarToggle, { openLabel: "Open menu", closeLabel: "Hide menu" }),
         React.createElement("button", { id: "page-action" }, "Page action"),
         React.createElement(SidebarPanel, { title: "Main navigation", closeLabel: "Hide menu" },
           React.createElement("a", { href: "#clips" }, "Clips")))
     }
     const settle = () => new Promise(resolve => setTimeout(resolve, 25))
+    const sidebar = () => document.getElementById("lumyn-sidebar")
+    const desktopToggle = () => document.querySelector('[aria-controls="lumyn-sidebar"]')
+    for (const initialOpen of [false, undefined]) {
+      dom.window.localStorage.setItem(SIDEBAR_STORAGE_KEY, initialOpen === false ? "true" : "false")
+      document.cookie = `${SIDEBAR_COOKIE}=; Path=/; Max-Age=0`
+      const container = document.getElementById("root")
+      container.innerHTML = renderToString(React.createElement(App, { initialOpen }))
+      assert.equal(sidebar().style.transform, "translateX(-100%)", "hidden preference never renders an open server panel")
+      assert.equal(desktopToggle().getAttribute("aria-expanded"), "false")
+      assert.equal(document.querySelector("[data-sidebar]").dataset.sidebar, "closed")
+      const errors = []
+      await act(async () => {
+        root = hydrateRoot(container, React.createElement(App, { initialOpen }), { onRecoverableError: error => errors.push(error.message) })
+        await settle()
+      })
+      assert.deepEqual(errors, [], "server and browser agree during hydration")
+      assert.equal(desktopToggle().getAttribute("aria-expanded"), "false", "server cookie wins over stale storage; legacy closed preferences migrate")
+      assert.equal(sidebar().style.transform, "translateX(-100%)")
+      assert.equal(desktopToggle().disabled, false)
+      await act(async () => desktopToggle().click())
+      assert.equal(desktopToggle().getAttribute("aria-expanded"), "true", "the very first click reveals the previously hidden menu")
+      assert.equal(desktopToggle().getAttribute("aria-label"), "Hide menu")
+      assert.equal(sidebar().style.transform, "translateX(0)")
+      assert.match(document.cookie, new RegExp(`${SIDEBAR_COOKIE}=true`))
+      assert.equal(dom.window.localStorage.getItem(SIDEBAR_STORAGE_KEY), "true")
+      await act(async () => { desktopToggle().click(); desktopToggle().click() })
+      assert.equal(desktopToggle().getAttribute("aria-expanded"), "true", "rapid toggles do not reuse stale state")
+      await act(async () => desktopToggle().click())
+      const savedCookie = document.cookie.split("; ").find(value => value.startsWith(`${SIDEBAR_COOKIE}=`))?.split("=")[1]
+      const savedOpen = parseSidebarPreference(savedCookie)
+      assert.equal(savedOpen, false)
+      const snapshot = new JSDOM(renderToString(React.createElement(App, { initialOpen: savedOpen })))
+      assert.equal(snapshot.window.document.getElementById("lumyn-sidebar").style.transform, "translateX(-100%)", "the persisted cookie can render a hidden panel before JavaScript runs")
+      snapshot.window.close()
+      await act(async () => root.unmount()); root = null
+    }
+    dom.window.localStorage.removeItem(SIDEBAR_STORAGE_KEY)
+    document.cookie = `${SIDEBAR_COOKIE}=; Path=/; Max-Age=0`
     async function mount() {
       root = createRoot(document.getElementById("root"))
       await act(async () => { root.render(React.createElement(App)); await settle() })
     }
     await mount()
-    const sidebar = () => document.getElementById("lumyn-sidebar")
-    const desktopToggle = () => document.querySelector('[aria-controls="lumyn-sidebar"]')
     assert.equal(desktopToggle().getAttribute("aria-expanded"), "true")
     await act(async () => desktopToggle().click())
     assert.ok(sidebar().hasAttribute("inert"))

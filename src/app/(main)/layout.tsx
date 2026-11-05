@@ -11,32 +11,35 @@ import { isMockMode } from "@/lib/env"
 import { SidebarProvider } from "@/components/layout/sidebar-controls"
 import { CalmLayout } from "@/components/calm-controls"
 import { ContentShell } from "@/components/layout/content-shell"
+import { cookies } from "next/headers"
+import { parseSidebarPreference, SIDEBAR_COOKIE } from "@/lib/sidebar-preference"
 
 export default function MainLayout({ children }: LayoutProps<"/">) {
   return (
     <CommandMenuProvider>
-      <SidebarProvider>
-        <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
-          <SessionShell>{children}</SessionShell>
-        </Suspense>
-      </SidebarProvider>
+      <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
+        <SessionShell>{children}</SessionShell>
+      </Suspense>
     </CommandMenuProvider>
   )
 }
 
 async function SessionShell({ children }: { children: React.ReactNode }) {
+  const initialOpen = parseSidebarPreference((await cookies()).get(SIDEBAR_COOKIE)?.value)
   const client = await getSupabaseServerClient()
   const claims = client ? await client.auth.getClaims() : null
   const guest = !isMockMode && !claims?.data?.claims?.sub
   return (
-    <CalmLayout>
-      {!guest && <><ViewerSync /><PushSetup /></>}
-      <Header guest={guest} />
-      {!guest && <Sidebar />}
-      <div className={!guest ? "transition-[padding-left] duration-200 md:pl-56 group-data-[sidebar=closed]/sidebar:md:pl-0 motion-reduce:transition-none" : undefined}>
-        <ContentShell rail={!guest && <RightRail />}>{children}</ContentShell>
-      </div>
-      {!guest && <MobileNav />}
-    </CalmLayout>
+    <SidebarProvider initialOpen={initialOpen}>
+      <CalmLayout>
+        {!guest && <><ViewerSync /><PushSetup /></>}
+        <Header guest={guest} />
+        {!guest && <Sidebar />}
+        <div className={!guest ? "transition-[padding-left] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:pl-56 group-data-[sidebar=closed]/sidebar:md:pl-0 group-data-[sidebar-animate=false]/sidebar:transition-none motion-reduce:transition-none" : undefined}>
+          <ContentShell rail={!guest && <RightRail />}>{children}</ContentShell>
+        </div>
+        {!guest && <MobileNav />}
+      </CalmLayout>
+    </SidebarProvider>
   )
 }
