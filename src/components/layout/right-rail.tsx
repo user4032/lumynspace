@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { Suspense } from "react"
 import Image from "@/components/media-image"
-import { ArrowUpRight, Flame, Radio, Users } from "lucide-react"
+import { ArrowUpRight, Flame } from "lucide-react"
 import { formatCount } from "@/lib/format"
 import { communities as mockCommunities, suggestedUsers, trends as mockTrends } from "@/lib/mock-data"
 import { isMockMode } from "@/lib/env"
@@ -22,7 +22,7 @@ function RailSection({
 }: {
   title: string
   href?: string
-  icon: React.ComponentType<{ className?: string }>
+  icon?: React.ComponentType<{ className?: string }>
   allLabel: string
   children: React.ReactNode
 }) {
@@ -30,7 +30,7 @@ function RailSection({
     <section className="rounded-2xl bg-card p-3.5">
       <div className="mb-2 flex items-center justify-between px-1">
         <h3 className="eyebrow flex items-center gap-1.5">
-          <Icon className="size-3.5 text-brand" />
+          {Icon && <Icon className="size-3.5 text-brand" />}
           {title}
         </h3>
         {href && (
@@ -65,7 +65,7 @@ function RailContent({
   const { t, tp } = tr
   return (
     <>
-      <RailSection title={t("rail.now")} icon={Radio} allLabel={t("rail.all")}>
+      <RailSection title={t("rail.now")} allLabel={t("rail.all")}>
         {people.length === 0 ? (
           <Empty>{t("rail.emptyPeople")}</Empty>
         ) : (
@@ -93,7 +93,7 @@ function RailContent({
         )}
       </RailSection>
 
-      <RailSection title={t("rail.communities")} href="/communities" icon={Users} allLabel={t("rail.all")}>
+      <RailSection title={t("rail.communities")} href="/communities" allLabel={t("rail.all")}>
         {communities.length === 0 ? (
           <Empty>{t("rail.emptyCommunities")}</Empty>
         ) : (
@@ -174,7 +174,7 @@ async function LiveRail({ tr }: { tr: Translator }) {
 export async function RightRail() {
   const tr = await getT()
   return (
-    <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-[300px] shrink-0 flex-col gap-3 overflow-y-auto py-4 pl-5 no-scrollbar lg:flex group-data-[sidebar=open]/sidebar:max-xl:hidden group-data-[focus=true]/calm:hidden group-data-[wide=true]/shell:hidden">
+    <aside className="sticky top-14 col-start-3 row-start-1 hidden h-[calc(100dvh-3.5rem)] w-[300px] max-w-full flex-col gap-3 overflow-y-auto py-4 pl-5 no-scrollbar xl:flex group-data-[focus=true]/calm:hidden group-data-[wide=true]/shell:hidden">
       {isMockMode ? (
         <RailContent trends={mockTrends.slice(0, 4)} people={suggestedUsers.slice(0, 3)} communities={mockCommunities.slice(3, 6)} tr={tr} />
       ) : (

@@ -52,7 +52,7 @@ export function SidebarProvider({ children, initialOpen }: { children: React.Rea
   }, [initialPreference])
 
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 768px)")
+    const desktop = window.matchMedia("(min-width: 1024px)")
     const onResize = () => { if (desktop.matches) setMobileOpen(false) }
     desktop.addEventListener("change", onResize)
     return () => { desktop.removeEventListener("change", onResize) }
@@ -87,25 +87,33 @@ function MenuToggleIcon({ open }: { open: boolean }) {
 }
 
 export function SidebarToggle({ openLabel, closeLabel }: { openLabel: string; closeLabel: string }) {
-  const { desktopOpen, mobileOpen, ready, desktopTriggerRef, toggleDesktop } = useSidebar()
+  const { mobileOpen } = useSidebar()
   const buttonClass = "rounded-xl border transition-[background-color,border-color,transform] duration-200 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
   return (
-    <>
-      <Button
-        variant="ghost" size="icon" className={cn(buttonClass, "hidden md:inline-flex", desktopOpen ? "border-brand/20 bg-brand/10 text-brand hover:bg-brand/15" : "border-border/70 bg-card/60 hover:bg-muted")}
-        disabled={!ready} aria-busy={!ready || undefined}
-        ref={desktopTriggerRef} onClick={toggleDesktop} aria-controls="lumyn-sidebar" aria-expanded={desktopOpen}
-        aria-label={desktopOpen ? closeLabel : openLabel} title={desktopOpen ? closeLabel : openLabel}
-      >
-        <MenuToggleIcon open={desktopOpen} />
-      </Button>
       <DialogPrimitive.Trigger asChild>
-        <Button variant="ghost" size="icon" className={cn(buttonClass, "border-border/70 bg-card/60 hover:bg-muted md:hidden")} aria-label={mobileOpen ? closeLabel : openLabel}>
+        <Button variant="ghost" size="icon" className={cn(buttonClass, "border-border/70 bg-card/60 hover:bg-muted lg:hidden")} aria-label={mobileOpen ? closeLabel : openLabel}>
           <MenuToggleIcon open={mobileOpen} />
         </Button>
       </DialogPrimitive.Trigger>
-    </>
   )
+}
+
+export function DesktopSidebarToggle({ openLabel, closeLabel }: { openLabel: string; closeLabel: string }) {
+  const { desktopOpen, ready, desktopTriggerRef, toggleDesktop } = useSidebar()
+  const segmentClass = "transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+  return <Button
+    variant="ghost"
+    className={cn("fixed top-1/2 z-40 hidden h-20 w-7 -translate-y-1/2 p-0 text-muted-foreground transition-[left,background-color,border-color,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-foreground focus-visible:ring-inset lg:inline-flex group-data-[sidebar-animate=false]/sidebar:transition-none motion-reduce:transition-none", desktopOpen ? "rounded-full border-transparent bg-transparent hover:bg-muted/80" : "rounded-l-none rounded-r-2xl border-y border-r border-border/70 bg-background/90 shadow-sm hover:bg-muted")}
+    style={{ left: desktopOpen ? "calc(14rem - 14px)" : "0px" }}
+    disabled={!ready} aria-busy={!ready || undefined}
+    ref={desktopTriggerRef} onClick={toggleDesktop} aria-controls="lumyn-sidebar" aria-expanded={desktopOpen}
+    aria-label={desktopOpen ? closeLabel : openLabel} title={desktopOpen ? closeLabel : openLabel}
+  >
+    <svg viewBox="0 0 16 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="size-8 w-4">
+      <path d="M8 12V5" className={segmentClass} style={{ transformOrigin: "8px 12px", transform: desktopOpen ? "rotate(0deg)" : "rotate(-28deg)" }} />
+      <path d="M8 12V19" className={segmentClass} style={{ transformOrigin: "8px 12px", transform: desktopOpen ? "rotate(0deg)" : "rotate(28deg)" }} />
+    </svg>
+  </Button>
 }
 
 export function SidebarPanel({ children, title, closeLabel }: {
@@ -118,23 +126,23 @@ export function SidebarPanel({ children, title, closeLabel }: {
     <>
       <aside
         id="lumyn-sidebar" aria-label={title} aria-hidden={!desktopOpen || undefined} inert={!desktopOpen}
-        className="fixed top-14 bottom-0 left-0 z-30 hidden w-56 flex-col overflow-y-auto border-r bg-background px-3 py-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:flex group-data-[sidebar-animate=false]/sidebar:transition-none motion-reduce:transition-none"
+        className="fixed top-14 bottom-0 left-0 z-30 hidden w-56 flex-col overflow-y-auto border-r bg-background px-3 py-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:flex group-data-[sidebar-animate=false]/sidebar:transition-none motion-reduce:transition-none"
         style={{ transform: desktopOpen ? "translateX(0)" : "translateX(-100%)" }}
         data-closed={!desktopOpen}
       >
         {children}
       </aside>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none md:hidden" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none lg:hidden" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           onCloseAutoFocus={(event) => {
-            if (window.matchMedia("(min-width: 768px)").matches) {
+            if (window.matchMedia("(min-width: 1024px)").matches) {
               event.preventDefault()
               desktopTriggerRef.current?.focus()
             }
           }}
-          className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[calc(100%-3rem)] flex-col border-r bg-background shadow-xl outline-none duration-200 data-[state=open]:animate-in data-[state=open]:slide-in-from-left data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left motion-reduce:animate-none md:hidden"
+          className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[calc(100%-3rem)] flex-col border-r bg-background shadow-xl outline-none duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-left data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left motion-reduce:animate-none lg:hidden"
           onClick={(event) => {
             if ((event.target as Element).closest("a[href]")) setMobileOpen(false)
           }}

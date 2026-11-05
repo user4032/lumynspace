@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 import { isActive, navItems, withBadges, withMyProfile } from "./nav-items"
 import { useUnreadCounts } from "@/hooks/useUnreadCounts"
 import { useT } from "@/lib/i18n/context"
-import { SidebarPanel } from "./sidebar-controls"
+import { DesktopSidebarToggle, SidebarPanel } from "./sidebar-controls"
 
 function ActiveNav() {
   const pathname = usePathname()
@@ -54,6 +54,7 @@ export function Sidebar() {
   const me = useMe()
   const t = useT()
   return (
+    <>
     <SidebarPanel title={t("nav.mainAria")} closeLabel={t("nav.closeMenu")}>
       <Suspense fallback={<SidebarNav pathname={null} />}>
         <ActiveNav />
@@ -77,5 +78,7 @@ export function Sidebar() {
         </span>
       </Link>
     </SidebarPanel>
+    <DesktopSidebarToggle openLabel={t("nav.openMenu")} closeLabel={t("nav.closeMenu")} />
+    </>
   )
 }

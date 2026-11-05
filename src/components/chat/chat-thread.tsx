@@ -550,7 +550,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-6">
-        <div className="mx-auto flex max-w-2xl flex-col gap-1">
+        <div data-chat-history className="flex w-full min-w-0 flex-col gap-1">
           {timeline.map(({ message: m, day, startsDay, grouped }, i) => {
             const mine = m.senderId === meId;
             const sender = mine
@@ -798,7 +798,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
         >
           <fieldset disabled={sending} className="min-w-0">
           {replyTo && (
-            <div className="mx-auto mb-2 flex max-w-2xl items-center gap-2 rounded-lg border bg-subtle px-3 py-1.5 text-xs">
+            <div className="mb-2 flex w-full min-w-0 items-center gap-2 rounded-lg border bg-subtle px-3 py-1.5 text-xs">
               <CornerUpLeft className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate text-muted-foreground">
                 {t("chat.replying")} {replyTo.senderId === meId ? t("chat.yourself") : conversation.group?.members.find((u) => u.id === replyTo.senderId)?.name ?? conversation.user.name}:{" "}
@@ -810,7 +810,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
             </div>
           )}
           {(pending.length > 0 || uploading) && (
-            <div className="mx-auto mb-2 flex max-w-2xl flex-wrap gap-2">
+            <div className="mb-2 flex w-full min-w-0 flex-wrap gap-2">
               {pending.map((a) => (
                 <span key={a.path} className="relative inline-flex max-w-56 items-center gap-2 rounded-lg border bg-subtle py-1 pr-7 pl-1 text-xs">
                   {a.kind === "image" && urls[a.path] ? (
@@ -831,7 +831,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
               {uploading && <span className="self-center text-xs text-muted-foreground">{t("chat.uploading")}</span>}
             </div>
           )}
-          <div className="mx-auto flex max-w-2xl items-end gap-2 rounded-xl border bg-subtle p-1.5 pl-2 transition-colors focus-within:border-ring">
+          <div data-chat-composer className="flex w-full min-w-0 items-end gap-2 rounded-xl border bg-subtle p-1.5 pl-2 transition-colors focus-within:border-ring">
             {recording ? (
               <div className="flex min-h-8 flex-1 items-center gap-3 py-1 text-sm">
                 <span className="relative flex size-2.5">

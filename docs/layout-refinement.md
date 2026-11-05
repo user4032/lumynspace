@@ -1,0 +1,34 @@
+# Sidebar, feed and chat layout
+
+The desktop sidebar trigger now lives at the viewport's left edge, centered vertically. Its two SVG segments form a right arrow while closed and align into a vertical line when open. The control follows the sidebar edge during the shared 300 ms transition, remains keyboard accessible and uses the existing custom tooltip. Existing cookie/local-storage persistence, inert/ARIA handling and rapid-toggle protection are preserved. Desktop navigation starts at 1024 px; smaller screens retain a modal drawer with focus restoration and scroll unlocking.
+
+Normal content uses equal outer grid columns around a central column of at most 680 px. At desktop widths the outer columns reserve at least 248 px so the fixed 224 px sidebar and edge control cannot cover the feed. Opening/closing navigation or hiding recommendations in focus mode does not alter the feed's viewport center or width. Recommendations occupy the right outer column from 1280 px upward. Their Now in Lumyn and Communities headings have no decorative icons; the topics icon remains.
+
+Wide routes (messages/settings/notifications) keep their own available-workspace layout and hide the rail based on the active pathname. The global sidebar-dependent padding wrapper was removed so it cannot shift the normal feed. Guest content remains centered without reserving navigation space.
+
+Legal/information page headers span the viewport with a 16/24 px horizontal inset. Logo and authenticated Return to App button are grouped at the left, while theme/account controls sit at the right. Welcome also places Return to App beside the logo. Signed-in-only return/menu behavior is unchanged.
+
+Chat history, composer, reply preview and pending-attachment row no longer have the inner 672 px cap. They fill the selected thread's content area; individual message bubble widths remain bounded for readability.
+
+## Validation
+
+The existing sidebar regression now checks the edge control outside the header, its position and arrow/line states as well as hydration, persisted hidden state, rapid toggles, keyboard/mobile dismissal and resize focus restoration. Active-route rail and signed public-page tests passed locally. TypeScript and targeted lint passed.
+
+`scripts/check-layout.mjs` exercises a local mock instance in an isolated headless Chromium profile. It deliberately accepts only localhost/127.0.0.1 and blocks external browser requests. It requires a separately installed Playwright library; optional `LUMYN_PLAYWRIGHT_MODULE` and `LUMYN_CHROME_PATH` select an existing installation. It is a manual browser check, not an additional production dependency or part of npm test. Results/screenshots go to `node_modules/.lumyn-layout-results` by default.
+
+The local browser run verified:
+
+| Viewport width | Feed width | Result |
+| --- | --- | --- |
+| 1920 px | 680 px | Center and width unchanged by sidebar |
+| 1440 px | 680 px | Center and width unchanged by sidebar |
+| 1280 px | 680 px | Center and width unchanged by sidebar |
+| 1024 px | 528 px | Center preserved; sidebar does not cover content |
+| 768 px | 680 px | Centered tablet feed and modal drawer |
+| 390 px | 390 px | Full-width mobile feed and modal drawer |
+
+It also verified no horizontal overflow, stable focus-mode geometry, full viewport headers on all five legal/contact pages, full-width chat history/composer, drawer Escape dismissal and scroll unlocking, and no uncaught browser errors. Screenshots of open/closed navigation, chat, About, tablet and mobile were inspected. Existing nonfatal ThemeSwitcher/reduced-motion hydration console warnings were observed in the development mock preview; this change does not claim to resolve those pre-existing theme/animation issues. Signed-in account behavior is covered by component tests; a live authenticated visual session was not used.
+
+Windows Computer Use could not initialize (`failed to write kernel assets`). Automatic approval review rejected installing Playwright/Chromium on the production server because only 4.2 GiB was free. No production browser was installed. The successful alternative used only the Playwright JS package on local drive E and the already installed local Chrome, in headless mode with a fresh disposable profile. Production dependencies and the user's browser profile were untouched. The normal release budget was checked separately: current dependencies plus build use approximately 1.0 GiB, with approximately 4.2 GiB free before deployment.
+
+References for the test library: [Playwright Library](https://playwright.dev/docs/library), [Browser installation](https://playwright.dev/docs/browsers).

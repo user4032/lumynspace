@@ -255,10 +255,10 @@ export function LandingContent() {
 
   return (
     <div className="relative min-h-dvh">
-      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b bg-background/70 px-5 py-3 backdrop-blur-xl sm:px-8">
-        <Link href="/" aria-label="Lumyn — на головну"><Logo /></Link>
+        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b bg-background/70 px-4 py-3 backdrop-blur-xl sm:px-6">
+          <div className="flex items-center gap-2"><Link href="/" aria-label="Lumyn — на головну"><Logo /></Link><ReturnToApp /></div>
         <div className="flex items-center gap-2">
-          <ReturnToApp /><PublicAccountMenu />
+            <PublicAccountMenu />
           {account.status === "guest" && <>
           <Button variant="ghost" size="sm" asChild>
             <Link href="/login">Увійти</Link>

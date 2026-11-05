@@ -35,9 +35,7 @@ async function SessionShell({ children }: { children: React.ReactNode }) {
         {!guest && <><ViewerSync /><PushSetup /></>}
         <Header guest={guest} />
         {!guest && <Sidebar />}
-        <div className={!guest ? "transition-[padding-left] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:pl-56 group-data-[sidebar=closed]/sidebar:md:pl-0 group-data-[sidebar-animate=false]/sidebar:transition-none motion-reduce:transition-none" : undefined}>
-          <ContentShell rail={!guest && <RightRail />}>{children}</ContentShell>
-        </div>
+        <ContentShell guest={guest} rail={!guest && <RightRail />}>{children}</ContentShell>
         {!guest && <MobileNav />}
       </CalmLayout>
     </SidebarProvider>

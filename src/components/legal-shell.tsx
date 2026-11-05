@@ -54,11 +54,13 @@ export function LegalShellContent({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
       <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto flex min-h-14 max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2">
+        <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
+          <div className="flex shrink-0 items-center gap-2">
           <Link href="/" aria-label="Lumyn — на головну" className="inline-flex shrink-0 items-center">
             <Logo />
           </Link>
           <ReturnToApp />
+          </div>
           <nav aria-label="Інформаційні сторінки" className="order-last -mx-2 flex w-full items-center gap-1 overflow-x-auto lg:order-none lg:mx-0 lg:w-auto">
             {PAGES.map((p) => {
               const active = pathname === p.href

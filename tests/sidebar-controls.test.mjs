@@ -22,13 +22,14 @@ test("sidebar hydrates hidden preferences without flashing, toggles reliably, an
     const media = { matches: false, addEventListener: (_type, callback) => resizeListeners.add(callback), removeEventListener: (_type, callback) => resizeListeners.delete(callback) }
     dom.window.matchMedia = () => media
 
-    const { SidebarProvider, SidebarToggle, SidebarPanel } = await import("../src/components/layout/sidebar-controls.tsx")
+    const { SidebarProvider, SidebarToggle, DesktopSidebarToggle, SidebarPanel } = await import("../src/components/layout/sidebar-controls.tsx")
     const { parseSidebarPreference, SIDEBAR_COOKIE, SIDEBAR_STORAGE_KEY } = await import("../src/lib/sidebar-preference.ts")
     const { renderToString } = await import("react-dom/server")
     const { createRoot, hydrateRoot } = await import("react-dom/client")
     function App({ initialOpen } = {}) {
       return React.createElement(SidebarProvider, { initialOpen },
-        React.createElement(SidebarToggle, { openLabel: "Open menu", closeLabel: "Hide menu" }),
+        React.createElement("header", null, React.createElement(SidebarToggle, { openLabel: "Open menu", closeLabel: "Hide menu" })),
+        React.createElement(DesktopSidebarToggle, { openLabel: "Open menu", closeLabel: "Hide menu" }),
         React.createElement("button", { id: "page-action" }, "Page action"),
         React.createElement(SidebarPanel, { title: "Main navigation", closeLabel: "Hide menu" },
           React.createElement("a", { href: "#clips" }, "Clips")))
@@ -43,6 +44,9 @@ test("sidebar hydrates hidden preferences without flashing, toggles reliably, an
       container.innerHTML = renderToString(React.createElement(App, { initialOpen }))
       assert.equal(sidebar().style.transform, "translateX(-100%)", "hidden preference never renders an open server panel")
       assert.equal(desktopToggle().getAttribute("aria-expanded"), "false")
+      assert.equal(document.querySelector('header [aria-controls="lumyn-sidebar"]'), null, "desktop control sits outside the header")
+      assert.equal(desktopToggle().style.left, "0px")
+      assert.match(desktopToggle().querySelector("path").style.transform, /rotate\(-28deg\)/, "closed menu is represented by a right arrow")
       assert.equal(document.querySelector("[data-sidebar]").dataset.sidebar, "closed")
       const errors = []
       await act(async () => {
@@ -57,6 +61,8 @@ test("sidebar hydrates hidden preferences without flashing, toggles reliably, an
       assert.equal(desktopToggle().getAttribute("aria-expanded"), "true", "the very first click reveals the previously hidden menu")
       assert.equal(desktopToggle().getAttribute("aria-label"), "Hide menu")
       assert.equal(sidebar().style.transform, "translateX(0)")
+      assert.equal(desktopToggle().style.left, "calc(14rem - 14px)")
+      assert.ok([...desktopToggle().querySelectorAll("path")].every(path => path.style.transform === "rotate(0deg)"), "open menu is represented by a straight line")
       assert.match(document.cookie, new RegExp(`${SIDEBAR_COOKIE}=true`))
       assert.equal(dom.window.localStorage.getItem(SIDEBAR_STORAGE_KEY), "true")
       await act(async () => { desktopToggle().click(); desktopToggle().click() })
