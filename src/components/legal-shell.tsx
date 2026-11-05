@@ -54,14 +54,15 @@ export function LegalShellContent({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
       <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur-xl">
-        <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
+        <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <div className="flex shrink-0 items-center gap-2">
           <Link href="/" aria-label="Lumyn — на головну" className="inline-flex shrink-0 items-center">
             <Logo />
           </Link>
           <ReturnToApp />
           </div>
-          <nav aria-label="Інформаційні сторінки" className="order-last -mx-2 flex w-full items-center gap-1 overflow-x-auto lg:order-none lg:mx-0 lg:w-auto">
+          <nav aria-label="Інформаційні сторінки" className="order-last w-full overflow-x-auto lg:order-none lg:w-auto lg:justify-self-center">
+            <div className="mx-auto flex w-max items-center gap-1">
             {PAGES.map((p) => {
               const active = pathname === p.href
               return (
@@ -70,7 +71,7 @@ export function LegalShellContent({ children }: { children: React.ReactNode }) {
                   href={p.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors",
+                    "shrink-0 rounded-full px-3 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors",
                     active ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                   )}
                 >
@@ -78,6 +79,7 @@ export function LegalShellContent({ children }: { children: React.ReactNode }) {
                 </Link>
               )
             })}
+            </div>
           </nav>
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2"><ThemeSwitcher /><PublicAccountMenu /></div>
         </div>

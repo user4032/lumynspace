@@ -55,6 +55,8 @@ try {
     await page.goto(new URL(path, origin).href, { waitUntil: "networkidle" })
     near((await rect('header a[aria-label="Lumyn — на головну"]')).x, 24, `${path}: logo near left edge`)
     near((await rect("header > div")).width, 1920, `${path}: header fills viewport`)
+    const nav = await rect('nav[aria-label="Інформаційні сторінки"]')
+    near(nav.x + nav.width / 2, 960, `${path}: page navigation centered in viewport`)
   }
   await page.goto(new URL("/about", origin).href, { waitUntil: "networkidle" })
   await page.screenshot({ path: resolve(output, "about.png") })
