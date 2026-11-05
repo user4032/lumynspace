@@ -5,6 +5,6 @@ import { getSupabaseServerClient } from "@/lib/supabase/server"
 
 export async function signOut() {
   const supabase = await getSupabaseServerClient({ allowPendingMfa: true })
-  if (supabase) await supabase.auth.signOut()
+  if (supabase) await supabase.auth.signOut({ scope: "local" })
   redirect("/login")
 }

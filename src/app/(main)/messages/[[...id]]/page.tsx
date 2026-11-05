@@ -67,11 +67,11 @@ async function Thread({ params }: { params: PageProps<"/messages/[[...id]]">["pa
     }
   }
   return (
-    <div className="grid h-full lg:grid-cols-[320px_1fr]">
-      <div className={cn("h-full min-h-0 border-r", conversation ? "hidden lg:block" : "block")}>
+    <div className="grid h-full min-w-0 grid-cols-[minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)]">
+      <div className={cn("h-full min-h-0 min-w-0 border-r", conversation ? "hidden lg:block" : "block")}>
         <ConversationList conversations={conversations} activeId={conversation?.id} meId={meId} />
       </div>
-      <div className={cn("h-full min-h-0", conversation ? "block" : "hidden lg:block")}>
+      <div className={cn("h-full min-h-0 min-w-0", conversation ? "block" : "hidden lg:block")}>
         {conversation ? <ChatThread key={conversation.id} conversation={conversation} /> : <EmptyState empty={conversations.length === 0} />}
       </div>
     </div>

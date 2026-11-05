@@ -39,6 +39,8 @@ import type { MessageReaction } from "@/types";
 import { useRealtime, useTypingChannel } from "@/hooks/useRealtime";
 import { useNow } from "@/hooks/useNow";
 import { buildChatTimeline } from "@/lib/chat-dates";
+import { MessageGesture } from "./message-gesture";
+import { MessageActions } from "./message-actions";
 import { currentUser } from "@/lib/mock-data";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { formatTime, nowISO } from "@/lib/format";
@@ -86,6 +88,9 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
   const [reactions, setReactions] = useState<Record<string, MessageReaction[]>>({})
   const [pickerFor, setPickerFor] = useState<string | null>(null)
   const [replyTo, setReplyTo] = useState<Message | null>(null)
+  const [actionMessage,setActionMessage] = useState<Message|null>(null)
+  const composerRef = useRef<HTMLDivElement>(null)
+  const replyToMessage = (message:Message) => {setReplyTo(message);composerRef.current?.querySelector("textarea")?.focus()}
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editText, setEditText] = useState("")
   const [savingEdit, setSavingEdit] = useState(false)
@@ -210,8 +215,8 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
     }
     setUploading(false);
   };
-  const pendingUrls = useSignedUrls(pending.map((a) => a.path));
-  const msgUrls = useSignedUrls(messages.flatMap((m) => (m.attachments ?? []).map((a) => a.path)));
+  const pendingUrls = useSignedUrls(pending);
+  const msgUrls = useSignedUrls(messages.flatMap((m) => m.attachments ?? []));
   const urls = { ...msgUrls, ...pendingUrls };
 
   useEffect(() => {
@@ -594,7 +599,9 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                       {sender.name}
                     </span>
                   )}
-                  <div
+                  <MessageGesture
+                    disabled={editingId===m.id}
+                    onHold={()=>setActionMessage(m)} onReply={()=>replyToMessage(m)}
                     className={cn(
                       "group/msg relative min-w-0 max-w-full rounded-2xl px-3.5 py-2 text-[14.5px] leading-relaxed [overflow-wrap:anywhere]",
                       mine ? "bubble-me" : "border bg-subtle",
@@ -690,7 +697,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                     <button
                       type="button"
                       aria-label={t("chat.reply")}
-                      onClick={() => setReplyTo(m)}
+                      onClick={() => replyToMessage(m)}
                       className="grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
                       <CornerUpLeft className="size-3.5" />
@@ -736,7 +743,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                       ))}
                     </span>
                   )}
-                </div>
+                </MessageGesture>
                 {(reactions[m.id]?.length ?? 0) > 0 && (
                   <div className={cn("mt-1 flex flex-wrap gap-1", mine && "justify-end")}>
                     {reactions[m.id].map((r) => (
@@ -804,7 +811,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                 {t("chat.replying")} {replyTo.senderId === meId ? t("chat.yourself") : conversation.group?.members.find((u) => u.id === replyTo.senderId)?.name ?? conversation.user.name}:{" "}
                 {messageSummary(replyTo.content, replyTo.attachments, t("chat.story")).slice(0, 90) || t("chat.attachment")}
               </span>
-              <button type="button" aria-label={t("chat.cancelReply")} onClick={() => setReplyTo(null)} className="rounded p-0.5 hover:bg-muted">
+              <button type="button" aria-label={t("chat.cancelReply")} onClick={() => setReplyTo(null)} className="grid size-8 shrink-0 place-items-center rounded-md hover:bg-muted">
                 <X className="size-3.5" />
               </button>
             </div>
@@ -831,7 +838,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
               {uploading && <span className="self-center text-xs text-muted-foreground">{t("chat.uploading")}</span>}
             </div>
           )}
-          <div data-chat-composer className="flex w-full min-w-0 items-end gap-2 rounded-xl border bg-subtle p-1.5 pl-2 transition-colors focus-within:border-ring">
+          <div ref={composerRef} data-chat-composer className="flex w-full min-w-0 items-end gap-2 rounded-xl border bg-subtle p-1.5 pl-2 transition-colors focus-within:border-ring">
             {recording ? (
               <div className="flex min-h-8 flex-1 items-center gap-3 py-1 text-sm">
                 <span className="relative flex size-2.5">
@@ -906,6 +913,8 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
         </form>
       )}
     </div>
+      <MessageActions message={actionMessage} canEdit={Boolean(actionMessage&&actionMessage.senderId===meId&&actionMessage.content.trim()&&!actionMessage.id.startsWith("local-"))} canDelete={Boolean(actionMessage&&canDelete(actionMessage))}
+        onClose={()=>setActionMessage(null)} onReply={()=>{if(actionMessage)replyToMessage(actionMessage)}} onEdit={()=>{if(actionMessage)beginEdit(actionMessage)}} onDelete={()=>{if(actionMessage)void removeMessage(actionMessage)}} onReact={emoji=>{if(actionMessage)toggleReaction(actionMessage,emoji)}} />
       {infoOpen && (
         <ChatInfoPanel
           conversation={conversation}

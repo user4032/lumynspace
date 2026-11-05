@@ -241,6 +241,7 @@ export function PrivacyView() {
         )}
       />
       <TwoFactor />
+      <Card className="gap-0 py-0"><CardHeader className="pt-5"><CardTitle>Пристрої та сесії</CardTitle><CardDescription>Перевірте активні входи до акаунта й завершіть сесії на інших пристроях.</CardDescription></CardHeader><CardContent className="pb-5"><Button asChild variant="outline"><Link href="/settings/devices">Керувати пристроями</Link></Button></CardContent></Card>
       <XImport />
     </>
   )

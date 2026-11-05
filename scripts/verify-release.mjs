@@ -43,9 +43,15 @@ export async function verifyRelease(origin, release) {
   const admin = await read("/admin/updates")
   assert.ok([302, 303, 307, 308].includes(admin.status) && admin.headers.get("location")?.includes("/login"), "admin requires authentication")
   await admin.body?.cancel()
-  for (const path of ["/projects", "/projects/new", "/settings/reports", "/admin/support", "/admin/support/00000000-0000-4000-8000-000000000001"]) {
+  for (const path of ["/projects", "/projects/new", "/settings/reports", "/settings/devices", "/settings/storage", "/admin/support", "/admin/support/00000000-0000-4000-8000-000000000001"]) {
     const response = await read(path)
     assert.ok([302,303,307,308].includes(response.status) && response.headers.get("location")?.includes("/login"), `${path}: requires authentication`)
+    await response.body?.cancel()
+  }
+  for (const path of ["/sw.js", "/media-cache-core.mjs"]) {
+    const response = await read(path)
+    assert.equal(response.status, 200, `${path}: worker module available`)
+    assert.match(response.headers.get("content-type") || "", /javascript/, `${path}: executable MIME`)
     await response.body?.cancel()
   }
   const invalid = await read("/api/media/post-media/invalid/image.jpg")

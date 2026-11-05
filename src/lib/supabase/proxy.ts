@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { createServerClient } from "@supabase/ssr"
 import type { Database } from "@/types/database"
 import { isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env"
+import { sessionRevoked } from "@/lib/device-sessions"
 
 const PUBLIC_PATHS = ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/login", "/auth", "/welcome", "/api", "/design", "/post", "/embed", "/terms", "/privacy", "/about", "/contact", "/guidelines", "/updates", "/demo"]
 
@@ -33,6 +34,17 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims()
 
   const path = request.nextUrl.pathname
+  if (data?.claims?.sub && !path.startsWith("/api/")) {
+    const status = await supabase.rpc("my_session_status")
+    if (status.data === false || sessionRevoked(status.error)) {
+      await supabase.auth.signOut({ scope: "local" })
+      const url = request.nextUrl.clone()
+      url.pathname = "/login"; url.search = "?reason=session-ended"
+      const redirect = NextResponse.redirect(url)
+      response.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie))
+      return redirect
+    }
+  }
   const crawler = CRAWLER_RE.test(request.headers.get("user-agent") ?? "")
   if (!data?.claims?.sub && !crawler && !PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`))) {
     const url = request.nextUrl.clone()

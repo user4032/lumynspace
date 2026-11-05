@@ -23,6 +23,7 @@ import { useNow } from "@/hooks/useNow"
 import { splitLegacy } from "./message-body"
 import { AddGroupMembersDialog } from "@/components/chat/add-group-members-dialog"
 import { useI18n } from "@/lib/i18n/context"
+import { CachedDownload } from "@/components/cached-download"
 
 export function ChatInfoPanel({
   conversation,
@@ -146,7 +147,7 @@ export function ChatInfoPanel({
 
   const atts = messages.flatMap((m) => m.attachments ?? [])
   const legacy = messages.flatMap((m) => splitLegacy(m.content).images)
-  const urls = useSignedUrls(atts.map((a) => a.path))
+  const urls = useSignedUrls(atts)
   const media = [...legacy.map((u) => ({ key: u, src: u })), ...atts.filter((a) => a.kind === "image").map((a) => ({ key: a.path, src: urls[a.path] }))]
   const files = atts.filter((a) => a.kind === "file")
   const statusLive = user.status && (!user.statusExpiresAt || Date.parse(user.statusExpiresAt) > now)
@@ -311,10 +312,10 @@ export function ChatInfoPanel({
             <ul className="mt-2 space-y-1">
               {files.slice(-20).reverse().map((f) => (
                 <li key={f.path}>
-                  <a href={urls[f.path] ? `${urls[f.path]}&download=${encodeURIComponent(f.name)}` : undefined} className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
+                  <CachedDownload name={f.name} url={urls[f.path] ? `${urls[f.path]}&download=${encodeURIComponent(f.name)}` : undefined} className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
                     <span className="truncate">{f.name}</span>
                     <span className="shrink-0 text-xs text-muted-foreground">{formatBytes(f.size)}</span>
-                  </a>
+                  </CachedDownload>
                 </li>
               ))}
             </ul>

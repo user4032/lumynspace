@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { motion } from "framer-motion"
-import { Palette, Shield, ChartColumn, Frame, type LucideIcon } from "lucide-react"
+import { Palette, Shield, ChartColumn, Frame, Monitor, HardDrive, type LucideIcon } from "lucide-react"
 import { CloseFriendsIcon } from "@/components/icons"
 import { cn } from "@/lib/utils"
 import { useI18n } from "@/lib/i18n/context"
@@ -17,6 +17,8 @@ export const SETTINGS_NAV: { href: string; labelKey: MessageKey; icon: SettingsN
   { href: "/settings/frames", labelKey: "settings.nav.frames", icon: Frame },
   { href: "/settings/analytics", labelKey: "settings.nav.analytics", icon: ChartColumn },
   { href: "/settings/privacy", labelKey: "settings.nav.privacy", icon: Shield },
+  { href: "/settings/devices", labelKey: "settings.nav.devices", icon: Monitor },
+  { href: "/settings/storage", labelKey: "settings.nav.storage", icon: HardDrive },
   { href: "/settings/reports", labelKey: "settings.nav.reports", icon: Shield },
   { href: "/settings/close-friends", labelKey: "settings.nav.closeFriends", icon: CloseFriendsIcon },
 ]

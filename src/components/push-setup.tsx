@@ -56,7 +56,7 @@ async function enable() {
 export function PushSetup() {
   useEffect(() => {
     if (isMockMode || !("serviceWorker" in navigator)) return
-    void navigator.serviceWorker.register("/sw.js").catch(() => undefined)
+    void navigator.serviceWorker.register("/sw.js", { type: "module", updateViaCache: "none" }).catch(() => undefined)
 
     let asked = false
     try {

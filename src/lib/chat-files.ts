@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import type { ChatAttachment } from "@/types"
+import { authorizeMediaCache, type CacheAuthorization, type MediaCacheKind } from "@/lib/media-cache"
 
 export const CHAT_BUCKET = "chat-files"
 export const CHAT_FILE_LIMIT = 25 * 1024 * 1024
@@ -64,14 +65,40 @@ export async function uploadChatFile(
   }
 }
 
-const cache = new Map<string, { url: string; exp: number }>()
-export function useSignedUrls(paths: string[]): Record<string, string> {
+const cache = new Map<string, { url: string; exp: number; owner: string; sessionId: string }>()
+let cacheGeneration = 0
+function cacheAuthorizations(metadata: string, urls: Record<string,string>, owner: string, sessionId: string): CacheAuthorization[] {
+  const details=JSON.parse(metadata) as {path:string;name?:string;mime:string}[]
+  return details.flatMap(item=>{
+    const entry=cache.get(item.path)
+    if(!entry || entry.owner!==owner || entry.sessionId!==sessionId || entry.url!==urls[item.path] || entry.exp<=Date.now())return []
+    const kind:MediaCacheKind=item.mime.startsWith("image/")?"photos":item.mime.startsWith("video/")?"videos":item.mime.startsWith("audio/")?"audio":"files"
+    return [{url:entry.url,identity:`chat-files/${item.path}`,name:item.name||"Вкладення",expiresAt:entry.exp,kind}]
+  })
+}
+export function useSignedUrls(items: (string | ChatAttachment)[]): Record<string, string> {
+  const paths = items.map(item => typeof item === "string" ? item : item.path)
+  const metadata = JSON.stringify(items.map(item => typeof item === "string" ? {path:item,name:item.split("/").at(-1),mime:""} : {path:item.path,name:item.name,mime:item.mime}))
   const key = [...new Set(paths.filter(Boolean))].sort().join("|")
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [refresh, setRefresh] = useState(0)
+  const [ready, setReady] = useState(0)
+  useEffect(() => {const listener=()=>setReady(value=>value+1);window.addEventListener("lumyn:cache-ready",listener);return()=>window.removeEventListener("lumyn:cache-ready",listener)},[])
+  useEffect(() => {
+    const client=getSupabaseBrowserClient()
+    if(!client || !Object.keys(urls).length)return
+    let cancelled=false
+    void client.auth.getClaims().then(async ({data})=>{
+      const owner=data?.claims?.sub,sessionId=data?.claims?.session_id
+      if(!owner||typeof sessionId!=="string"||cancelled)return
+      await authorizeMediaCache(owner,cacheAuthorizations(metadata,urls,owner,sessionId))
+    }).catch(()=>{})
+    return()=>{cancelled=true}
+  },[urls,metadata,ready])
   useEffect(() => {
     const client = getSupabaseBrowserClient()
     const subscription = client?.auth.onAuthStateChange(() => {
+      cacheGeneration++
       cache.clear()
       setUrls({})
       setRefresh((value) => value + 1)
@@ -83,38 +110,40 @@ export function useSignedUrls(paths: string[]): Record<string, string> {
     return () => { clearInterval(timer); subscription?.data.subscription.unsubscribe() }
   }, [])
   useEffect(() => {
+    const generation=cacheGeneration
     const list = key ? key.split("|") : []
-    const now = Date.now()
     const fresh: Record<string, string> = {}
-    const missing = list.filter((p) => {
-      const c = cache.get(p)
-      if (c && c.exp > now) fresh[p] = c.url
-      return !(c && c.exp > now)
-    })
     let cancelled = false
     const supabase = getSupabaseBrowserClient()
-    if (!missing.length || !supabase) {
-      queueMicrotask(() => !cancelled && setUrls(fresh))
-      return () => {
-        cancelled = true
-      }
-    }
-    void supabase.storage
-      .from(CHAT_BUCKET)
-      .createSignedUrls(missing, 300)
-      .then(({ data }) => {
-        if (cancelled) return
-        for (const r of data ?? []) {
-          if (r.path && r.signedUrl) {
-            cache.set(r.path, { url: r.signedUrl, exp: now + 240000 })
-            fresh[r.path] = r.signedUrl
+    void (async()=>{
+        if(!supabase){if(!cancelled)setUrls({});return}
+        const {data:initial}=await supabase.auth.getClaims()
+        const owner=initial?.claims?.sub,sessionId=initial?.claims?.session_id
+        if(cancelled||generation!==cacheGeneration)return
+        if(!owner||typeof sessionId!=="string"){setUrls({});return}
+        const now=Date.now()
+        const missing=list.filter(path=>{
+          const entry=cache.get(path)
+          if(entry&&entry.exp>now&&entry.owner===owner&&entry.sessionId===sessionId){fresh[path]=entry.url;return false}
+          return true
+        })
+        if(missing.length){
+          const {data}=await supabase.storage.from(CHAT_BUCKET).createSignedUrls(missing,300)
+          const {data:current}=await supabase.auth.getClaims()
+          if(cancelled||generation!==cacheGeneration||current?.claims?.sub!==owner||current?.claims?.session_id!==sessionId)return
+          for (const r of data ?? []) {
+            if (r.path && r.signedUrl) {
+              cache.set(r.path, { url: r.signedUrl, exp: now + 240000, owner, sessionId })
+              fresh[r.path] = r.signedUrl
+            }
           }
         }
-        if (!cancelled) setUrls(fresh)
-      }).catch(() => { if (!cancelled) setUrls(fresh) })
+        await authorizeMediaCache(owner,cacheAuthorizations(metadata,fresh,owner,sessionId))
+        if (!cancelled && generation===cacheGeneration) setUrls(fresh)
+      })().catch(() => { if (!cancelled && generation===cacheGeneration) setUrls(fresh) })
     return () => {
       cancelled = true
     }
-  }, [key, refresh])
+  }, [key, refresh, metadata])
   return urls
 }

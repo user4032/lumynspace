@@ -1,6 +1,7 @@
 
 import type { UpdateArticle } from "@/lib/updates"
 import type { SupportTicket, SupportReply } from "@/lib/support-inbox"
+import type { DeviceSession } from "@/lib/device-sessions"
 
 export type Json =
   | string
@@ -347,6 +348,11 @@ export type Database = {
       feed_posts: { Row: FeedPostRow; Relationships: [] }
     }
     Functions: {
+      my_session_status: { Args: Record<string, never>; Returns: boolean }
+      touch_my_session: { Args: { p_user_agent?: string }; Returns: undefined }
+      my_device_sessions: { Args: Record<string, never>; Returns: DeviceSession[] }
+      revoke_my_session: { Args: { p_session: string }; Returns: boolean }
+      revoke_other_sessions: { Args: Record<string, never>; Returns: number }
       patch_calm_preferences: { Args: { p_patch: Json }; Returns: Json }
       is_thread_muted: { Args: { p_user: string; p_post: string }; Returns: boolean }
       can_edit_project: { Args: { p_project: string }; Returns: boolean }

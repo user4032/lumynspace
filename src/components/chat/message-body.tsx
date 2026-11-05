@@ -14,6 +14,7 @@ import { StoryReplyCard } from "./story-reply"
 import { useI18n } from "@/lib/i18n/context"
 import { protectedPostMediaUrl } from "@/lib/media-path"
 import { isPrivatePostMediaEnabled, SUPABASE_URL } from "@/lib/env"
+import { CachedDownload } from "@/components/cached-download"
 
 export function splitLegacy(content: string): { text: string; images: string[] } {
   const {text,images}=splitMessageText(content)
@@ -207,7 +208,8 @@ export function MessageBody({
       .filter((a) => a.kind === "image")
       .map((a) => ({ key: a.path, src: urls[a.path], name: a.name, width: a.width, height: a.height })),
   ]
-  const files = attachments.filter((a) => a.kind === "file")
+  const videos = attachments.filter((a) => a.kind === "file" && a.mime.startsWith("video/"))
+  const files = attachments.filter((a) => a.kind === "file" && !a.mime.startsWith("video/"))
   const voices = attachments.filter((a) => a.kind === "audio")
   const profileUrl = firstProfileUrl(textForEmbeds(text))
 
@@ -238,10 +240,12 @@ export function MessageBody({
         </div>
       )}
       {voices.map((v) => <VoiceMessage key={v.path} path={v.path} src={urls[v.path]} duration={v.duration} />)}
+      {videos.map(video=>urls[video.path]?<video key={video.path} src={urls[video.path]} controls playsInline preload="metadata" aria-label={video.name} className="max-h-80 max-w-full rounded-xl"/>:<div key={video.path} className="aspect-video w-56 max-w-full animate-pulse rounded-xl bg-muted"/>)}
       {files.map((f) => (
-        <a
+        <CachedDownload
           key={f.path}
-          href={urls[f.path] ? `${urls[f.path]}&download=${encodeURIComponent(f.name)}` : undefined}
+          url={urls[f.path] ? `${urls[f.path]}&download=${encodeURIComponent(f.name)}` : undefined}
+          name={f.name}
           className={cn(
             "flex min-w-0 items-center gap-3 rounded-xl border px-3 py-2",
             mine ? "border-border/70 bg-background/60" : "bg-background",
@@ -256,7 +260,7 @@ export function MessageBody({
             </span>
           </span>
           <Download className="size-4 shrink-0" />
-        </a>
+        </CachedDownload>
       ))}
       {text && <RichText text={text} />}
       {profileUrl && <ProfileLinkPreview url={profileUrl} />}

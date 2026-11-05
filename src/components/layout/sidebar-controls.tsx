@@ -103,7 +103,7 @@ export function DesktopSidebarToggle({ openLabel, closeLabel }: { openLabel: str
   const segmentClass = "transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
   return <Button
     variant="ghost"
-    className={cn("fixed top-1/2 z-40 hidden h-20 w-7 -translate-y-1/2 p-0 text-muted-foreground transition-[left,background-color,border-color,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-foreground focus-visible:ring-inset lg:inline-flex group-data-[sidebar-animate=false]/sidebar:transition-none motion-reduce:transition-none", desktopOpen ? "rounded-full border-transparent bg-transparent hover:bg-muted/80" : "rounded-l-none rounded-r-2xl border-y border-r border-border/70 bg-background/90 shadow-sm hover:bg-muted")}
+    className="fixed top-1/2 z-40 hidden h-20 w-7 -translate-y-1/2 rounded-none border-0 bg-transparent p-0 text-muted-foreground shadow-none transition-[left,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-transparent hover:text-foreground active:scale-100 lg:inline-flex group-data-[sidebar-animate=false]/sidebar:transition-none motion-reduce:transition-none"
     style={{ left: desktopOpen ? "calc(14rem - 14px)" : "0px" }}
     disabled={!ready} aria-busy={!ready || undefined}
     ref={desktopTriggerRef} onClick={toggleDesktop} aria-controls="lumyn-sidebar" aria-expanded={desktopOpen}

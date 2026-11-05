@@ -7,6 +7,7 @@ import { ConfirmDialogProvider } from "@/components/ui/confirm-dialog"
 import { I18nProvider } from "@/lib/i18n/context"
 import { getLocale } from "@/lib/i18n/server"
 import "./globals.css"
+import { MediaCacheSetup } from "@/components/media-cache-setup"
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://lumyn.space"
 const DESCRIPTION = "Світло замість лайків, стрічка з кермом, жодних темних патернів. За запрошеннями, з 16 років."
@@ -36,6 +37,7 @@ async function LocalizedContent({ children }: { children: React.ReactNode }) {
   const locale = await getLocale()
   return (
     <I18nProvider key={locale} locale={locale}>
+      <MediaCacheSetup />
       {children}
       <ConfirmDialogProvider />
     </I18nProvider>

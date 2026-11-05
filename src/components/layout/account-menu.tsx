@@ -20,6 +20,7 @@ import { isMockMode } from "@/lib/env"
 import { viewerActions } from "@/lib/viewer-store"
 import { signOut } from "@/lib/actions/auth"
 import { useT } from "@/lib/i18n/context"
+import { clearPrivateMediaCache } from "@/lib/media-cache"
 
 export function AccountMenu({ user, showName = false }: { user: User; showName?: boolean }) {
   const t = useT()
@@ -88,7 +89,7 @@ export function AccountMenu({ user, showName = false }: { user: User; showName?:
               <DropdownMenuItem
                 onSelect={() => {
                   if (!isMockMode) viewerActions.reset()
-                  void signOut()
+                  void clearPrivateMediaCache().finally(() => signOut())
                 }}
               >
                 <LogOut /> {t("nav.signOut")}
