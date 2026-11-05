@@ -73,7 +73,6 @@ export function FieldTooltip({
       data-side="bottom"
       className={`email-tooltip${show ? " show" : ""}`}
     >
-      <span className="arrow" />
       <svg className="ico" viewBox="0 0 16 16" fill="none" aria-hidden="true">
         <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.4" />
         <path d="M8 4.9v3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />

@@ -753,13 +753,6 @@
 .email-tooltip .ico{flex:none;width:16px;height:16px;display:block;color:var(--err);filter:drop-shadow(0 0 6px rgba(255,122,112,.35))}
 .email-tooltip .txt{position:relative;min-width:0}
 
-.email-tooltip .arrow{position:absolute;left:calc(var(--ax) - 8px);width:16px;height:8px;pointer-events:none}
-.email-tooltip .arrow::before,
-.email-tooltip .arrow::after{content:"";position:absolute;inset:0;clip-path:polygon(0 100%,50% 0,100% 100%)}
-.email-tooltip .arrow::before{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.14))}
-.email-tooltip .arrow::after{inset:1px 1px 0 1px;background:linear-gradient(180deg,rgba(60,64,74,.96),rgba(30,33,40,.92))}
-.email-tooltip[data-side="bottom"] .arrow{top:-7.5px}
-.email-tooltip[data-side="top"] .arrow{bottom:-7.5px;transform:scaleY(-1)}
 .email-tooltip[data-side="top"]{--dy:4px;--oy:100%}
 
 @media (prefers-reduced-motion:reduce){
