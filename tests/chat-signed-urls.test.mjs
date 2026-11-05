@@ -6,7 +6,7 @@ import Module,{createRequire} from 'node:module'
 
 test('signed chat URLs cannot cross accounts through late requests or warm memory after remount',async()=>{
   const require=createRequire(import.meta.url),replaced=[]
-  const stub=(path,exports)=>{const id=require.resolve(path);replaced.push([id,require.cache[id]]);const module=new Module(id);module.exports=exports;module.loaded=true;require.cache[id]=module}
+  const stub=(path,exports)=>{const id=require.resolve(path);replaced.push([id,require.cache[id]]);const replacement=new Module(id);replacement.exports=exports;replacement.loaded=true;require.cache[id]=replacement}
   const dom=new JSDOM('<div id="root"></div>',{url:'https://lumyn.test'})
   const previous={window:globalThis.window,document:globalThis.document,act:globalThis.IS_REACT_ACT_ENVIRONMENT,navigator:Object.getOwnPropertyDescriptor(globalThis,'navigator')}
   let root,owner='alice'
