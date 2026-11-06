@@ -15,6 +15,12 @@ export async function verifyRelease(origin, release) {
   const ready = await read("/api/health/ready")
   assert.equal(ready.status, 200, "database readiness")
   await ready.body?.cancel()
+  const desktopEntry = await fetch(new URL("/",origin),{redirect:"manual",headers:{"User-Agent":`LumynDesktop/${desktopRelease.version}`},signal:AbortSignal.timeout(20000)})
+  assert.ok([302,303,307,308].includes(desktopEntry.status) && new URL(desktopEntry.headers.get("location"),origin).pathname === "/login","desktop guests open login directly")
+  await desktopEntry.body?.cancel()
+  const browserEntry = await fetch(new URL("/",origin),{redirect:"manual",headers:{"User-Agent":"Mozilla/5.0"},signal:AbortSignal.timeout(20000)})
+  assert.ok([302,303,307,308].includes(browserEntry.status) && new URL(browserEntry.headers.get("location"),origin).pathname === "/welcome","browser guests keep welcome")
+  await browserEntry.body?.cancel()
   for (const path of ["/welcome", "/download", "/demo", "/updates", "/login", "/auth/mfa", "/about", "/guidelines", "/terms", "/privacy", "/contact"]) {
     const response = await read(path)
     assert.equal(response.status, 200, path)

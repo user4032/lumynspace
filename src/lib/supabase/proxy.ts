@@ -50,7 +50,7 @@ export async function updateSession(request: NextRequest) {
   if (!data?.claims?.sub && !crawler && !PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`))) {
     const url = request.nextUrl.clone()
     if (path === "/") {
-      url.pathname = "/welcome"
+      url.pathname = /\bLumynDesktop\/\d+\.\d+\.\d+\b/.test(request.headers.get("user-agent") ?? "") ? "/login" : "/welcome"
       url.search = ""
     } else {
       url.pathname = "/login"

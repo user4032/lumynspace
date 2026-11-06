@@ -2,11 +2,14 @@ using System;
 using System.Net;
 using System.Threading;
 using System.Web;
+using System.Drawing;
+using System.Windows.Forms;
+using System.IO;
 
 namespace Lumyn {
   public static class PolicyTests {
     static void Check(bool value, string message) { if (!value) throw new Exception(message); }
-    public static void Main() {
+    [STAThread] public static void Main() {
       string state = DesktopPolicy.Nonce(), challenge = DesktopPolicy.Nonce();
       string callback = DesktopPolicy.Origin + "/auth/callback?desktop_port=49152&desktop_state=" + state;
       string auth = "https://" + DesktopPolicy.AuthHost + "/auth/v1/authorize?provider=google&code_challenge=" + challenge + "&code_challenge_method=s256&redirect_to=" + Uri.EscapeDataString(callback);
@@ -18,6 +21,9 @@ namespace Lumyn {
       Check(!DesktopPolicy.IsAppUrl("file:///C:/Windows/win.ini",DesktopPolicy.Origin),"file navigation must fail");
       Check(DesktopPolicy.IsExternalUrl("mailto:privacy@lumyn.space"),"email links must remain usable");
       Check(!DesktopPolicy.IsExternalUrl("javascript:alert(1)"),"script URLs must not launch an external application");
+      Check(NativeFrame.EdgeHit(new Point(2,2),new Size(1280,900),6)==13,"top left resize corner");
+      Check(NativeFrame.EdgeHit(new Point(1278,898),new Size(1280,900),6)==17,"bottom right resize corner");
+      Check(NativeFrame.EdgeHit(new Point(640,40),new Size(1280,900),6)==1,"header controls remain client content");
       Check(DesktopPolicy.Completion("/auth/callback?code=12345678-1234-1234-1234-123456789012&state=" + state,state).StartsWith(DesktopPolicy.Origin + "/auth/desktop#"),"valid callback must return a fragment URL");
       Check(DesktopPolicy.Completion("/auth/callback?code=12345678-1234-1234-1234-123456789012&state=wrong",state) == null,"foreign state must fail");
       string completion = null;
@@ -31,7 +37,15 @@ namespace Lumyn {
           Check(rejected,"callback replay must fail");
         }
       }
-      Console.WriteLine("Desktop policy and real loopback callback tests passed.");
+      using(var preview = new Bitmap(1100,64)) using(var graphics = Graphics.FromImage(preview)) {
+        GlassHeader.PaintSurface(graphics,preview.Width,preview.Height,false);
+        string[] glyphs={"back","reload","min","max","close"}; int[] positions={146,188,960,1002,1044};
+        for(int i=0;i<glyphs.Length;i++) using(var button = new GlassButton(glyphs[i],glyphs[i],()=>{})) using(var image = new Bitmap(36,36)) {
+          button.Size=new Size(36,36); button.DrawToBitmap(image,new Rectangle(0,0,36,36)); graphics.DrawImageUnscaled(image,positions[i],14);
+        }
+        preview.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"chrome-preview.png"),System.Drawing.Imaging.ImageFormat.Png);
+      }
+      Console.WriteLine("Desktop policy, frame and real loopback callback tests passed.");
     }
   }
 }

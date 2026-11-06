@@ -55,10 +55,10 @@ public static class LumynIconWriter {
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 $references = @('System.dll','System.Core.dll','System.Drawing.dll','System.Windows.Forms.dll','System.Web.dll','System.Web.Extensions.dll',(Join-Path $binRoot 'Microsoft.Web.WebView2.Core.dll'),(Join-Path $binRoot 'Microsoft.Web.WebView2.WinForms.dll'))
 $arguments = @('/nologo','/optimize+','/platform:x64','/codepage:65001') + ($references | ForEach-Object { "/reference:$_" })
-& $compiler @arguments '/target:winexe' "/win32icon:$(Join-Path $binRoot 'Lumyn.ico')" "/out:$(Join-Path $binRoot 'Lumyn.exe')" (Join-Path $PSScriptRoot 'Desktop.cs')
+& $compiler @arguments '/target:winexe' "/win32icon:$(Join-Path $binRoot 'Lumyn.ico')" "/out:$(Join-Path $binRoot 'Lumyn.exe')" (Join-Path $PSScriptRoot 'Desktop.cs') (Join-Path $PSScriptRoot 'WindowChrome.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Desktop compilation failed.' }
 if (-not $SkipPolicyTests) {
-  & $compiler @arguments '/target:exe' '/main:Lumyn.PolicyTests' "/out:$(Join-Path $binRoot 'PolicyTests.exe')" (Join-Path $PSScriptRoot 'Desktop.cs') (Join-Path $PSScriptRoot 'PolicyTests.cs')
+  & $compiler @arguments '/target:exe' '/main:Lumyn.PolicyTests' "/out:$(Join-Path $binRoot 'PolicyTests.exe')" (Join-Path $PSScriptRoot 'Desktop.cs') (Join-Path $PSScriptRoot 'WindowChrome.cs') (Join-Path $PSScriptRoot 'PolicyTests.cs')
   if ($LASTEXITCODE -ne 0) { throw 'Desktop policy tests did not compile.' }
   & (Join-Path $binRoot 'PolicyTests.exe')
   if ($LASTEXITCODE -ne 0) { throw 'Desktop policy tests failed.' }

@@ -126,7 +126,7 @@ namespace Lumyn {
 
   public sealed class AppWindow : Form {
     readonly WebView2 web = new WebView2();
-    readonly Label status = new Label();
+    readonly Label status = new CaptionLabel();
     readonly JavaScriptSerializer json = new JavaScriptSerializer();
     readonly OAuthLoopback oauth;
     readonly string nonce = DesktopPolicy.Nonce();
@@ -134,27 +134,59 @@ namespace Lumyn {
     readonly string origin;
     readonly System.Windows.Forms.Timer timeout = new System.Windows.Forms.Timer();
     bool smokeFinished;
-    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr handle, int attribute, ref int value, int size);
-    public AppWindow(string output, string testUrl) {
+    public AppWindow(string output, string testUrl, bool chromeTest = false) {
       Text = "Lumyn"; BackColor = Color.FromArgb(8,8,8); ForeColor = Color.White;
       Width = 1280; Height = 900; MinimumSize = new Size(720,560); StartPosition = FormStartPosition.CenterScreen;
+      Padding = new Padding(6);
       Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
       smokeOutput = output; origin = testUrl == null ? DesktopPolicy.Origin : new Uri(testUrl).GetLeftPart(UriPartial.Authority);
       if (smokeOutput != null) { Opacity = 0; ShowInTaskbar = false; }
       oauth = new OAuthLoopback(nonce, target => { if (!IsDisposed) BeginInvoke(new Action(() => { web.CoreWebView2.Navigate(target); Activate(); })); });
-      var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 36, BackColor = Color.FromArgb(16,16,16), Padding = new Padding(4,2,4,2) };
-      toolbar.Controls.Add(Tool("←", () => { if (web.CoreWebView2 != null && web.CoreWebView2.CanGoBack) web.CoreWebView2.GoBack(); }));
-      toolbar.Controls.Add(Tool("↻", () => { if (web.CoreWebView2 != null) web.CoreWebView2.Reload(); }));
-      status.Text = "Lumyn"; status.AutoSize = true; status.Padding = new Padding(8,7,0,0); status.ForeColor = Color.Silver; toolbar.Controls.Add(status);
+      var toolbar = new GlassHeader(this,status,
+        () => { if (web.CoreWebView2 != null && web.CoreWebView2.CanGoBack) web.CoreWebView2.GoBack(); },
+        () => { if (web.CoreWebView2 != null) web.CoreWebView2.Reload(); });
+      status.Text = "";
       web.Dock = DockStyle.Fill; web.DefaultBackgroundColor = BackColor; Controls.Add(web); Controls.Add(toolbar);
-      Shown += async (sender, args) => { try { int dark = 1; DwmSetWindowAttribute(Handle,20,ref dark,4); } catch { } await Initialize(testUrl); };
+      Shown += async (sender, args) => {
+        NativeFrame.Apply(this);
+        if (chromeTest) { BeginInvoke(new Action(() => CheckChrome(toolbar))); return; }
+        await Initialize(testUrl);
+      };
       FormClosed += (sender,args) => { oauth.Dispose(); timeout.Stop(); web.Dispose(); };
       timeout.Interval = 45000; timeout.Tick += (sender,args) => FinishSmoke(false,"timeout");
       if (smokeOutput != null) timeout.Start();
     }
-    Button Tool(string text, Action action) {
-      var button = new Button { Text = text, Width = 36, Height = 28, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(16,16,16), ForeColor = Color.Silver, TabStop = true };
-      button.FlatAppearance.BorderSize = 0; button.Click += (sender,args) => action(); return button;
+    protected override void WndProc(ref Message message) {
+      if (message.Msg == 0x83 && message.WParam != IntPtr.Zero) { NativeFrame.CalculateClient(ref message,this); message.Result = IntPtr.Zero; return; }
+      base.WndProc(ref message);
+      if (message.Msg == 0x24) NativeFrame.FitMonitor(ref message,this);
+      if (message.Msg == 0x84) {
+        long packed = message.LParam.ToInt64();
+        var point = PointToClient(new Point((short)(packed & 0xffff),(short)((packed >> 16)&0xffff)));
+        int hit = WindowState == FormWindowState.Normal ? NativeFrame.EdgeHit(point,ClientSize,Math.Max(5,DeviceDpi*6/96)) : 1;
+        message.Result = new IntPtr(hit == 1 && point.Y < Padding.Top + 64*DeviceDpi/96 ? 2 : hit);
+      }
+    }
+    void CheckChrome(GlassHeader toolbar) {
+      try {
+        bool max = false, min = false, closed = false;
+        if (web.Top != toolbar.Bottom || toolbar.Left != Padding.Left || toolbar.Width != ClientSize.Width-Padding.Horizontal) throw new Exception("Header and web layout overlap");
+        foreach (Control control in toolbar.Controls) {
+          var button = control as GlassButton; if (button == null) continue;
+          if (button.AccessibleName == "Розгорнути") {
+            button.PerformClick(); max = WindowState == FormWindowState.Maximized;
+            var visible = RectangleToScreen(ClientRectangle);
+            if (!Screen.FromHandle(Handle).WorkingArea.Contains(visible)) throw new Exception("Maximized content exceeds working area: " + visible + "; work=" + Screen.FromHandle(Handle).WorkingArea);
+            button.PerformClick(); if (WindowState != FormWindowState.Normal) throw new Exception("Restore failed");
+          }
+          if (button.AccessibleName == "Згорнути") { button.PerformClick(); min = WindowState == FormWindowState.Minimized; WindowState = FormWindowState.Normal; }
+        }
+        if (!max || !min) throw new Exception("Window commands failed");
+        FormClosed += (sender,args) => closed = true;
+        foreach (Control control in toolbar.Controls) if (control.AccessibleName == "Закрити") { ((Button)control).PerformClick(); break; }
+        if (!closed) throw new Exception("Close command failed");
+        File.WriteAllText(smokeOutput,json.Serialize(new { success=true,maximized=max,minimized=min,closed=closed }),new UTF8Encoding(false));
+      } catch (Exception error) { File.WriteAllText(smokeOutput,json.Serialize(new {success=false,error=error.Message})); Environment.ExitCode=1; Close(); }
     }
     async Task Initialize(string testUrl) {
       try {
@@ -164,7 +196,7 @@ namespace Lumyn {
         await web.EnsureCoreWebView2Async(environment);
         web.CoreWebView2.Settings.AreDevToolsEnabled = smokeOutput != null;
         web.CoreWebView2.Settings.IsStatusBarEnabled = false;
-        web.CoreWebView2.Settings.UserAgent += " LumynDesktop/0.1.1";
+        web.CoreWebView2.Settings.UserAgent += " LumynDesktop/0.1.2";
         string config = json.Serialize(new { port = oauth.Port, state = nonce });
         await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("if(location.origin===" + json.Serialize(origin) + "&&top===self)Object.defineProperty(window,'__LUMYN_DESKTOP__',{value:Object.freeze(" + config + "),writable:false});");
         web.CoreWebView2.NavigationStarting += (sender,args) => {
@@ -190,10 +222,10 @@ namespace Lumyn {
           if (description != null && MessageBox.Show(this,description,"Lumyn",MessageBoxButtons.YesNo,MessageBoxIcon.Question) == DialogResult.Yes) args.State = CoreWebView2PermissionState.Allow;
         };
         web.CoreWebView2.NavigationCompleted += async (sender,args) => {
-          status.Text = args.IsSuccess ? "Lumyn" : "Не вдалося завантажити. Натисніть ↻, щоб повторити.";
+          status.Text = args.IsSuccess ? "" : "Не вдалося завантажити. Натисніть ↻, щоб повторити.";
           if (smokeOutput != null && !smokeFinished) {
             if (!args.IsSuccess) { FinishSmoke(false,args.WebErrorStatus.ToString()); return; }
-            try { string result = await web.CoreWebView2.ExecuteScriptAsync("JSON.stringify({origin:location.origin,title:document.title,bridge:!!window.__LUMYN_DESKTOP__,native:!!window.chrome.webview})"); FinishSmoke(true,result); } catch (Exception error) { FinishSmoke(false,error.GetType().Name); }
+            try { string result = await web.CoreWebView2.ExecuteScriptAsync("JSON.stringify({origin:location.origin,path:location.pathname,title:document.title,bridge:!!window.__LUMYN_DESKTOP__,native:!!window.chrome.webview})"); FinishSmoke(true,result); } catch (Exception error) { FinishSmoke(false,error.GetType().Name); }
           }
         };
         web.CoreWebView2.Navigate(testUrl ?? DesktopPolicy.Origin + "/");
@@ -218,14 +250,15 @@ namespace Lumyn {
   public static class Program {
     [STAThread] public static void Main(string[] args) {
       string output = null, testUrl = null;
-      if (args.Length >= 2 && args[0] == "--smoke-test") output = Path.GetFullPath(args[1]);
+      bool chromeTest = args.Length >= 2 && args[0] == "--chrome-test";
+      if (args.Length >= 2 && (args[0] == "--smoke-test" || chromeTest)) output = Path.GetFullPath(args[1]);
       if (output != null && args.Length >= 4 && args[2] == "--url") {
         Uri target;
         if (!Uri.TryCreate(args[3],UriKind.Absolute,out target) || target.Scheme != "http" || target.Host != "127.0.0.1") { Environment.ExitCode = 2; return; }
         testUrl = target.AbsoluteUri;
       }
       Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
-      Application.Run(new AppWindow(output,testUrl));
+      Application.Run(new AppWindow(output,testUrl,chromeTest));
     }
   }
 }
