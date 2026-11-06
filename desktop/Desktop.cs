@@ -164,7 +164,7 @@ namespace Lumyn {
         await web.EnsureCoreWebView2Async(environment);
         web.CoreWebView2.Settings.AreDevToolsEnabled = smokeOutput != null;
         web.CoreWebView2.Settings.IsStatusBarEnabled = false;
-        web.CoreWebView2.Settings.UserAgent += " LumynDesktop/0.1.0";
+        web.CoreWebView2.Settings.UserAgent += " LumynDesktop/0.1.1";
         string config = json.Serialize(new { port = oauth.Port, state = nonce });
         await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("if(location.origin===" + json.Serialize(origin) + "&&top===self)Object.defineProperty(window,'__LUMYN_DESKTOP__',{value:Object.freeze(" + config + "),writable:false});");
         web.CoreWebView2.NavigationStarting += (sender,args) => {

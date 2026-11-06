@@ -54,7 +54,7 @@ public static class LumynIconWriter {
 [LumynIconWriter]::Write((Join-Path $repoRoot 'public/icon-512.png'),(Join-Path $binRoot 'Lumyn.ico'))
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 $references = @('System.dll','System.Core.dll','System.Drawing.dll','System.Windows.Forms.dll','System.Web.dll','System.Web.Extensions.dll',(Join-Path $binRoot 'Microsoft.Web.WebView2.Core.dll'),(Join-Path $binRoot 'Microsoft.Web.WebView2.WinForms.dll'))
-$arguments = @('/nologo','/optimize+','/platform:x64') + ($references | ForEach-Object { "/reference:$_" })
+$arguments = @('/nologo','/optimize+','/platform:x64','/codepage:65001') + ($references | ForEach-Object { "/reference:$_" })
 & $compiler @arguments '/target:winexe' "/win32icon:$(Join-Path $binRoot 'Lumyn.ico')" "/out:$(Join-Path $binRoot 'Lumyn.exe')" (Join-Path $PSScriptRoot 'Desktop.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Desktop compilation failed.' }
 if (-not $SkipPolicyTests) {
@@ -65,7 +65,7 @@ if (-not $SkipPolicyTests) {
 }
 $nsis = Join-Path $toolRoot 'nsis/nsis-3.12/makensis.exe'
 Push-Location $PSScriptRoot
-try { & $nsis /V2 "/DVERSION=$version" 'installer.nsi'; if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' } }
+try { & $nsis /V2 /INPUTCHARSET UTF8 "/DVERSION=$version" 'installer.nsi'; if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' } }
 finally { Pop-Location }
 $installer = Join-Path $distRoot "Lumyn-Setup-$version.exe"
 $release = [ordered]@{ version=$version; filename="Lumyn-Setup-$version.exe"; size=(Get-Item -LiteralPath $installer).Length; sha256=(Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant() }

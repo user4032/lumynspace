@@ -18,6 +18,7 @@ BrandingText "Lumyn · OZHKHVSKI"
 !define MUI_WELCOMEPAGE_TEXT "Ваші дописи, проєкти й розмови — в окремому вікні на робочому столі.$\r$\n$\r$\nМайстер встановить Lumyn для поточного користувача. Для роботи потрібне з’єднання з інтернетом."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Lumyn.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Запустити Lumyn"
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW VerifyWelcome
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
@@ -26,6 +27,7 @@ BrandingText "Lumyn · OZHKHVSKI"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Ukrainian"
 Var TestMode
+Var StartupCheck
 
 Function .onInit
   ${IfNot} ${RunningX64}
@@ -33,6 +35,8 @@ Function .onInit
     Abort
   ${EndIf}
   ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/STARTUPCHECK=" $StartupCheck
   ClearErrors
   ${GetOptions} $0 "/TEST" $1
   ${IfNot} ${Errors}
@@ -46,6 +50,19 @@ Function .onInit
       ExecShell "open" "https://dotnet.microsoft.com/download/dotnet-framework/net48"
       Abort
     ${EndIf}
+  ${EndIf}
+FunctionEnd
+
+Function VerifyWelcome
+  ${If} $StartupCheck != ""
+    System::Call 'user32::GetWindowTextW(p $mui.WelcomePage.Title, w .r1, i ${NSIS_MAX_STRLEN})'
+    System::Call 'user32::GetWindowTextW(p $mui.WelcomePage.Text, w .r2, i ${NSIS_MAX_STRLEN})'
+    FileOpen $0 "$StartupCheck" w
+    FileWriteWord $0 0xFEFF
+    FileWriteUTF16LE $0 "$1$\r$\n$2"
+    FileClose $0
+    SetErrorLevel 0
+    Quit
   ${EndIf}
 FunctionEnd
 
