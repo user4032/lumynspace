@@ -11,7 +11,9 @@ let client: SupabaseClient<Database> | null = null
 export function getSupabaseBrowserClient(): SupabaseClient<Database> | null {
   if (!isSupabaseConfigured) return null
   if (!client) {
-    client = createBrowserClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY)
+    client = createBrowserClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { detectSessionInUrl: typeof window !== "undefined" && window.location.pathname === "/auth/desktop" ? false : true },
+    })
     client.auth.onAuthStateChange(event => {
       if (event === "SIGNED_OUT") {
         try { clearDeviceDrafts(window.localStorage) } catch {}
