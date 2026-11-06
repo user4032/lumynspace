@@ -1,9 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { safeReturnPath } from "@/lib/auth-assurance"
+import {desktopCallbackUrl} from "@/lib/desktop-auth"
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
+  if(searchParams.has("desktop_port")||searchParams.has("desktop_state")){
+    const callback=desktopCallbackUrl(searchParams)
+    if(!callback)return NextResponse.json({error:"invalid_desktop_callback"},{status:400,headers:{"Cache-Control":"no-store"}})
+    const response=NextResponse.redirect(callback,303)
+    response.headers.set("Cache-Control","no-store");response.headers.set("Referrer-Policy","no-referrer")
+    return response
+  }
   const fwdHost = request.headers.get("x-forwarded-host") ?? request.headers.get("host")
   const fwdProto = request.headers.get("x-forwarded-proto") ?? "https"
   const origin =

@@ -20,6 +20,7 @@ const FOOTER = [
     title: "Продукт",
     links: [
       { href: "/welcome", label: "Почати" },
+      { href: "/download", label: "Завантажити додаток" },
       { href: "/about", label: "Про нас" },
       { href: "/login", label: "Увійти" },
     ],

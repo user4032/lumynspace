@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict'
+import {readFile,mkdir} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
+import {resolve} from 'node:path'
+const origin=new URL(process.env.LUMYN_LAYOUT_URL||'http://127.0.0.1:3000')
+assert.ok(['127.0.0.1','localhost'].includes(origin.hostname),'Use an isolated local instance')
+const release=JSON.parse(await readFile(new URL('../desktop/release.json',import.meta.url),'utf8'))
+const {chromium}=await import(process.env.LUMYN_PLAYWRIGHT_MODULE||'playwright')
+const browser=await chromium.launch({headless:true,...(process.env.LUMYN_CHROME_PATH?{executablePath:process.env.LUMYN_CHROME_PATH}:{})})
+const context=await browser.newContext({viewport:{width:1440,height:1080},colorScheme:'dark',reducedMotion:'reduce',serviceWorkers:'block'})
+await context.route('**/*',route=>{const url=new URL(route.request().url());return url.origin===origin.origin||['data:','blob:'].includes(url.protocol)?route.continue():route.abort()})
+const page=await context.newPage(),errors=[],output=resolve('node_modules/.lumyn-layout-results')
+page.on('pageerror',error=>errors.push(error.message))
+await mkdir(output,{recursive:true})
+try{
+  await page.goto(new URL('/download',origin).href,{waitUntil:'networkidle'})
+  await page.getByRole('heading',{name:/Ваш простір/}).waitFor()
+  await page.screenshot({path:resolve(output,'download-desktop.png'),fullPage:true})
+  const pending=page.waitForEvent('download')
+  await page.getByRole('link',{name:'Завантажити для Windows',exact:true}).click()
+  const download=await pending
+  assert.equal(download.suggestedFilename(),release.filename)
+  const bytes=await readFile(await download.path())
+  assert.equal(bytes.subarray(0,2).toString(),'MZ');assert.equal(bytes.length,release.size);assert.equal(createHash('sha256').update(bytes).digest('hex'),release.sha256)
+  for(const width of [390,1440]){
+    await page.setViewportSize({width,height:900})
+    await page.goto(new URL('/login',origin).href,{waitUntil:'networkidle'})
+    await page.evaluate(()=>localStorage.setItem('lumyn:recent-login:v1',JSON.stringify({id:'00000000-0000-4000-8000-000000000001',username:'builder',name:'Builder',email:'builder@example.invalid',avatarUrl:null,method:'github',usedAt:Date.now()})))
+    await page.reload({waitUntil:'networkidle'})
+    await page.getByRole('region',{name:'Останній акаунт'}).waitFor()
+    await page.getByRole('button',{name:/GitHub/}).getByText('Востаннє використано',{exact:true}).waitFor()
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'login has no horizontal overflow')
+    await page.screenshot({path:resolve(output,`login-recent-${width}.png`),fullPage:true})
+    await page.getByRole('button',{name:'Прибрати останній акаунт'}).click()
+    assert.equal(await page.getByRole('region',{name:'Останній акаунт'}).count(),0)
+    assert.equal(await page.getByText('Востаннє використано',{exact:true}).count(),0)
+    await page.evaluate(()=>localStorage.setItem('lumyn:recent-login:v1',JSON.stringify({id:'00000000-0000-4000-8000-000000000001',username:'builder',name:'Builder',email:'builder@example.invalid',avatarUrl:null,method:'email',usedAt:Date.now()})))
+    await page.reload({waitUntil:'networkidle'})
+    await page.getByRole('button',{name:'Увійти знову'}).click()
+    assert.equal(await page.locator('#email').inputValue(),'builder@example.invalid')
+    assert.equal(await page.locator('#password').inputValue(),'','password is never restored')
+    await page.goto(new URL('/download',origin).href,{waitUntil:'networkidle'})
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'download has no horizontal overflow')
+    if(width===390)await page.screenshot({path:resolve(output,'download-mobile.png'),fullPage:true})
+  }
+  const state='a'.repeat(43),callback=await context.request.get(new URL(`/auth/callback?desktop_port=49152&desktop_state=${state}&code=12345678-1234-1234-1234-123456789012`,origin).href,{maxRedirects:0})
+  assert.equal(callback.status(),303);assert.ok(callback.headers().location.startsWith('http://127.0.0.1:49152/auth/callback?'))
+  assert.deepEqual(errors,[],'no uncaught browser errors')
+  console.log(JSON.stringify({event:'download_login_verified',installerBytes:release.size,sha256:release.sha256,recentAccount:true,lastMethod:true,forgotten:true,emailPrefill:true,passwordEmpty:true,desktopRedirect:true,output}))
+}catch(error){await page.screenshot({path:resolve(output,'download-login-failure.png'),fullPage:true});throw error}finally{await context.close();await browser.close()}

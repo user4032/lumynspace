@@ -258,6 +258,7 @@ export function LandingContent() {
         <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b bg-background/70 px-4 py-3 backdrop-blur-xl sm:px-6">
           <div className="flex items-center gap-2"><Link href="/" aria-label="Lumyn — на головну"><Logo /></Link><ReturnToApp /></div>
         <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" className="hidden rounded-full sm:inline-flex" asChild><Link href="/download">Завантажити</Link></Button>
             <PublicAccountMenu />
           {account.status === "guest" && <>
           <Button variant="ghost" size="sm" asChild>
@@ -357,6 +358,7 @@ export function LandingContent() {
   <Logo withWordmark={false} />
   <div className="flex gap-4">
     <Link href="/about" className="hover:text-foreground">Про нас</Link>
+    <Link href="/download" className="hover:text-foreground">Завантажити додаток</Link>
     <Link href="/contact" className="hover:text-foreground">Контакти</Link>
     <Link href="/terms" className="hover:text-foreground">Умови</Link>
     <Link href="/privacy" className="hover:text-foreground">Конфіденційність</Link>

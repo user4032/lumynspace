@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { LogOut, Newspaper, Info, Settings, Shield, Ticket, User as UserIcon } from "lucide-react"
+import { Download, LogOut, Newspaper, Info, Settings, Shield, Ticket, User as UserIcon } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,6 +21,7 @@ import { viewerActions } from "@/lib/viewer-store"
 import { signOut } from "@/lib/actions/auth"
 import { useT } from "@/lib/i18n/context"
 import { clearPrivateMediaCache } from "@/lib/media-cache"
+import {readRecentLogin,rememberLogin} from "@/lib/recent-login"
 
 export function AccountMenu({ user, showName = false }: { user: User; showName?: boolean }) {
   const t = useT()
@@ -68,6 +69,7 @@ export function AccountMenu({ user, showName = false }: { user: User; showName?:
                   <Info /> {t("nav.about")}
                 </Link>
               </DropdownMenuItem>
+              <DropdownMenuItem asChild><Link href="/download"><Download/>Завантажити додаток</Link></DropdownMenuItem>
               {isMockMode && (
                 <DropdownMenuItem asChild>
                   <Link href="/onboarding">
@@ -88,6 +90,7 @@ export function AccountMenu({ user, showName = false }: { user: User; showName?:
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onSelect={() => {
+                  if(!isMockMode){try{const previous=readRecentLogin(localStorage);rememberLogin({id:user.id,name:user.name,username:user.username,avatarUrl:user.avatarUrl??null,email:previous?.id===user.id?previous.email:""},null)}catch{}}
                   if (!isMockMode) viewerActions.reset()
                   void clearPrivateMediaCache().finally(() => signOut())
                 }}

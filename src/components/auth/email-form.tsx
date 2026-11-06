@@ -13,6 +13,7 @@ import { FieldTooltip } from "@/components/auth/field-tooltip"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { useT } from "@/lib/i18n/context"
 import type { MessageKey } from "@/lib/i18n/messages"
+import {beginLoginAttempt,clearLoginAttempt} from "@/lib/recent-login"
 
 const ERRORS: [RegExp, MessageKey][] = [
   [/invalid login credentials/i, "login.error.invalid"],
@@ -34,12 +35,12 @@ const PRIMARY = "h-10 w-full rounded-lg bg-foreground text-background hover:bg-f
 
 type FieldErrors = { email?: MessageKey; password?: MessageKey }
 
-export function EmailAuthForm({ mode: tab = "login" }: { mode?: "login" | "signup" }) {
+export function EmailAuthForm({ mode: tab = "login", initialEmail="", lastUsed=false }: { mode?: "login" | "signup";initialEmail?:string;lastUsed?:boolean }) {
   const t = useT()
   const router = useRouter()
   const params = useSearchParams()
   const [resetMode, setResetMode] = useState(false)
-  const [email, setEmail] = useState("")
+  const [email, setEmail] = useState(initialEmail)
   const [password, setPassword] = useState("")
   const [errorKey, setErrorKey] = useState<MessageKey | null>(null)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
@@ -133,8 +134,10 @@ export function EmailAuthForm({ mode: tab = "login" }: { mode?: "login" | "signu
     }
 
     if (mode === "login") {
+      beginLoginAttempt("email")
       const { error: err } = await supabase.auth.signInWithPassword({ email: mail, password })
       if (err) {
+        clearLoginAttempt()
         setPending(false)
         return setErrorKey(humanError(err.message))
       }
@@ -161,13 +164,14 @@ export function EmailAuthForm({ mode: tab = "login" }: { mode?: "login" | "signu
       router.push(next)
       return
     }
+    beginLoginAttempt("email")
     const { data, error: err } = await supabase.auth.signUp({
       email: mail,
       password,
       options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
     })
     setPending(false)
-    if (err) return setErrorKey(humanError(err.message))
+    if (err) {clearLoginAttempt();return setErrorKey(humanError(err.message))}
     if (data.session) {
       toast.success(t("login.toast.created"))
       router.refresh()
@@ -257,7 +261,7 @@ export function EmailAuthForm({ mode: tab = "login" }: { mode?: "login" | "signu
           className="grid gap-3"
         >
           <div className="grid gap-1.5">
-            <Label htmlFor="email" className="text-[13px] font-normal text-muted-foreground">{t("login.email")}</Label>
+            <Label htmlFor="email" className="flex flex-wrap items-center justify-between gap-2 text-[13px] font-normal text-muted-foreground">{t("login.email")}{lastUsed&&tab==="login"&&<span className="rounded-full border px-2 py-0.5 text-[10px]">Востаннє використано</span>}</Label>
             <Input
               id="email"
               type="email"

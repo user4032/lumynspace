@@ -1,0 +1,30 @@
+param([string]$LocalUrl = '')
+$ErrorActionPreference = 'Stop'
+$repoRoot = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
+$release = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'release.json') | ConvertFrom-Json
+$installer = Join-Path $PSScriptRoot "dist/$($release.filename)"
+if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant() -ne $release.sha256) { throw 'Installer checksum mismatch.' }
+$testRoot = [IO.Path]::GetFullPath((Join-Path $repoRoot ('node_modules/.lumyn-desktop-test/' + [guid]::NewGuid().ToString('N'))))
+if (-not $testRoot.StartsWith($repoRoot + [IO.Path]::DirectorySeparatorChar)) { throw 'Test directory escaped the workspace.' }
+$installRoot = Join-Path $testRoot 'installed'
+New-Item -ItemType Directory -Path $testRoot -Force | Out-Null
+$registryPath = 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/Lumyn'
+$before = if (Test-Path -LiteralPath $registryPath) { Get-ItemProperty -LiteralPath $registryPath | ConvertTo-Json -Compress } else { '' }
+$setup = Start-Process -FilePath $installer -ArgumentList "/S /TEST /D=$installRoot" -WindowStyle Hidden -PassThru
+if (-not $setup.WaitForExit(20000) -or $setup.ExitCode -ne 0) { throw 'Isolated installer failed.' }
+foreach ($name in @('Lumyn.exe','WebView2Loader.dll','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2-LICENSE.txt','Uninstall.exe','.lumyn-install-test')) { if (-not (Test-Path -LiteralPath (Join-Path $installRoot $name))) { throw "Missing installed file: $name" } }
+$output = Join-Path $testRoot 'smoke.json'
+$arguments = @('--smoke-test',$output)
+if ($LocalUrl) { $arguments += @('--url',$LocalUrl) }
+$app = Start-Process -FilePath (Join-Path $installRoot 'Lumyn.exe') -ArgumentList $arguments -WindowStyle Hidden -PassThru
+if (-not $app.WaitForExit(45000)) { throw 'WebView2 smoke test timed out.' }
+$smoke = Get-Content -Raw -LiteralPath $output | ConvertFrom-Json
+if ($app.ExitCode -ne 0 -or -not $smoke.success) { throw 'WebView2 smoke test failed.' }
+$uninstaller = Start-Process -FilePath (Join-Path $installRoot 'Uninstall.exe') -ArgumentList '/S' -WindowStyle Hidden -PassThru
+$null = $uninstaller.WaitForExit(10000)
+$watch = [Diagnostics.Stopwatch]::StartNew()
+while ((Test-Path -LiteralPath (Join-Path $installRoot 'Lumyn.exe')) -and $watch.Elapsed.TotalSeconds -lt 10) { Start-Sleep -Milliseconds 100 }
+if (Test-Path -LiteralPath (Join-Path $installRoot 'Lumyn.exe')) { throw 'Isolated uninstall failed.' }
+$after = if (Test-Path -LiteralPath $registryPath) { Get-ItemProperty -LiteralPath $registryPath | ConvertTo-Json -Compress } else { '' }
+if ($before -ne $after) { throw 'The isolated test modified the real uninstall registry entry.' }
+[ordered]@{event='windows_installer_verified';version=$release.version;sha256=$release.sha256;runtime=$smoke.runtime;smoke=$smoke.details;uninstalled=$true;registryUnchanged=$true} | ConvertTo-Json -Compress

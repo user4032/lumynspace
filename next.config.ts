@@ -29,10 +29,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      { source: "/apps", destination: "/welcome", permanent: true },
-      { source: "/apps/:path*", destination: "/welcome", permanent: true },
-      { source: "/download", destination: "/welcome", permanent: true },
-      { source: "/download/:path*", destination: "/welcome", permanent: true },
+      { source: "/apps", destination: "/download", permanent: false },
+      { source: "/apps/:path*", destination: "/download", permanent: false },
       { source: "/:path*", has: [{ type: "host", value: "www.lumyn.space" }], destination: "https://lumyn.space/:path*", permanent: true },
     ]
   },

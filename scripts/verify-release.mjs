@@ -1,5 +1,7 @@
 import assert from "node:assert/strict"
 import { pathToFileURL } from "node:url"
+import {readFileSync} from "node:fs"
+const desktopRelease=JSON.parse(readFileSync(new URL("../desktop/release.json",import.meta.url),"utf8"))
 
 export async function verifyRelease(origin, release) {
   async function read(path) {
@@ -13,7 +15,7 @@ export async function verifyRelease(origin, release) {
   const ready = await read("/api/health/ready")
   assert.equal(ready.status, 200, "database readiness")
   await ready.body?.cancel()
-  for (const path of ["/welcome", "/demo", "/updates", "/login", "/auth/mfa", "/about", "/guidelines", "/terms", "/privacy", "/contact"]) {
+  for (const path of ["/welcome", "/download", "/demo", "/updates", "/login", "/auth/mfa", "/about", "/guidelines", "/terms", "/privacy", "/contact"]) {
     const response = await read(path)
     assert.equal(response.status, 200, path)
     const text = await response.text()
@@ -26,6 +28,10 @@ export async function verifyRelease(origin, release) {
     if (path === "/welcome") assert.ok(text.includes('href="/demo"'))
     if (path === "/contact") assert.ok(text.includes("Написати в підтримку") && text.includes('id="support"'), "support form renders")
   }
+  const installer=await fetch(new URL(`/api/download/windows?v=${desktopRelease.version}`,origin),{method:"HEAD",signal:AbortSignal.timeout(20000)})
+  assert.equal(installer.status,200,"Windows installer available")
+  assert.equal(installer.headers.get("content-length"),String(desktopRelease.size),"installer size")
+  assert.equal(installer.headers.get("etag"),`"${desktopRelease.sha256}"`,"installer checksum")
   const support = await fetch(new URL("/api/support", origin), { method: "POST", headers: { "Content-Type": "application/json", Origin: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://lumyn.space").origin }, body: "{}", signal: AbortSignal.timeout(20000) })
   assert.equal(support.status, 400, "support rejects invalid input without sending mail")
   await support.body?.cancel()

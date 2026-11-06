@@ -11,5 +11,6 @@ test('device descriptions distinguish tablets, phones, desktops and browser bran
     ['Mozilla/5.0 (Linux; Android 14; Pixel) Chrome/130.0 Mobile Safari/537.36','phone','chrome','Android'],
     ['Mozilla/5.0 (X11; Linux x86_64) Firefox/130.0','computer','firefox','Linux'],
     ['node','other','other','Інша система'],
+    ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/156.0 Safari/537.36 Edg/156.0 LumynDesktop/0.1.0','computer','lumyn','Windows'],
   ] as const){const result=describeDevice(ua);assert.equal(result.kind,kind);assert.equal(result.browser,browser);assert.equal(result.os,os)}
 })

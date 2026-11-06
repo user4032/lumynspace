@@ -1,0 +1,231 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace Lumyn {
+  public static class DesktopPolicy {
+    public const string Origin = "https://lumyn.space";
+    public const string AuthHost = "vzsybzyqxoevasljkwne.supabase.co";
+    public static bool IsAppUrl(string value, string origin) {
+      Uri url, allowed;
+      return Uri.TryCreate(value, UriKind.Absolute, out url) && Uri.TryCreate(origin, UriKind.Absolute, out allowed)
+        && url.Scheme == allowed.Scheme && url.Host == allowed.Host && url.Port == allowed.Port && url.UserInfo == "";
+    }
+    public static bool IsOAuthUrl(string value, int port, string state) {
+      Uri url;
+      if (!Uri.TryCreate(value, UriKind.Absolute, out url) || value.Length > 8192 || url.Scheme != "https" || url.Host != AuthHost || url.Port != 443 || url.UserInfo != "" || url.AbsolutePath != "/auth/v1/authorize") return false;
+      var query = HttpUtility.ParseQueryString(url.Query);
+      if (query["provider"] != "google" && query["provider"] != "github") return false;
+      if (!Regex.IsMatch(query["code_challenge"] ?? "", "^[A-Za-z0-9_-]{43}$") || !String.Equals(query["code_challenge_method"], "s256", StringComparison.OrdinalIgnoreCase)) return false;
+      Uri callback;
+      if (!Uri.TryCreate(query["redirect_to"], UriKind.Absolute, out callback) || !IsAppUrl(callback.AbsoluteUri, Origin) || callback.AbsolutePath != "/auth/callback") return false;
+      var args = HttpUtility.ParseQueryString(callback.Query);
+      return args["desktop_port"] == port.ToString() && Equal(args["desktop_state"], state);
+    }
+    public static bool IsExternalUrl(string value) {
+      Uri url;
+      return Uri.TryCreate(value,UriKind.Absolute,out url) && (url.Scheme == "mailto" || ((url.Scheme == "https" || url.Scheme == "http") && url.UserInfo == ""));
+    }
+    public static bool Equal(string a, string b) {
+      if (a == null || b == null || a.Length != b.Length) return false;
+      int result = 0; for (int i = 0; i < a.Length; i++) result |= a[i] ^ b[i]; return result == 0;
+    }
+    public static string Nonce() {
+      var bytes = new byte[32]; using (var random = RandomNumberGenerator.Create()) random.GetBytes(bytes);
+      return Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    }
+    public static string Completion(string raw, string state) {
+      if (raw == null || !raw.StartsWith("/auth/callback?", StringComparison.Ordinal) || raw.Length > 4096) return null;
+      Uri url; if (!Uri.TryCreate("http://127.0.0.1" + raw, UriKind.Absolute, out url) || url.AbsolutePath != "/auth/callback") return null;
+      var args = HttpUtility.ParseQueryString(url.Query);
+      if (!Equal(args["state"], state)) return null;
+      string code = args["code"], error = args["error"];
+      if (String.IsNullOrEmpty(code) && error != "auth_failed") return null;
+      if (!String.IsNullOrEmpty(code) && !Regex.IsMatch(code, "^[A-Za-z0-9._~-]{16,1024}$")) return null;
+      string next = args["next"] ?? "/";
+      if (!next.StartsWith("/") || next.StartsWith("//") || next.IndexOf('\\') >= 0 || Regex.IsMatch(next, "[\\x00-\\x1f\\x7f]")) next = "/";
+      return Origin + "/auth/desktop#state=" + Uri.EscapeDataString(state) + "&next=" + Uri.EscapeDataString(next)
+        + (String.IsNullOrEmpty(code) ? "&error=auth_failed" : "&code=" + Uri.EscapeDataString(code));
+    }
+  }
+
+  public sealed class OAuthLoopback : IDisposable {
+    readonly TcpListener listener;
+    readonly Action<string> callback;
+    readonly SemaphoreSlim slots = new SemaphoreSlim(4);
+    readonly string state;
+    bool stopped;
+    long pendingUntil;
+    public int Port { get; private set; }
+    public OAuthLoopback(string nonce, Action<string> completed) {
+      state = nonce; callback = completed;
+      listener = new TcpListener(IPAddress.Loopback, 0); listener.Start(8);
+      Port = ((IPEndPoint)listener.LocalEndpoint).Port;
+      Listen();
+    }
+    public void Begin() { Interlocked.Exchange(ref pendingUntil, DateTime.UtcNow.AddMinutes(10).Ticks); }
+    async void Listen() {
+      while (!stopped) {
+        bool retry = false;
+        try {
+          var connection = await listener.AcceptTcpClientAsync();
+          if (!slots.Wait(0)) { connection.Close(); continue; }
+          Handle(connection);
+        } catch { retry = true; }
+        if (retry && !stopped) await Task.Delay(100);
+      }
+    }
+    async void Handle(TcpClient connection) {
+      try {
+        using (connection) using (var stream = connection.GetStream()) {
+          var buffer = new byte[8192]; int length = 0;
+          while (length < buffer.Length) {
+            var read = stream.ReadAsync(buffer, length, buffer.Length - length);
+            if (await Task.WhenAny(read, Task.Delay(5000)) != read) return;
+            int count = await read; if (count == 0) return; length += count;
+            if (Encoding.ASCII.GetString(buffer, 0, length).Contains("\r\n\r\n")) break;
+          }
+          string request = Encoding.ASCII.GetString(buffer, 0, length);
+          string[] lines = request.Split(new string[] {"\r\n"}, StringSplitOptions.None);
+          string[] first = lines[0].Split(' ');
+          bool host = false;
+          foreach (string line in lines) if (line.Equals("Host: 127.0.0.1:" + Port, StringComparison.OrdinalIgnoreCase)) host = true;
+          if (!host || first.Length != 3 || first[0] != "GET") { await Reply(stream, "400 Bad Request", "Некоректний запит.", null); return; }
+          if (first[1] == "/complete") { await Reply(stream, "200 OK", "Поверніться до застосунку Lumyn. Цю вкладку можна закрити.", null); return; }
+          string target = DesktopPolicy.Completion(first[1], state);
+          if (target == null || Interlocked.Read(ref pendingUntil) < DateTime.UtcNow.Ticks) { await Reply(stream, "400 Bad Request", "Запит входу застарів. Повторіть вхід у застосунку.", null); return; }
+          if (Interlocked.Exchange(ref pendingUntil, 0) < DateTime.UtcNow.Ticks) { await Reply(stream, "409 Conflict", "Цей запит уже оброблено.", null); return; }
+          callback(target);
+          await Reply(stream, "303 See Other", "Повертаємося до Lumyn…", "/complete");
+        }
+      } catch { } finally { slots.Release(); }
+    }
+    static async Task Reply(NetworkStream stream, string status, string message, string location) {
+      string html = "<!doctype html><html lang='uk'><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>Lumyn</title><style>body{margin:0;background:#080808;color:#fff;font:16px system-ui;min-height:100vh;display:grid;place-items:center}main{max-width:420px;padding:32px;border:1px solid #333;border-radius:24px}h1{font-size:28px}p{color:#aaa;line-height:1.7}</style><main><h1>✦ Lumyn</h1><p>" + HttpUtility.HtmlEncode(message) + "</p></main></html>";
+      byte[] body = Encoding.UTF8.GetBytes(html);
+      string headers = "HTTP/1.1 " + status + "\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + body.Length + "\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'\r\n" + (location == null ? "" : "Location: " + location + "\r\n") + "\r\n";
+      byte[] prefix = Encoding.ASCII.GetBytes(headers); await stream.WriteAsync(prefix, 0, prefix.Length); await stream.WriteAsync(body, 0, body.Length);
+    }
+    public void Dispose() { stopped = true; listener.Stop(); }
+  }
+
+  public sealed class AppWindow : Form {
+    readonly WebView2 web = new WebView2();
+    readonly Label status = new Label();
+    readonly JavaScriptSerializer json = new JavaScriptSerializer();
+    readonly OAuthLoopback oauth;
+    readonly string nonce = DesktopPolicy.Nonce();
+    readonly string smokeOutput;
+    readonly string origin;
+    readonly System.Windows.Forms.Timer timeout = new System.Windows.Forms.Timer();
+    bool smokeFinished;
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr handle, int attribute, ref int value, int size);
+    public AppWindow(string output, string testUrl) {
+      Text = "Lumyn"; BackColor = Color.FromArgb(8,8,8); ForeColor = Color.White;
+      Width = 1280; Height = 900; MinimumSize = new Size(720,560); StartPosition = FormStartPosition.CenterScreen;
+      Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+      smokeOutput = output; origin = testUrl == null ? DesktopPolicy.Origin : new Uri(testUrl).GetLeftPart(UriPartial.Authority);
+      if (smokeOutput != null) { Opacity = 0; ShowInTaskbar = false; }
+      oauth = new OAuthLoopback(nonce, target => { if (!IsDisposed) BeginInvoke(new Action(() => { web.CoreWebView2.Navigate(target); Activate(); })); });
+      var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 36, BackColor = Color.FromArgb(16,16,16), Padding = new Padding(4,2,4,2) };
+      toolbar.Controls.Add(Tool("←", () => { if (web.CoreWebView2 != null && web.CoreWebView2.CanGoBack) web.CoreWebView2.GoBack(); }));
+      toolbar.Controls.Add(Tool("↻", () => { if (web.CoreWebView2 != null) web.CoreWebView2.Reload(); }));
+      status.Text = "Lumyn"; status.AutoSize = true; status.Padding = new Padding(8,7,0,0); status.ForeColor = Color.Silver; toolbar.Controls.Add(status);
+      web.Dock = DockStyle.Fill; web.DefaultBackgroundColor = BackColor; Controls.Add(web); Controls.Add(toolbar);
+      Shown += async (sender, args) => { try { int dark = 1; DwmSetWindowAttribute(Handle,20,ref dark,4); } catch { } await Initialize(testUrl); };
+      FormClosed += (sender,args) => { oauth.Dispose(); timeout.Stop(); web.Dispose(); };
+      timeout.Interval = 45000; timeout.Tick += (sender,args) => FinishSmoke(false,"timeout");
+      if (smokeOutput != null) timeout.Start();
+    }
+    Button Tool(string text, Action action) {
+      var button = new Button { Text = text, Width = 36, Height = 28, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(16,16,16), ForeColor = Color.Silver, TabStop = true };
+      button.FlatAppearance.BorderSize = 0; button.Click += (sender,args) => action(); return button;
+    }
+    async Task Initialize(string testUrl) {
+      try {
+        string profile = smokeOutput == null ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Lumyn","WebView2") : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(smokeOutput)),"smoke-profile");
+        Directory.CreateDirectory(profile);
+        var environment = await CoreWebView2Environment.CreateAsync(null,profile);
+        await web.EnsureCoreWebView2Async(environment);
+        web.CoreWebView2.Settings.AreDevToolsEnabled = smokeOutput != null;
+        web.CoreWebView2.Settings.IsStatusBarEnabled = false;
+        web.CoreWebView2.Settings.UserAgent += " LumynDesktop/0.1.0";
+        string config = json.Serialize(new { port = oauth.Port, state = nonce });
+        await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("if(location.origin===" + json.Serialize(origin) + "&&top===self)Object.defineProperty(window,'__LUMYN_DESKTOP__',{value:Object.freeze(" + config + "),writable:false});");
+        web.CoreWebView2.NavigationStarting += (sender,args) => {
+          if (DesktopPolicy.IsAppUrl(args.Uri,origin)) { status.Text = "Завантаження…"; return; }
+          args.Cancel = true; if (args.IsUserInitiated) External(args.Uri);
+        };
+        web.CoreWebView2.NewWindowRequested += (sender,args) => { args.Handled = true; if (args.IsUserInitiated) External(args.Uri); };
+        web.CoreWebView2.WebMessageReceived += (sender,args) => {
+          if (!DesktopPolicy.IsAppUrl(args.Source,origin) || args.WebMessageAsJson.Length > 10000) return;
+          try {
+            var value = json.Deserialize<Dictionary<string,object>>(args.WebMessageAsJson);
+            if (value.ContainsKey("type") && Convert.ToString(value["type"]) == "open-auth" && value.ContainsKey("url")) {
+              string url = Convert.ToString(value["url"]);
+              if (!DesktopPolicy.IsOAuthUrl(url,oauth.Port,nonce)) return;
+              oauth.Begin(); External(url); status.Text = "Завершіть вхід у браузері";
+            }
+          } catch { }
+        };
+        web.CoreWebView2.PermissionRequested += (sender,args) => {
+          args.State = CoreWebView2PermissionState.Deny;
+          if (smokeOutput != null || !DesktopPolicy.IsAppUrl(args.Uri,origin)) return;
+          string description = args.PermissionKind == CoreWebView2PermissionKind.Microphone ? "Дозволити Lumyn використовувати мікрофон?" : args.PermissionKind == CoreWebView2PermissionKind.Camera ? "Дозволити Lumyn використовувати камеру?" : args.PermissionKind == CoreWebView2PermissionKind.ClipboardRead ? "Дозволити Lumyn вставити текст із буфера обміну?" : null;
+          if (description != null && MessageBox.Show(this,description,"Lumyn",MessageBoxButtons.YesNo,MessageBoxIcon.Question) == DialogResult.Yes) args.State = CoreWebView2PermissionState.Allow;
+        };
+        web.CoreWebView2.NavigationCompleted += async (sender,args) => {
+          status.Text = args.IsSuccess ? "Lumyn" : "Не вдалося завантажити. Натисніть ↻, щоб повторити.";
+          if (smokeOutput != null && !smokeFinished) {
+            if (!args.IsSuccess) { FinishSmoke(false,args.WebErrorStatus.ToString()); return; }
+            try { string result = await web.CoreWebView2.ExecuteScriptAsync("JSON.stringify({origin:location.origin,title:document.title,bridge:!!window.__LUMYN_DESKTOP__,native:!!window.chrome.webview})"); FinishSmoke(true,result); } catch (Exception error) { FinishSmoke(false,error.GetType().Name); }
+          }
+        };
+        web.CoreWebView2.Navigate(testUrl ?? DesktopPolicy.Origin + "/");
+      } catch (Exception error) {
+        if (smokeOutput != null) { FinishSmoke(false,error.GetType().Name + ": " + error.Message); return; }
+        status.Text = "Не вдалося запустити Lumyn.";
+        if (MessageBox.Show(this,"Для Lumyn потрібен Microsoft Edge WebView2 Runtime. Відкрити офіційну сторінку завантаження?","Lumyn",MessageBoxButtons.YesNo,MessageBoxIcon.Information) == DialogResult.Yes) External("https://developer.microsoft.com/microsoft-edge/webview2/");
+      }
+    }
+    void External(string value) {
+      if (smokeOutput != null) return;
+      if (!DesktopPolicy.IsExternalUrl(value)) return;
+      try { Process.Start(new ProcessStartInfo(value) { UseShellExecute = true }); } catch { status.Text = "Не вдалося відкрити посилання у браузері."; }
+    }
+    void FinishSmoke(bool success, string details) {
+      if (smokeFinished || smokeOutput == null) return;
+      smokeFinished = true; timeout.Stop();
+      File.WriteAllText(smokeOutput,json.Serialize(new { success = success, details = details, runtime = web.CoreWebView2 == null ? null : web.CoreWebView2.Environment.BrowserVersionString }),new UTF8Encoding(false));
+      Environment.ExitCode = success ? 0 : 1; Close();
+    }
+  }
+  public static class Program {
+    [STAThread] public static void Main(string[] args) {
+      string output = null, testUrl = null;
+      if (args.Length >= 2 && args[0] == "--smoke-test") output = Path.GetFullPath(args[1]);
+      if (output != null && args.Length >= 4 && args[2] == "--url") {
+        Uri target;
+        if (!Uri.TryCreate(args[3],UriKind.Absolute,out target) || target.Scheme != "http" || target.Host != "127.0.0.1") { Environment.ExitCode = 2; return; }
+        testUrl = target.AbsoluteUri;
+      }
+      Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
+      Application.Run(new AppWindow(output,testUrl));
+    }
+  }
+}

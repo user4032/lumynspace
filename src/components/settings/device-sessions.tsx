@@ -14,8 +14,10 @@ import { clearPrivateMediaCache } from "@/lib/media-cache"
 import { viewerActions } from "@/lib/viewer-store"
 import { formatFullDate } from "@/lib/format"
 import { useI18n } from "@/lib/i18n/context"
+import {LogoMark} from "@/components/logo"
 
 function BrowserIcon({kind}:{kind:BrowserKind}) {
+  if(kind==="lumyn")return <LogoMark className="size-4"/>
   if(kind==="other")return <Globe className="size-4" />
   return <svg aria-hidden viewBox="0 0 24 24" className="size-5">
     {kind==="chrome"?<><circle cx="12" cy="12" r="11" fill="#34a853"/><path d="M12 1a11 11 0 0 1 9.5 5.5H12L7.3 14.7 2.5 6.5A11 11 0 0 1 12 1" fill="#ea4335"/><path d="M21.5 6.5A11 11 0 0 1 12 23l4.7-8.3L12 6.5" fill="#fbbc04"/><circle cx="12" cy="12" r="5" fill="#4285f4" stroke="white" strokeWidth="1.4"/></>

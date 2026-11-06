@@ -1,9 +1,9 @@
 export type DeviceSession = { id: string; user_agent: string; created_at: string; last_seen_at: string; is_current: boolean }
-export type BrowserKind = "chrome" | "edge" | "firefox" | "safari" | "opera" | "samsung" | "other"
+export type BrowserKind = "lumyn" | "chrome" | "edge" | "firefox" | "safari" | "opera" | "samsung" | "other"
 export function describeDevice(agent: string) {
   const ua = agent.slice(0, 512)
-  const browser: BrowserKind = /Edg(?:e|A|iOS)?\//i.test(ua) ? "edge" : /(?:OPR|Opera|OPiOS)\//i.test(ua) ? "opera" : /SamsungBrowser\//i.test(ua) ? "samsung" : /(?:Firefox|FxiOS)\//i.test(ua) ? "firefox" : /(?:Chrome|CriOS)\//i.test(ua) ? "chrome" : /Safari\//i.test(ua) ? "safari" : "other"
-  const browserName = {chrome:"Chrome",edge:"Edge",firefox:"Firefox",safari:"Safari",opera:"Opera",samsung:"Samsung Internet",other:"Браузер"}[browser]
+  const browser: BrowserKind = /LumynDesktop\//i.test(ua) ? "lumyn" : /Edg(?:e|A|iOS)?\//i.test(ua) ? "edge" : /(?:OPR|Opera|OPiOS)\//i.test(ua) ? "opera" : /SamsungBrowser\//i.test(ua) ? "samsung" : /(?:Firefox|FxiOS)\//i.test(ua) ? "firefox" : /(?:Chrome|CriOS)\//i.test(ua) ? "chrome" : /Safari\//i.test(ua) ? "safari" : "other"
+  const browserName = {lumyn:"Lumyn для Windows",chrome:"Chrome",edge:"Edge",firefox:"Firefox",safari:"Safari",opera:"Opera",samsung:"Samsung Internet",other:"Браузер"}[browser]
   const tablet = /iPad|Tablet/i.test(ua) || /Macintosh.*Mobile/i.test(ua) || /Android/i.test(ua) && !/Mobile/i.test(ua)
   const phone = !tablet && /iPhone|Android|Windows Phone|Mobile/i.test(ua)
   const tv = /SmartTV|Smart-TV|HbbTV|Tizen|WebOS|CrKey/i.test(ua)

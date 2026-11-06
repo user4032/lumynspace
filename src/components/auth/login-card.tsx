@@ -1,11 +1,15 @@
 "use client"
 
 import { useState } from "react"
+import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { AnimatePresence, motion } from "framer-motion"
 import { ArrowRight, Info } from "lucide-react"
 import { EmailAuthForm } from "@/components/auth/email-form"
-import { OAuthButtons } from "@/components/oauth-buttons"
+import { OAuthButtons, startOAuthSignIn } from "@/components/oauth-buttons"
+import { RecentAccount, useRecentLogin } from "@/components/auth/recent-account"
+import { safeReturnPath } from "@/lib/auth-assurance"
+import { toast } from "sonner"
 import { isSupabaseConfigured } from "@/lib/env"
 import { useT } from "@/lib/i18n/context"
 
@@ -22,6 +26,9 @@ export function LoginCard() {
   const t = useT()
   const [state, setState] = useState<{ mode: Mode; direction: number }>({ mode: "login", direction: 0 })
   const { mode, direction } = state
+  const recent=useRecentLogin(),params=useSearchParams()
+  const [emailSeed,setEmailSeed]=useState("")
+  const next=safeReturnPath(params.get("next"))
 
   const switchMode = (nextMode: Mode) => {
     if (nextMode === mode) return
@@ -30,6 +37,11 @@ export function LoginCard() {
 
   return (
     <div className="w-full max-w-[360px]">
+      <RecentAccount recent={recent} next={next} onForget={()=>setEmailSeed("")} onUse={last=>{
+        switchMode("login")
+        if(last.method==="google"||last.method==="github")void startOAuthSignIn(last.method).catch(()=>toast.error(t("login.oauthFailed")))
+        else{setEmailSeed(last.email);setTimeout(()=>document.getElementById(last.email?"password":"email")?.focus(),0)}
+      }}/>
       <AnimatePresence mode="wait" initial={false} custom={direction}>
         <motion.div
           key={mode}
@@ -58,7 +70,7 @@ export function LoginCard() {
           </div>
 
           <div className="mt-7">
-            <OAuthButtons />
+            <OAuthButtons lastMethod={recent?.method}/>
           </div>
 
           <div className="my-6 flex items-center gap-3" aria-hidden>
@@ -67,7 +79,7 @@ export function LoginCard() {
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          <EmailAuthForm mode={mode} />
+          <EmailAuthForm key={`${mode}:${emailSeed}`} mode={mode} initialEmail={emailSeed} lastUsed={recent?.method==="email"}/>
         </motion.div>
       </AnimatePresence>
 

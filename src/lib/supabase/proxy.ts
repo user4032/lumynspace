@@ -4,7 +4,7 @@ import type { Database } from "@/types/database"
 import { isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env"
 import { sessionRevoked } from "@/lib/device-sessions"
 
-const PUBLIC_PATHS = ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/login", "/auth", "/welcome", "/api", "/design", "/post", "/embed", "/terms", "/privacy", "/about", "/contact", "/guidelines", "/updates", "/demo"]
+const PUBLIC_PATHS = ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/login", "/auth", "/welcome", "/download", "/api", "/design", "/post", "/embed", "/terms", "/privacy", "/about", "/contact", "/guidelines", "/updates", "/demo"]
 
 const CRAWLER_RE =
   /(telegrambot|discordbot|twitterbot|facebookexternalhit|facebot|slackbot|linkedinbot|pinterestbot|redditbot|applebot|googlebot|bingbot|yandexbot|duckduckbot|baiduspider|semrushbot|ahrefsbot|embedly|whatsapp|skypeuripreview|vkshare|mastodon|misskey|bluesky)/i
@@ -34,7 +34,8 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims()
 
   const path = request.nextUrl.pathname
-  if (data?.claims?.sub && !path.startsWith("/api/")) {
+  const desktopCallback=path==="/auth/callback"&&request.nextUrl.searchParams.has("desktop_port")
+  if (data?.claims?.sub && !path.startsWith("/api/") && !desktopCallback) {
     const status = await supabase.rpc("my_session_status")
     if (status.data === false || sessionRevoked(status.error)) {
       await supabase.auth.signOut({ scope: "local" })

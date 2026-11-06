@@ -6,6 +6,7 @@ import { LanguageSwitcher } from "@/components/language-switcher"
 import { Logo } from "@/components/logo"
 import { ThemeSwitcher } from "@/components/theme-toggle"
 import { getT } from "@/lib/i18n/server"
+import { PublicAccountProvider } from "@/components/public-account"
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT()
@@ -31,7 +32,7 @@ export default function LoginPage() {
 
       <main className="relative z-10 flex min-h-dvh items-center justify-center px-5 py-24">
         <Suspense fallback={<div className="h-[420px] w-full max-w-[360px]" aria-busy="true" />}>
-          <LoginCard />
+          <PublicAccountProvider><LoginCard /></PublicAccountProvider>
         </Suspense>
       </main>
     </div>
