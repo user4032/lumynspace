@@ -13,7 +13,7 @@ import { StorySnapshotViewer } from "./story-reply"
 import { StoryViewer } from "@/components/stories/story-viewer"
 import { ChatInfoPanel } from "./chat-info-panel"
 import { EmojiPicker } from "@/components/ui/emoji-picker"
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
   ArrowUp,
@@ -60,11 +60,11 @@ const MOCK_REPLIES = [
 
 function TypingDots() {
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className="chat-typing-dots inline-flex items-center gap-1.5" aria-hidden>
       {[0, 1, 2].map((i) => (
         <span
           key={i}
-          className="size-1.5 animate-blink rounded-full bg-muted-foreground"
+          className="size-1.5 rounded-full bg-muted-foreground"
           style={{ animationDelay: `${i * 0.15}s` }}
         />
       ))}
@@ -76,6 +76,8 @@ const REACTIONS = ["👍", "❤️", "😂", "🔥", "😢", "🎉"] as const;
 
 export function ChatThread({ conversation }: { conversation: Conversation }) {
   const { t, locale } = useI18n();
+  const reducedMotion=useReducedMotion()
+  const [initialMessageIds]=useState(()=>new Set(conversation.messages.map(message=>message.id)))
   const [messages, setMessages] = useState<Message[]>(conversation.messages);
   const now = useNow();
   const timeline = useMemo(() => buildChatTimeline(messages, now, locale), [messages, now, locale]);
@@ -118,8 +120,8 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
   }, [convId, isSaved, conversation.unread]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages.length, typing]);
+    bottomRef.current?.scrollIntoView({ behavior: reducedMotion?"auto":"smooth", block: "end" });
+  }, [messages.length, typing, reducedMotion]);
 
   useRealtime<{
     id: string;
@@ -571,12 +573,12 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
               <motion.div
                 layout="position"
                 initial={
-                  m.id.startsWith("local-")
-                    ? { opacity: 0, y: 8, scale: 0.98 }
+                  !reducedMotion && (m.id.startsWith("local-") || !mine&&!initialMessageIds.has(m.id))
+                    ? { opacity: 0, y: 8, scale: 0.97 }
                     : false
                 }
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
+                transition={{ duration: reducedMotion?0:0.24, ease: [0.22,1,0.36,1] }}
                 className={cn(
                   "flex gap-2",
                   mine ? "justify-end" : "justify-start",
@@ -603,8 +605,8 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                     disabled={editingId===m.id}
                     onHold={()=>setActionMessage(m)} onReply={()=>replyToMessage(m)}
                     className={cn(
-                      "group/msg relative min-w-0 max-w-full rounded-2xl px-3.5 py-2 text-[14.5px] leading-relaxed [overflow-wrap:anywhere]",
-                      mine ? "bubble-me" : "border bg-subtle",
+                      "chat-bubble group/msg relative min-w-0 max-w-full px-4 py-2.5 text-[14.5px] leading-relaxed [overflow-wrap:anywhere]",
+                      mine ? "bubble-me bubble-out" : "bubble-in",
                       mine && grouped && "rounded-tr-md",
                       !mine && grouped && "rounded-tl-md",
                     )}
@@ -682,7 +684,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
 
                   <span
                     className={cn(
-                      "absolute -top-3 flex gap-0.5 rounded-full border bg-background p-0.5 shadow-sm transition-opacity md:opacity-0 md:group-hover/msg:opacity-100",
+                      "message-hover-actions absolute -top-3 hidden gap-0.5 rounded-full border bg-background p-0.5 shadow-sm opacity-0 transition-opacity md:flex md:group-hover/msg:opacity-100 md:group-focus-within/msg:opacity-100",
                       mine ? "right-1" : "left-1",
                     )}
                   >
@@ -727,7 +729,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                   {pickerFor === m.id && (
                     <span
                       className={cn(
-                        "absolute -top-11 z-10 flex gap-0.5 rounded-full border bg-background px-1.5 py-1 shadow-lg",
+                        "message-hover-actions absolute -top-11 z-10 hidden gap-0.5 rounded-full border bg-background px-1.5 py-1 shadow-lg md:flex",
                         mine ? "right-1" : "left-1",
                       )}
                     >
@@ -775,7 +777,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                 exit={{ opacity: 0 }}
                 className="mt-2.5 flex"
               >
-                <div className="rounded-2xl border bg-subtle px-3.5 py-3">
+                <div className="chat-bubble bubble-in ml-9 px-4 py-3" role="status" aria-label={t("chat.typing")}>
                   <TypingDots />
                 </div>
               </motion.div>

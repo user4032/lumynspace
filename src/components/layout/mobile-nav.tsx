@@ -29,6 +29,7 @@ function MobileNavInner({ pathname }: { pathname: string | null }) {
   const t = useT()
   return (
     <nav
+      data-desktop-hide
       aria-label={t("nav.mobileAria")}
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
     >

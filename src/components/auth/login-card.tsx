@@ -40,6 +40,7 @@ export function LoginCard() {
       <RecentAccount recent={recent} next={next} onForget={()=>setEmailSeed("")} onUse={last=>{
         switchMode("login")
         if(last.method==="google"||last.method==="github")void startOAuthSignIn(last.method).catch(()=>toast.error(t("login.oauthFailed")))
+        else if(last.method==="qr")document.querySelector('[aria-label="Вхід за QR-кодом"]')?.scrollIntoView({block:"center"})
         else{setEmailSeed(last.email);setTimeout(()=>document.getElementById(last.email?"password":"email")?.focus(),0)}
       }}/>
       <AnimatePresence mode="wait" initial={false} custom={direction}>

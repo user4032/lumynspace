@@ -7,6 +7,7 @@ import { Logo } from "@/components/logo"
 import { ThemeSwitcher } from "@/components/theme-toggle"
 import { getT } from "@/lib/i18n/server"
 import { PublicAccountProvider } from "@/components/public-account"
+import {QrLogin} from "@/components/auth/qr-login"
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT()
@@ -16,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function LoginPage() {
   return (
     <div className="relative isolate min-h-dvh bg-background text-foreground">
-      <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5 py-4 sm:px-8 sm:py-5">
+      <header data-desktop-hide className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5 py-4 sm:px-8 sm:py-5">
         <Link
           href="/"
           aria-label="Lumyn"
@@ -30,9 +31,9 @@ export default function LoginPage() {
         </div>
       </header>
 
-      <main className="relative z-10 flex min-h-dvh items-center justify-center px-5 py-24">
+      <main data-login-main className="relative z-10 flex min-h-dvh items-center justify-center px-5 py-24">
         <Suspense fallback={<div className="h-[420px] w-full max-w-[360px]" aria-busy="true" />}>
-          <PublicAccountProvider><LoginCard /></PublicAccountProvider>
+          <PublicAccountProvider><div className="flex w-full max-w-[780px] items-center justify-center gap-16"><LoginCard/><QrLogin/></div></PublicAccountProvider>
         </Suspense>
       </main>
     </div>

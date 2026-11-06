@@ -9,6 +9,7 @@ import { getLocale } from "@/lib/i18n/server"
 import "./globals.css"
 import { MediaCacheSetup } from "@/components/media-cache-setup"
 import { LoginHistorySetup } from "@/components/auth/login-history-setup"
+import { DesktopShell } from "@/components/desktop-shell"
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://lumyn.space"
 const DESCRIPTION = "Світло замість лайків, стрічка з кермом, жодних темних патернів. За запрошеннями, з 16 років."
@@ -40,6 +41,7 @@ async function LocalizedContent({ children }: { children: React.ReactNode }) {
     <I18nProvider key={locale} locale={locale}>
       <MediaCacheSetup />
       <LoginHistorySetup />
+      <DesktopShell />
       {children}
       <ConfirmDialogProvider />
     </I18nProvider>

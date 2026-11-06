@@ -21,6 +21,12 @@ namespace Lumyn {
       Check(!DesktopPolicy.IsAppUrl("file:///C:/Windows/win.ini",DesktopPolicy.Origin),"file navigation must fail");
       Check(DesktopPolicy.IsExternalUrl("mailto:privacy@lumyn.space"),"email links must remain usable");
       Check(!DesktopPolicy.IsExternalUrl("javascript:alert(1)"),"script URLs must not launch an external application");
+      Check(DesktopPolicy.IsShellExternalUrl("https://lumyn.space/privacy?from=desktop#data",DesktopPolicy.Origin),"public information opens externally");
+      Check(DesktopPolicy.IsShellExternalUrl("https://lumyn.space/contact#support",DesktopPolicy.Origin),"support opens externally");
+      Check(!DesktopPolicy.IsShellExternalUrl("https://lumyn.space/messages/123",DesktopPolicy.Origin),"private application routes stay inside");
+      Check(!DesktopPolicy.IsShellExternalUrl("https://lumyn.space/privacy-settings",DesktopPolicy.Origin),"only exact public routes leave the app");
+      Check(!DesktopPolicy.IsShellExternalUrl("file:///C:/Windows/win.ini",DesktopPolicy.Origin),"native external bridge rejects local files");
+      Check(DesktopPolicy.IsWindowCommand("maximize") && !DesktopPolicy.IsWindowCommand("exec"),"window bridge has a fixed command allowlist");
       Check(NativeFrame.EdgeHit(new Point(2,2),new Size(1280,900),6)==13,"top left resize corner");
       Check(NativeFrame.EdgeHit(new Point(1278,898),new Size(1280,900),6)==17,"bottom right resize corner");
       Check(NativeFrame.EdgeHit(new Point(640,40),new Size(1280,900),6)==1,"header controls remain client content");
@@ -30,8 +36,9 @@ namespace Lumyn {
       using (var loopback = new OAuthLoopback(state,value => completion = value)) {
         loopback.Begin();
         using (var client = new WebClient()) {
-          string response = client.DownloadString("http://127.0.0.1:" + loopback.Port + "/auth/callback?code=12345678-1234-1234-1234-123456789012&state=" + state);
-          Check(response.Contains("Lumyn"),"loopback must serve branded completion");
+          var request = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + loopback.Port + "/auth/callback?code=12345678-1234-1234-1234-123456789012&state=" + state);
+          request.AllowAutoRedirect=false;
+          using(var response=(HttpWebResponse)request.GetResponse()) Check(response.StatusCode==HttpStatusCode.SeeOther && response.Headers["Location"]==DesktopPolicy.Origin+"/auth/complete","browser finishes on public branded HTTPS page without tokens");
           Check(completion != null,"loopback must deliver the code once");
           bool rejected = false; try { client.DownloadString("http://127.0.0.1:" + loopback.Port + "/auth/callback?code=12345678-1234-1234-1234-123456789012&state=" + state); } catch (WebException) { rejected = true; }
           Check(rejected,"callback replay must fail");

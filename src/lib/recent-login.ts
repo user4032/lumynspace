@@ -1,9 +1,9 @@
-export type LoginMethod = "email" | "google" | "github"
+export type LoginMethod = "email" | "google" | "github" | "qr"
 export type RecentLogin = { id: string; name: string; username: string; email: string; avatarUrl: string | null; method: LoginMethod | null; usedAt: number }
 export const RECENT_LOGIN_KEY = "lumyn:recent-login:v1"
 const ATTEMPT_KEY = "lumyn:login-attempt:v1"
 const MAX_AGE = 30 * 86400000
-const isMethod = (value: unknown): value is LoginMethod => ["email","google","github"].includes(value as string)
+const isMethod = (value: unknown): value is LoginMethod => ["email","google","github","qr"].includes(value as string)
 export function soleLoginMethod(providers: unknown): LoginMethod | null {return Array.isArray(providers)&&providers.length===1&&isMethod(providers[0])?providers[0]:null}
 const notify = () => { if(typeof window!=="undefined")window.dispatchEvent(new Event("lumyn:recent-login")) }
 

@@ -80,7 +80,7 @@ async function Thread({ params }: { params: PageProps<"/messages/[[...id]]">["pa
 
 export default function MessagesPage({ params }: PageProps<"/messages/[[...id]]">) {
   return (
-    <div data-layout="wide" className="h-[calc(100dvh-3.5rem-4rem)] md:h-[calc(100dvh-3.5rem)]">
+    <div data-messages-page data-layout="wide" className="h-[calc(100dvh-3.5rem-4rem)] md:h-[calc(100dvh-3.5rem)]">
       <Suspense fallback={<Skeleton />}>
         <Thread params={params} />
       </Suspense>

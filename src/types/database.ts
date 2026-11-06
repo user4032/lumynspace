@@ -348,6 +348,8 @@ export type Database = {
       feed_posts: { Row: FeedPostRow; Relationships: [] }
     }
     Functions: {
+      device_link_service: {Args:{p_action:string;p_id:string;p_secret_hash?:string;p_device?:string;p_ip_hash?:string;p_code?:string;p_lease?:string;p_token?:string};Returns:Json}
+      my_device_link: {Args:{p_action:string;p_id:string};Returns:Json}
       my_session_status: { Args: Record<string, never>; Returns: boolean }
       touch_my_session: { Args: { p_user_agent?: string }; Returns: undefined }
       my_device_sessions: { Args: Record<string, never>; Returns: DeviceSession[] }

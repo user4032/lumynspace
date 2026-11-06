@@ -3,6 +3,7 @@ import net from "node:net"
 import { verifyRelease } from "./verify-release.mjs"
 import nextEnv from "@next/env"
 import assert from "node:assert/strict"
+import {createClient} from "@supabase/supabase-js"
 
 nextEnv.loadEnvConfig(process.cwd(), false)
 assert.ok(["SMTP_HOST", "SMTP_USER", "SMTP_PASS", "SUPPORT_TO", "SUPABASE_SERVICE_ROLE_KEY"].every(name => process.env[name]?.trim()), "Support email and private storage configuration required")
@@ -10,6 +11,10 @@ assert.ok(process.env.RESEND_API_KEY?.trim() || process.env.SMTP_HOST === "smtp.
 assert.match(process.env.SUPPORT_TO, /^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/, "Support recipient required")
 assert.ok(Number(process.env.SMTP_PORT ?? 587) > 0 && Number(process.env.SMTP_PORT ?? 587) < 65536, "Valid SMTP port required")
 console.log(JSON.stringify({ event: "support_config_verified" }))
+const deviceAdmin=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}})
+const deviceProbe=await deviceAdmin.rpc("device_link_service",{p_action:"poll",p_id:"00000000-0000-4000-8000-000000000000",p_secret_hash:"0".repeat(64)})
+assert.ok(!deviceProbe.error&&deviceProbe.data?.status==="expired","Private device-link migration required before publication")
+console.log(JSON.stringify({event:"device_link_schema_verified"}))
 
 const port = 39073
 const probe = net.createServer()

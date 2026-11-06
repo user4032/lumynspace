@@ -761,3 +761,57 @@
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .email-tooltip{background:rgba(26,29,36,.94)}
 }
+
+.lumyn-mega-menu {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--popover) 95%, white 5%), color-mix(in srgb, var(--popover) 84%, transparent));
+  backdrop-filter: blur(36px) saturate(135%);
+  box-shadow: inset 0 1px 0 #ffffff12, 0 24px 70px #0005, 0 4px 12px #0002;
+}
+.dark .lumyn-mega-menu {
+  background: linear-gradient(165deg, #2a2b2ef5 0%, #2a2b2ee8 38%, #45464bdf 100%);
+  color: #f3f3f5;
+}
+.desktop-only { display: none }
+html[data-lumyn-desktop] .desktop-only { display: flex }
+html[data-lumyn-desktop] [data-desktop-hide] { display: none !important }
+html[data-lumyn-desktop] .desktop-navigation { display: block }
+html[data-lumyn-desktop] [data-app-header] > div { height: 64px; gap: 16px }
+html[data-lumyn-desktop] [data-app-header] > div > div:nth-child(2) { min-width: 0 }
+html[data-lumyn-desktop] [data-app-header] a[aria-label][href="/"],
+html[data-lumyn-desktop] .mobile-sidebar-trigger,
+html[data-lumyn-desktop] [data-app-header] a[href="/?compose=1"] { display: none }
+html[data-lumyn-desktop] .desktop-glass {
+  background: linear-gradient(115deg, color-mix(in srgb, var(--background) 76%, transparent), color-mix(in srgb, var(--background) 60%, transparent));
+  backdrop-filter: blur(30px) saturate(165%);
+  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--foreground) 12%, transparent), 0 8px 28px #0000000b;
+  app-region: drag;
+}
+html[data-lumyn-desktop] .desktop-glass::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+  background: radial-gradient(ellipse at 10% -70%, #b6b7e228, transparent 65%), linear-gradient(180deg, #ffffff0c, transparent 50%);
+}
+html[data-lumyn-desktop] .desktop-titlebar { position: sticky; top: 0; z-index: 40; height: 64px; align-items: center; gap: 16px; padding: 0 16px 0 24px }
+html[data-lumyn-desktop]:has([data-app-header]) .desktop-titlebar { display: none }
+html[data-lumyn-desktop] .desktop-no-drag,
+html[data-lumyn-desktop] .desktop-no-drag *,
+html[data-lumyn-desktop] .desktop-glass :is(a,button,input,textarea,select,[role="dialog"]),
+html[data-lumyn-desktop] .desktop-glass :is(a,button,input,textarea,select,[role="dialog"]) * { app-region: no-drag }
+.desktop-window-buttons { align-items: center; gap: 5px; padding-left: 10px; margin-left: 6px; border-left: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent) }
+.desktop-window-button { display: grid; place-items: center; width: 36px; height: 34px; border: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent); border-radius: 11px; color: var(--muted-foreground); background: linear-gradient(180deg, #ffffff0c, #ffffff03); transition: background .18s, box-shadow .18s, transform .18s, color .18s; outline: none }
+.desktop-window-button:hover { color: var(--foreground); background: color-mix(in srgb, var(--foreground) 10%, transparent); box-shadow: inset 0 1px 0 #ffffff24, 0 3px 10px #0002; transform: translateY(-1px) }
+.desktop-window-button:active { transform: scale(.92) }
+.desktop-window-button:focus-visible { box-shadow: 0 0 0 2px var(--ring) }
+.desktop-window-button[data-window-command="close"]:hover { color: white; border-color: #f9758340; background: #b72d49bb }
+@media (hover: none), (pointer: coarse) { .message-hover-actions { display: none !important } }
+@media (prefers-reduced-motion: reduce) { .desktop-window-button { transition: none } .desktop-window-button:hover, .desktop-window-button:active { transform: none } }
+html[data-lumyn-desktop] [data-login-main] { min-height: calc(100dvh - 64px) }
+html[data-lumyn-desktop] #content { min-height: calc(100dvh - 64px); padding-bottom: 0 }
+html[data-lumyn-desktop] [data-messages-page] { height: calc(100dvh - 64px) }
+html[data-lumyn-desktop] [data-right-rail] { top: 64px; height: calc(100dvh - 64px) }
+.chat-bubble { border-radius: 22px; border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--foreground) 4%, transparent), 0 2px 7px #00000007 }
+.chat-bubble.bubble-in { background: color-mix(in oklab, var(--muted) 60%, var(--background)); border-bottom-left-radius: 6px }
+.chat-bubble.bubble-out { background: linear-gradient(145deg, color-mix(in oklab, var(--brand) 20%, var(--card)), color-mix(in oklab, var(--brand) 11%, var(--card))); border-color: color-mix(in oklab, var(--brand) 25%, transparent); border-bottom-right-radius: 6px }
+.chat-typing-dots > span { animation: chat-dot-bounce 1.2s ease-in-out infinite }
+@keyframes chat-dot-bounce { 0%,60%,100% { transform: translateY(0); opacity:.4 } 30% { transform: translateY(-4px); opacity:1 } }
+@media (prefers-reduced-motion:reduce) { .chat-typing-dots > span { animation:none; opacity:.65 } }

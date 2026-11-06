@@ -15,6 +15,7 @@ import { viewerActions } from "@/lib/viewer-store"
 import { formatFullDate } from "@/lib/format"
 import { useI18n } from "@/lib/i18n/context"
 import {LogoMark} from "@/components/logo"
+import {DeviceLinkScanner} from "./device-link-scanner"
 
 function BrowserIcon({kind}:{kind:BrowserKind}) {
   if(kind==="lumyn")return <LogoMark className="size-4"/>
@@ -57,6 +58,7 @@ export function DeviceSessions() {
   }
   return <section className="space-y-5">
     <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">Пристрої та сесії</h2><p className="mt-2 max-w-lg text-sm leading-6 text-muted-foreground">Усі активні входи до вашого акаунта. Один пристрій може мати кілька сесій у різних браузерах.</p></div><Button variant="outline" size="icon" title="Оновити список пристроїв" aria-label="Оновити список пристроїв" disabled={loading} onClick={()=>void load()}><RefreshCw className={loading?"animate-spin motion-reduce:animate-none":""}/></Button></div>
+    <DeviceLinkScanner/>
     {error&&<p role="alert" className="rounded-xl border p-4 text-sm text-destructive">{error}</p>}
     {loading&&!sessions.length?<div className="flex items-center gap-2 rounded-2xl border p-6 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin"/>Завантаження пристроїв…</div>:<div className="space-y-3">{sessions.map(session=>{
       const info=describeDevice(session.user_agent),Icon=info.kind==="phone"?Smartphone:info.kind==="tablet"?Tablet:info.kind==="tv"?Tv:Monitor

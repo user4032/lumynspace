@@ -65,11 +65,11 @@ export function AccountMenu({ user, showName = false }: { user: User; showName?:
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link href="/welcome">
+                <Link data-desktop-hide href="/welcome">
                   <Info /> {t("nav.about")}
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild><Link href="/download"><Download/>Завантажити додаток</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link data-desktop-hide href="/download"><Download/>Завантажити додаток</Link></DropdownMenuItem>
               {isMockMode && (
                 <DropdownMenuItem asChild>
                   <Link href="/onboarding">

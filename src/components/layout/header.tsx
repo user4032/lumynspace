@@ -13,6 +13,8 @@ import { useT } from "@/lib/i18n/context"
 import { SidebarToggle } from "./sidebar-controls"
 import { AccountMenu } from "./account-menu"
 import { FocusToggle } from "@/components/calm-controls"
+import { DesktopMenu } from "./desktop-menu"
+import { DesktopInfoMenu, DesktopWindowButtons } from "@/components/desktop-shell"
 
 export function Header({ guest = false }: { guest?: boolean }) {
   return guest ? <GuestHeader /> : <AuthenticatedHeader />
@@ -30,11 +32,12 @@ function AuthenticatedHeader() {
   const t = useT()
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/75 backdrop-blur-xl supports-backdrop-filter:bg-background/60">
+    <header data-app-header className="desktop-glass sticky top-0 z-40 border-b bg-background/75 backdrop-blur-xl supports-backdrop-filter:bg-background/60">
       <div className="flex h-14 items-center gap-3 px-4">
         <div className="flex shrink-0 items-center gap-2.5">
           <SidebarToggle openLabel={t("nav.openMenu")} closeLabel={t("nav.closeMenu")} />
-          <Link href="/" aria-label={t("nav.openHome")} className="inline-flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <DesktopMenu />
+          <Link href="/" aria-label={t("nav.openHome")} className="inline-flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden">
             <Logo className="max-[400px]:[&>span]:hidden" />
           </Link>
           {isMockMode && (
@@ -60,7 +63,7 @@ function AuthenticatedHeader() {
           </button>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1 lg:w-[300px] lg:justify-end">
+        <div className="desktop-no-drag flex shrink-0 items-center gap-1 lg:justify-end">
           <FocusToggle />
           <Tooltip>
             <TooltipTrigger asChild>
@@ -86,6 +89,8 @@ function AuthenticatedHeader() {
           </Button>
 
           <AccountMenu user={me} />
+          <DesktopInfoMenu />
+          <DesktopWindowButtons />
         </div>
       </div>
     </header>

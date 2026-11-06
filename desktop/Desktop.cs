@@ -41,6 +41,17 @@ namespace Lumyn {
       Uri url;
       return Uri.TryCreate(value,UriKind.Absolute,out url) && (url.Scheme == "mailto" || ((url.Scheme == "https" || url.Scheme == "http") && url.UserInfo == ""));
     }
+    public static bool IsInformationUrl(string value, string origin) {
+      if (!IsAppUrl(value,origin)) return false;
+      string path = new Uri(value).AbsolutePath.TrimEnd('/');
+      return path == "/welcome" || path == "/about" || path == "/guidelines" || path == "/terms" || path == "/privacy" || path == "/contact" || path == "/download";
+    }
+    public static bool IsShellExternalUrl(string value, string origin) {
+      return IsExternalUrl(value) && (!IsAppUrl(value,origin) || IsInformationUrl(value,origin));
+    }
+    public static bool IsWindowCommand(string value) {
+      return value == "minimize" || value == "maximize" || value == "close" || value == "back" || value == "reload";
+    }
     public static bool Equal(string a, string b) {
       if (a == null || b == null || a.Length != b.Length) return false;
       int result = 0; for (int i = 0; i < a.Length; i++) result |= a[i] ^ b[i]; return result == 0;
@@ -106,12 +117,12 @@ namespace Lumyn {
           bool host = false;
           foreach (string line in lines) if (line.Equals("Host: 127.0.0.1:" + Port, StringComparison.OrdinalIgnoreCase)) host = true;
           if (!host || first.Length != 3 || first[0] != "GET") { await Reply(stream, "400 Bad Request", "Некоректний запит.", null); return; }
-          if (first[1] == "/complete") { await Reply(stream, "200 OK", "Поверніться до застосунку Lumyn. Цю вкладку можна закрити.", null); return; }
+          if (first[1] == "/complete") { await Reply(stream, "303 See Other", "Поверніться до застосунку Lumyn.", DesktopPolicy.Origin+"/auth/complete"); return; }
           string target = DesktopPolicy.Completion(first[1], state);
           if (target == null || Interlocked.Read(ref pendingUntil) < DateTime.UtcNow.Ticks) { await Reply(stream, "400 Bad Request", "Запит входу застарів. Повторіть вхід у застосунку.", null); return; }
           if (Interlocked.Exchange(ref pendingUntil, 0) < DateTime.UtcNow.Ticks) { await Reply(stream, "409 Conflict", "Цей запит уже оброблено.", null); return; }
           callback(target);
-          await Reply(stream, "303 See Other", "Повертаємося до Lumyn…", "/complete");
+          await Reply(stream, "303 See Other", "Повертаємося до Lumyn…", DesktopPolicy.Origin+"/auth/complete");
         }
       } catch { } finally { slots.Release(); }
     }
@@ -132,8 +143,11 @@ namespace Lumyn {
     readonly string nonce = DesktopPolicy.Nonce();
     readonly string smokeOutput;
     readonly string origin;
+    readonly GlassHeader toolbar;
     readonly System.Windows.Forms.Timer timeout = new System.Windows.Forms.Timer();
     bool smokeFinished;
+    bool shellReady;
+    bool smokeRunning;
     public AppWindow(string output, string testUrl, bool chromeTest = false) {
       Text = "Lumyn"; BackColor = Color.FromArgb(8,8,8); ForeColor = Color.White;
       Width = 1280; Height = 900; MinimumSize = new Size(720,560); StartPosition = FormStartPosition.CenterScreen;
@@ -142,9 +156,10 @@ namespace Lumyn {
       smokeOutput = output; origin = testUrl == null ? DesktopPolicy.Origin : new Uri(testUrl).GetLeftPart(UriPartial.Authority);
       if (smokeOutput != null) { Opacity = 0; ShowInTaskbar = false; }
       oauth = new OAuthLoopback(nonce, target => { if (!IsDisposed) BeginInvoke(new Action(() => { web.CoreWebView2.Navigate(target); Activate(); })); });
-      var toolbar = new GlassHeader(this,status,
+      toolbar = new GlassHeader(this,status,
         () => { if (web.CoreWebView2 != null && web.CoreWebView2.CanGoBack) web.CoreWebView2.GoBack(); },
         () => { if (web.CoreWebView2 != null) web.CoreWebView2.Reload(); });
+      toolbar.Visible = chromeTest;
       status.Text = "";
       web.Dock = DockStyle.Fill; web.DefaultBackgroundColor = BackColor; Controls.Add(web); Controls.Add(toolbar);
       Shown += async (sender, args) => {
@@ -155,6 +170,16 @@ namespace Lumyn {
       FormClosed += (sender,args) => { oauth.Dispose(); timeout.Stop(); web.Dispose(); };
       timeout.Interval = 45000; timeout.Tick += (sender,args) => FinishSmoke(false,"timeout");
       if (smokeOutput != null) timeout.Start();
+      Resize += async (sender,args) => {
+        if (!shellReady || web.CoreWebView2 == null) return;
+        try { await web.CoreWebView2.ExecuteScriptAsync("window.dispatchEvent(new CustomEvent('lumyn-window-state',{detail:{maximized:" + (WindowState == FormWindowState.Maximized ? "true" : "false") + "}}))"); } catch { }
+      };
+    }
+    protected override void OnPaintBackground(PaintEventArgs args) {
+      base.OnPaintBackground(args);
+      if (ClientSize.Width < 1 || ClientSize.Height < 1) return;
+      using (var brush = new System.Drawing.Drawing2D.LinearGradientBrush(ClientRectangle,Color.FromArgb(109,116,137),Color.FromArgb(25,28,37),35f))
+      using (var pen = new Pen(brush,2)) args.Graphics.DrawRectangle(pen,1,1,ClientSize.Width-3,ClientSize.Height-3);
     }
     protected override void WndProc(ref Message message) {
       if (message.Msg == 0x83 && message.WParam != IntPtr.Zero) { NativeFrame.CalculateClient(ref message,this); message.Result = IntPtr.Zero; return; }
@@ -196,11 +221,13 @@ namespace Lumyn {
         await web.EnsureCoreWebView2Async(environment);
         web.CoreWebView2.Settings.AreDevToolsEnabled = smokeOutput != null;
         web.CoreWebView2.Settings.IsStatusBarEnabled = false;
-        web.CoreWebView2.Settings.UserAgent += " LumynDesktop/0.1.2";
-        string config = json.Serialize(new { port = oauth.Port, state = nonce });
-        await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("if(location.origin===" + json.Serialize(origin) + "&&top===self)Object.defineProperty(window,'__LUMYN_DESKTOP__',{value:Object.freeze(" + config + "),writable:false});");
+        web.CoreWebView2.Settings.IsNonClientRegionSupportEnabled = true;
+        web.CoreWebView2.Settings.UserAgent += " LumynDesktop/0.1.3";
+        string config = json.Serialize(new { port = oauth.Port, state = nonce, shell = 1, version = "0.1.3" });
+        await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("if(location.origin===" + json.Serialize(origin) + "&&top===self){Object.defineProperty(window,'__LUMYN_DESKTOP__',{value:Object.freeze(" + config + "),writable:false});const mark=()=>document.documentElement.setAttribute('data-lumyn-desktop','true');if(document.documentElement)mark();else new MutationObserver((_,o)=>{if(document.documentElement){mark();o.disconnect()}}).observe(document,{childList:true,subtree:true})}");
         web.CoreWebView2.NavigationStarting += (sender,args) => {
-          if (DesktopPolicy.IsAppUrl(args.Uri,origin)) { status.Text = "Завантаження…"; return; }
+          if (DesktopPolicy.IsInformationUrl(args.Uri,origin)) { args.Cancel = true; if (args.IsUserInitiated) External(args.Uri); else BeginInvoke(new Action(()=>web.CoreWebView2.Navigate(origin+"/login"))); return; }
+          if (DesktopPolicy.IsAppUrl(args.Uri,origin)) { shellReady = false; toolbar.Visible = false; status.Text = "Завантаження…"; return; }
           args.Cancel = true; if (args.IsUserInitiated) External(args.Uri);
         };
         web.CoreWebView2.NewWindowRequested += (sender,args) => { args.Handled = true; if (args.IsUserInitiated) External(args.Uri); };
@@ -208,6 +235,23 @@ namespace Lumyn {
           if (!DesktopPolicy.IsAppUrl(args.Source,origin) || args.WebMessageAsJson.Length > 10000) return;
           try {
             var value = json.Deserialize<Dictionary<string,object>>(args.WebMessageAsJson);
+            string type = value.ContainsKey("type") ? Convert.ToString(value["type"]) : "";
+            if (type == "desktop-ready") { shellReady = true; toolbar.Visible = false; return; }
+            if (type == "window-command" && value.ContainsKey("command")) {
+              string command = Convert.ToString(value["command"]);
+              if (!DesktopPolicy.IsWindowCommand(command)) return;
+              if (command == "minimize") WindowState = FormWindowState.Minimized;
+              else if (command == "maximize") WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
+              else if (command == "close") Close();
+              else if (command == "back" && web.CoreWebView2.CanGoBack) web.CoreWebView2.GoBack();
+              else if (command == "reload") web.CoreWebView2.Reload();
+              return;
+            }
+            if (type == "open-external" && value.ContainsKey("url")) {
+              string url = Convert.ToString(value["url"]);
+              if (DesktopPolicy.IsShellExternalUrl(url,origin)) External(url);
+              return;
+            }
             if (value.ContainsKey("type") && Convert.ToString(value["type"]) == "open-auth" && value.ContainsKey("url")) {
               string url = Convert.ToString(value["url"]);
               if (!DesktopPolicy.IsOAuthUrl(url,oauth.Port,nonce)) return;
@@ -223,15 +267,32 @@ namespace Lumyn {
         };
         web.CoreWebView2.NavigationCompleted += async (sender,args) => {
           status.Text = args.IsSuccess ? "" : "Не вдалося завантажити. Натисніть ↻, щоб повторити.";
-          if (smokeOutput != null && !smokeFinished) {
+          if (!args.IsSuccess) toolbar.Visible = true;
+          if (args.IsSuccess && smokeOutput == null && !shellReady) { await Task.Delay(2000); if (!IsDisposed && !shellReady) toolbar.Visible = true; }
+          if (smokeOutput != null && !smokeFinished && !smokeRunning) {
+            smokeRunning = true;
             if (!args.IsSuccess) { FinishSmoke(false,args.WebErrorStatus.ToString()); return; }
-            try { string result = await web.CoreWebView2.ExecuteScriptAsync("JSON.stringify({origin:location.origin,path:location.pathname,title:document.title,bridge:!!window.__LUMYN_DESKTOP__,native:!!window.chrome.webview})"); FinishSmoke(true,result); } catch (Exception error) { FinishSmoke(false,error.GetType().Name); }
+            try {
+              for (int attempt=0; attempt<150 && !shellReady; attempt++) await Task.Delay(100);
+              if (!shellReady || toolbar.Visible) throw new Exception("Integrated desktop shell did not become ready");
+              await web.CoreWebView2.ExecuteScriptAsync("document.querySelector('[data-window-command=maximize]').click()"); await Task.Delay(100);
+              if (WindowState != FormWindowState.Maximized) throw new Exception("Web maximize command failed");
+              await web.CoreWebView2.ExecuteScriptAsync("document.querySelector('[data-window-command=maximize]').click()"); await Task.Delay(100);
+              if (WindowState != FormWindowState.Normal) throw new Exception("Web restore command failed");
+              await web.CoreWebView2.ExecuteScriptAsync("document.querySelector('[data-window-command=minimize]').click()"); await Task.Delay(100);
+              if (WindowState != FormWindowState.Minimized) throw new Exception("Web minimize command failed");
+              WindowState = FormWindowState.Normal;
+              string result = await web.CoreWebView2.ExecuteScriptAsync("JSON.stringify({origin:location.origin,path:location.pathname,title:document.title,bridge:!!window.__LUMYN_DESKTOP__,native:!!window.chrome.webview,windowBars:[...document.querySelectorAll('.desktop-window-buttons')].filter(e=>e.getBoundingClientRect().height>0).length})");
+              var page = json.Deserialize<Dictionary<string,object>>(json.Deserialize<string>(result));
+              if (Convert.ToInt32(page["windowBars"]) != 1) throw new Exception("Expected one visible integrated title bar");
+              FinishSmoke(true,result);
+            } catch (Exception error) { FinishSmoke(false,error.GetType().Name+": "+error.Message); }
           }
         };
         web.CoreWebView2.Navigate(testUrl ?? DesktopPolicy.Origin + "/");
       } catch (Exception error) {
         if (smokeOutput != null) { FinishSmoke(false,error.GetType().Name + ": " + error.Message); return; }
-        status.Text = "Не вдалося запустити Lumyn.";
+        toolbar.Visible = true; status.Text = "Не вдалося запустити Lumyn.";
         if (MessageBox.Show(this,"Для Lumyn потрібен Microsoft Edge WebView2 Runtime. Відкрити офіційну сторінку завантаження?","Lumyn",MessageBoxButtons.YesNo,MessageBoxIcon.Information) == DialogResult.Yes) External("https://developer.microsoft.com/microsoft-edge/webview2/");
       }
     }

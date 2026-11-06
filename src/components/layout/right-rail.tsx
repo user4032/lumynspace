@@ -174,7 +174,7 @@ async function LiveRail({ tr }: { tr: Translator }) {
 export async function RightRail() {
   const tr = await getT()
   return (
-    <aside className="sticky top-14 col-start-3 row-start-1 hidden h-[calc(100dvh-3.5rem)] w-[300px] max-w-full flex-col gap-3 overflow-y-auto py-4 pl-5 no-scrollbar xl:flex group-data-[focus=true]/calm:hidden group-data-[wide=true]/shell:hidden">
+    <aside data-right-rail className="sticky top-14 col-start-3 row-start-1 hidden h-[calc(100dvh-3.5rem)] w-[300px] max-w-full flex-col gap-3 overflow-y-auto py-4 pl-5 no-scrollbar xl:flex group-data-[focus=true]/calm:hidden group-data-[wide=true]/shell:hidden">
       {isMockMode ? (
         <RailContent trends={mockTrends.slice(0, 4)} people={suggestedUsers.slice(0, 3)} communities={mockCommunities.slice(3, 6)} tr={tr} />
       ) : (
@@ -183,7 +183,7 @@ export async function RightRail() {
         </Suspense>
       )}
 
-      <footer className="flex flex-wrap gap-x-3 gap-y-1 px-2 pb-4 text-[11px] text-muted-foreground">
+      <footer data-desktop-hide className="flex flex-wrap gap-x-3 gap-y-1 px-2 pb-4 text-[11px] text-muted-foreground">
         <Link href="/guidelines" className="hover:text-foreground">{tr.t("footer.rules")}</Link>
         <Link href="/about" className="hover:text-foreground">{tr.t("footer.about")}</Link>
         <Link href="/contact" className="hover:text-foreground">{tr.t("footer.contact")}</Link>

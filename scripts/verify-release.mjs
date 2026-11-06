@@ -21,7 +21,7 @@ export async function verifyRelease(origin, release) {
   const browserEntry = await fetch(new URL("/",origin),{redirect:"manual",headers:{"User-Agent":"Mozilla/5.0"},signal:AbortSignal.timeout(20000)})
   assert.ok([302,303,307,308].includes(browserEntry.status) && new URL(browserEntry.headers.get("location"),origin).pathname === "/welcome","browser guests keep welcome")
   await browserEntry.body?.cancel()
-  for (const path of ["/welcome", "/download", "/demo", "/updates", "/login", "/auth/mfa", "/about", "/guidelines", "/terms", "/privacy", "/contact"]) {
+  for (const path of ["/welcome", "/download", "/demo", "/updates", "/login", "/auth/mfa", "/auth/complete", "/auth/device", "/about", "/guidelines", "/terms", "/privacy", "/contact"]) {
     const response = await read(path)
     assert.equal(response.status, 200, path)
     const text = await response.text()
@@ -38,6 +38,9 @@ export async function verifyRelease(origin, release) {
   assert.equal(installer.status,200,"Windows installer available")
   assert.equal(installer.headers.get("content-length"),String(desktopRelease.size),"installer size")
   assert.equal(installer.headers.get("etag"),`"${desktopRelease.sha256}"`,"installer checksum")
+  const invalidQr=await fetch(new URL("/api/auth/device-link",origin),{method:"POST",headers:{"Content-Type":"application/json",Origin:new URL(process.env.NEXT_PUBLIC_SITE_URL||"https://lumyn.space").origin},body:'{"action":"poll"}',signal:AbortSignal.timeout(20000)})
+  assert.equal(invalidQr.status,400,"malformed QR requests cannot issue a token")
+  await invalidQr.body?.cancel()
   const support = await fetch(new URL("/api/support", origin), { method: "POST", headers: { "Content-Type": "application/json", Origin: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://lumyn.space").origin }, body: "{}", signal: AbortSignal.timeout(20000) })
   assert.equal(support.status, 400, "support rejects invalid input without sending mail")
   await support.body?.cancel()

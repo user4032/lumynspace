@@ -21,6 +21,7 @@ function useSidebar() {
   if (!value) throw new Error("Sidebar controls require SidebarProvider")
   return value
 }
+export function useDesktopNavigationTrigger() { return useSidebar().desktopTriggerRef }
 
 function persistPreference(open: boolean) {
   try { window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(open)) } catch {}
@@ -91,7 +92,7 @@ export function SidebarToggle({ openLabel, closeLabel }: { openLabel: string; cl
   const buttonClass = "rounded-xl border transition-[background-color,border-color,transform] duration-200 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
   return (
       <DialogPrimitive.Trigger asChild>
-        <Button variant="ghost" size="icon" className={cn(buttonClass, "border-border/70 bg-card/60 hover:bg-muted lg:hidden")} aria-label={mobileOpen ? closeLabel : openLabel}>
+        <Button variant="ghost" size="icon" className={cn(buttonClass, "mobile-sidebar-trigger border-border/70 bg-card/60 hover:bg-muted lg:hidden")} aria-label={mobileOpen ? closeLabel : openLabel}>
           <MenuToggleIcon open={mobileOpen} />
         </Button>
       </DialogPrimitive.Trigger>
@@ -126,7 +127,7 @@ export function SidebarPanel({ children, title, closeLabel }: {
     <>
       <aside
         id="lumyn-sidebar" aria-label={title} aria-hidden={!desktopOpen || undefined} inert={!desktopOpen}
-        className="fixed top-14 bottom-0 left-0 z-30 hidden w-56 flex-col overflow-y-auto border-r bg-background px-3 py-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:flex group-data-[sidebar-animate=false]/sidebar:transition-none motion-reduce:transition-none"
+        className="hidden"
         style={{ transform: desktopOpen ? "translateX(0)" : "translateX(-100%)" }}
         data-closed={!desktopOpen}
       >
