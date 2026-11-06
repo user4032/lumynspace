@@ -43,13 +43,16 @@ try{
   await page.keyboard.press("Escape")
   await page.screenshot({path:resolve(output,"desktop-login-qr.png")})
   for(const width of [1280,1024,720]){
-    await page.setViewportSize({width,height:900})
+    const height=width===720?560:900
+    await page.setViewportSize({width,height})
     await page.goto(origin.href,{waitUntil:"networkidle"})
     assert.equal(await page.locator(".desktop-window-buttons:visible").count(),1,"exactly one integrated title bar")
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`desktop ${width} has no horizontal overflow`)
     await page.getByRole("button",{name:"Меню Lumyn",exact:true}).click()
     const menu=page.getByRole("dialog",{name:"Розділи Lumyn"})
     await menu.waitFor({state:"visible"})
+    const bounds=await menu.boundingBox()
+    assert.ok(bounds.y>=0&&bounds.y+bounds.height<=height+1,"grouped menu fits a short window and scrolls internally")
     assert.equal(await menu.getByRole("heading").count(),3)
     await menu.locator('a[href="/messages"]').click()
     await page.waitForURL("**/messages")
