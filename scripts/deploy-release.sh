@@ -35,7 +35,15 @@ chmod 600 "$key_file"
 export NEXT_SERVER_ACTIONS_ENCRYPTION_KEY="$(cat "$key_file")"
 cd "$candidate"
 export LUMYN_RELEASE="$release" NEXT_PUBLIC_PRIVATE_POST_MEDIA=0 ACCOUNT_DELETION_JOBS_ENABLED=0
-npm ci --no-fund --no-audit
+if [ "${LUMYN_REUSE_DEPENDENCIES:-0}" = 1 ]; then
+  cmp -s "$current/package-lock.json" package-lock.json
+  cmp -s "$current/package.json" package.json
+  test -d "$current/node_modules"
+  cp -al "$current/node_modules" "$candidate/node_modules"
+  printf 'Reusing installed dependencies with identical package manifests.\n'
+else
+  npm ci --no-fund --no-audit
+fi
 npm test
 npm run lint
 npm run typecheck
