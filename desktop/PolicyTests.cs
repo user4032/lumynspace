@@ -27,6 +27,10 @@ namespace Lumyn {
       Check(!DesktopPolicy.IsShellExternalUrl("https://lumyn.space/privacy-settings",DesktopPolicy.Origin),"only exact public routes leave the app");
       Check(!DesktopPolicy.IsShellExternalUrl("file:///C:/Windows/win.ini",DesktopPolicy.Origin),"native external bridge rejects local files");
       Check(DesktopPolicy.IsWindowCommand("maximize") && !DesktopPolicy.IsWindowCommand("exec"),"window bridge has a fixed command allowlist");
+      Check(DesktopPolicy.ShortcutCommand(112,false,false,false)=="help","F1 opens Lumyn support");
+      Check(DesktopPolicy.ShortcutCommand(37,true,false,false)=="back" && DesktopPolicy.ShortcutCommand(39,true,false,false)=="forward","Alt arrows navigate history");
+      Check(DesktopPolicy.ShortcutCommand(82,false,true,false)=="reload" && DesktopPolicy.ShortcutCommand(116,false,false,false)=="reload","Ctrl R and F5 reload");
+      Check(DesktopPolicy.ShortcutCommand(37,false,false,false)==null && DesktopPolicy.ShortcutCommand(82,false,false,false)==null && DesktopPolicy.ShortcutCommand(37,true,true,false)==null,"ordinary editing keys and unrelated modifiers stay untouched");
       Check(NativeFrame.EdgeHit(new Point(2,2),new Size(1280,900),6)==13,"top left resize corner");
       Check(NativeFrame.EdgeHit(new Point(1278,898),new Size(1280,900),6)==17,"bottom right resize corner");
       Check(NativeFrame.EdgeHit(new Point(640,40),new Size(1280,900),6)==1,"header controls remain client content");

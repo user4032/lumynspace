@@ -1,11 +1,10 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Minus, Square, Copy, X, Ellipsis, ArrowUpRight, Info, LifeBuoy, Shield, Scale, RefreshCw, ArrowLeft } from "lucide-react"
+import { Minus, Square, Copy, X, ArrowLeft, ArrowRight } from "lucide-react"
 import { Logo } from "./logo"
 import { desktopBridge } from "@/lib/desktop-bridge"
 import { desktopExternalUrl } from "@/lib/desktop-shell"
-import { Popover, PopoverTrigger, PopoverContent } from "./ui/popover"
 import { Tooltip, TooltipTrigger, TooltipContent } from "./ui/tooltip"
 
 export function DesktopWindowButtons() {
@@ -13,6 +12,7 @@ export function DesktopWindowButtons() {
   useEffect(()=>{
     const update = (event:Event)=>setMaximized(Boolean((event as CustomEvent).detail?.maximized))
     window.addEventListener("lumyn-window-state",update)
+    desktopBridge()?.postMessage({type:"window-command",command:"state"})
     return ()=>window.removeEventListener("lumyn-window-state",update)
   },[])
   return <div className="desktop-only desktop-window-buttons" aria-label="Керування вікном">
@@ -24,25 +24,35 @@ export function DesktopWindowButtons() {
   </div>
 }
 
-export function DesktopInfoMenu() {
-  const [open,setOpen] = useState(false)
-  return <div className="desktop-only desktop-no-drag"><Popover open={open} onOpenChange={setOpen}>
-    <PopoverTrigger aria-label="Про додаток і допомога" className="grid size-9 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Ellipsis className="size-5"/></PopoverTrigger>
-    <PopoverContent align="end" className="w-64 rounded-2xl p-2" aria-label="Про додаток і допомога">
-      <div className="px-3 py-2"><p className="text-sm font-semibold">Lumyn для Windows</p><p className="mt-1 text-xs text-muted-foreground">Інформація відкриється у браузері</p></div>
-      {[
-        {label:"Про Lumyn",href:"/about",icon:Info},{label:"Підтримка",href:"/contact#support",icon:LifeBuoy},
-        {label:"Приватність",href:"/privacy",icon:Shield},{label:"Умови та правила",href:"/terms",icon:Scale},
-      ].map(item=><a key={item.href} href={`https://lumyn.space${item.href}`} className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={()=>setOpen(false)}><item.icon className="size-4"/>{item.label}<ArrowUpRight className="ml-auto size-3.5 text-muted-foreground"/></a>)}
-      <div className="mt-1 grid grid-cols-2 gap-1 border-t pt-2">{[{command:"back",label:"Назад",icon:ArrowLeft},{command:"reload",label:"Оновити",icon:RefreshCw}].map(item=><button type="button" key={item.command} className="flex h-9 items-center justify-center gap-2 rounded-xl text-xs text-muted-foreground hover:bg-muted" onClick={()=>{desktopBridge()?.postMessage({type:"window-command",command:item.command});setOpen(false)}}><item.icon className="size-3.5"/>{item.label}</button>)}</div>
-    </PopoverContent>
-  </Popover></div>
+export function DesktopHistoryButtons() {
+  const [history,setHistory]=useState({back:false,forward:false})
+  useEffect(()=>{
+    const update=(event:Event)=>{const detail=(event as CustomEvent).detail;setHistory({back:Boolean(detail?.canGoBack),forward:Boolean(detail?.canGoForward)})}
+    window.addEventListener("lumyn-window-state",update)
+    desktopBridge()?.postMessage({type:"window-command",command:"state"})
+    return()=>window.removeEventListener("lumyn-window-state",update)
+  },[])
+  return <div className="desktop-only desktop-no-drag desktop-history-buttons" aria-label="Навігація між сторінками">
+    {[
+      {command:"back",label:"Назад",shortcut:"Alt+ArrowLeft",hint:"Alt + ←",icon:ArrowLeft,enabled:history.back},
+      {command:"forward",label:"Вперед",shortcut:"Alt+ArrowRight",hint:"Alt + →",icon:ArrowRight,enabled:history.forward},
+    ].map(item=><Tooltip key={item.command}><TooltipTrigger asChild><button type="button" aria-label={item.label} aria-keyshortcuts={item.shortcut} data-history-command={item.command} disabled={!item.enabled} className="desktop-history-button" onClick={()=>desktopBridge()?.postMessage({type:"window-command",command:item.command})}><item.icon className="size-4" strokeWidth={1.7}/></button></TooltipTrigger><TooltipContent>{item.label}<span className="ml-2 opacity-55">{item.hint}</span></TooltipContent></Tooltip>)}
+  </div>
 }
 
 export function DesktopShell() {
   useEffect(()=>{
     const bridge = desktopBridge()
     if(!bridge?.shell)return
+    const ready=()=>bridge.postMessage({type:"desktop-ready"})
+    const key=(event:KeyboardEvent)=>{
+      if(event.defaultPrevented||event.repeat||event.isComposing)return
+      const command=!event.ctrlKey&&!event.metaKey&&!event.shiftKey
+        ?event.key==="F1"&&!event.altKey?"help":event.altKey&&event.key==="ArrowLeft"?"back":event.altKey&&event.key==="ArrowRight"?"forward":event.key==="F5"&&!event.altKey?"reload":null
+        :event.ctrlKey&&!event.metaKey&&!event.altKey&&!event.shiftKey&&event.key.toLowerCase()==="r"?"reload":null
+      if(!command)return
+      event.preventDefault();bridge.postMessage({type:"window-command",command})
+    }
     const click = (event:MouseEvent)=>{
       if(event.defaultPrevented||event.button!==0)return
       const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null
@@ -53,11 +63,13 @@ export function DesktopShell() {
       bridge.postMessage({type:"open-external",url:external})
     }
     document.addEventListener("click",click,true)
-    bridge.postMessage({type:"desktop-ready"})
-    return ()=>document.removeEventListener("click",click,true)
+    window.addEventListener("keydown",key,true)
+    window.addEventListener("pageshow",ready)
+    ready()
+    return ()=>{document.removeEventListener("click",click,true);window.removeEventListener("keydown",key,true);window.removeEventListener("pageshow",ready)}
   },[])
   return <div className="desktop-only desktop-titlebar desktop-glass" data-desktop-frame>
-    <div className="flex items-center gap-2"><Logo/><span className="ml-3 border-l border-foreground/10 pl-3 text-[11px] text-muted-foreground">для Windows</span></div>
-    <div className="desktop-no-drag ml-auto flex items-center gap-2"><DesktopInfoMenu/><DesktopWindowButtons/></div>
+    <div className="flex items-center gap-5"><Logo/><DesktopHistoryButtons/></div>
+    <div className="desktop-no-drag ml-auto flex items-center gap-2"><DesktopWindowButtons/></div>
   </div>
 }

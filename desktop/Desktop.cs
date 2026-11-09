@@ -50,7 +50,15 @@ namespace Lumyn {
       return IsExternalUrl(value) && (!IsAppUrl(value,origin) || IsInformationUrl(value,origin));
     }
     public static bool IsWindowCommand(string value) {
-      return value == "minimize" || value == "maximize" || value == "close" || value == "back" || value == "reload";
+      return value == "minimize" || value == "maximize" || value == "close" || value == "back" || value == "forward" || value == "reload" || value == "help" || value == "state";
+    }
+    public static string ShortcutCommand(int key, bool alt, bool control, bool shift) {
+      if (shift) return null;
+      if (key == 112 && !alt && !control) return "help";
+      if (alt && !control && key == 37) return "back";
+      if (alt && !control && key == 39) return "forward";
+      if (!alt && ((key == 116 && !control) || (key == 82 && control))) return "reload";
+      return null;
     }
     public static bool Equal(string a, string b) {
       if (a == null || b == null || a.Length != b.Length) return false;
@@ -148,6 +156,7 @@ namespace Lumyn {
     bool smokeFinished;
     bool shellReady;
     bool smokeRunning;
+    readonly HashSet<Keys> heldShortcuts = new HashSet<Keys>();
     public AppWindow(string output, string testUrl, bool chromeTest = false) {
       Text = "Lumyn"; BackColor = Color.FromArgb(8,8,8); ForeColor = Color.White;
       Width = 1280; Height = 900; MinimumSize = new Size(720,560); StartPosition = FormStartPosition.CenterScreen;
@@ -170,10 +179,37 @@ namespace Lumyn {
       FormClosed += (sender,args) => { oauth.Dispose(); timeout.Stop(); web.Dispose(); };
       timeout.Interval = 45000; timeout.Tick += (sender,args) => FinishSmoke(false,"timeout");
       if (smokeOutput != null) timeout.Start();
-      Resize += async (sender,args) => {
-        if (!shellReady || web.CoreWebView2 == null) return;
-        try { await web.CoreWebView2.ExecuteScriptAsync("window.dispatchEvent(new CustomEvent('lumyn-window-state',{detail:{maximized:" + (WindowState == FormWindowState.Maximized ? "true" : "false") + "}}))"); } catch { }
+      Resize += (sender,args) => PublishWindowState();
+      web.KeyDown += (sender,args) => {
+        string command=DesktopPolicy.ShortcutCommand(args.KeyValue,args.Alt,args.Control,args.Shift);
+        if(command==null)return;
+        args.Handled=true;args.SuppressKeyPress=true;
+        if(heldShortcuts.Add(args.KeyCode))BeginInvoke(new Action(()=>WindowCommand(command)));
       };
+      web.KeyUp += (sender,args) => heldShortcuts.Remove(args.KeyCode);
+      Deactivate += (sender,args) => heldShortcuts.Clear();
+    }
+    async void PublishWindowState() {
+      if (!shellReady || web.CoreWebView2 == null) return;
+      var state = json.Serialize(new { maximized = WindowState == FormWindowState.Maximized, canGoBack = web.CoreWebView2.CanGoBack, canGoForward = web.CoreWebView2.CanGoForward });
+      try { await web.CoreWebView2.ExecuteScriptAsync("window.dispatchEvent(new CustomEvent('lumyn-window-state',{detail:" + state + "}))"); } catch { }
+    }
+    void WindowCommand(string command) {
+      if (!DesktopPolicy.IsWindowCommand(command)) return;
+      if (command == "minimize") WindowState = FormWindowState.Minimized;
+      else if (command == "maximize") WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
+      else if (command == "close") Close();
+      else if (command == "back" && web.CoreWebView2 != null && web.CoreWebView2.CanGoBack) web.CoreWebView2.GoBack();
+      else if (command == "forward" && web.CoreWebView2 != null && web.CoreWebView2.CanGoForward) web.CoreWebView2.GoForward();
+      else if (command == "reload" && web.CoreWebView2 != null) web.CoreWebView2.Reload();
+      else if (command == "help") External(DesktopPolicy.Origin+"/contact#support");
+      else if (command == "state") PublishWindowState();
+    }
+    protected override bool ProcessCmdKey(ref Message message, Keys keys) {
+      string command=DesktopPolicy.ShortcutCommand((int)(keys & Keys.KeyCode),(keys & Keys.Alt)!=0,(keys & Keys.Control)!=0,(keys & Keys.Shift)!=0);
+      if(command==null)return base.ProcessCmdKey(ref message,keys);
+      if((message.LParam.ToInt64() & (1L<<30))==0)BeginInvoke(new Action(()=>WindowCommand(command)));
+      return true;
     }
     protected override void OnPaintBackground(PaintEventArgs args) {
       base.OnPaintBackground(args);
@@ -222,9 +258,10 @@ namespace Lumyn {
         web.CoreWebView2.Settings.AreDevToolsEnabled = smokeOutput != null;
         web.CoreWebView2.Settings.IsStatusBarEnabled = false;
         web.CoreWebView2.Settings.IsNonClientRegionSupportEnabled = true;
-        web.CoreWebView2.Settings.UserAgent += " LumynDesktop/0.1.3";
-        string config = json.Serialize(new { port = oauth.Port, state = nonce, shell = 1, version = "0.1.3" });
+        web.CoreWebView2.Settings.UserAgent += " LumynDesktop/0.1.5";
+        string config = json.Serialize(new { port = oauth.Port, state = nonce, shell = 1, version = "0.1.5" });
         await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("if(location.origin===" + json.Serialize(origin) + "&&top===self){Object.defineProperty(window,'__LUMYN_DESKTOP__',{value:Object.freeze(" + config + "),writable:false});const mark=()=>document.documentElement.setAttribute('data-lumyn-desktop','true');if(document.documentElement)mark();else new MutationObserver((_,o)=>{if(document.documentElement){mark();o.disconnect()}}).observe(document,{childList:true,subtree:true})}");
+        web.CoreWebView2.HistoryChanged += (sender,args) => PublishWindowState();
         web.CoreWebView2.NavigationStarting += (sender,args) => {
           if (DesktopPolicy.IsInformationUrl(args.Uri,origin)) { args.Cancel = true; if (args.IsUserInitiated) External(args.Uri); else BeginInvoke(new Action(()=>web.CoreWebView2.Navigate(origin+"/login"))); return; }
           if (DesktopPolicy.IsAppUrl(args.Uri,origin)) { shellReady = false; toolbar.Visible = false; status.Text = "Завантаження…"; return; }
@@ -236,15 +273,10 @@ namespace Lumyn {
           try {
             var value = json.Deserialize<Dictionary<string,object>>(args.WebMessageAsJson);
             string type = value.ContainsKey("type") ? Convert.ToString(value["type"]) : "";
-            if (type == "desktop-ready") { shellReady = true; toolbar.Visible = false; return; }
+            if (type == "desktop-ready") { shellReady = true; toolbar.Visible = false; PublishWindowState(); return; }
             if (type == "window-command" && value.ContainsKey("command")) {
               string command = Convert.ToString(value["command"]);
-              if (!DesktopPolicy.IsWindowCommand(command)) return;
-              if (command == "minimize") WindowState = FormWindowState.Minimized;
-              else if (command == "maximize") WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
-              else if (command == "close") Close();
-              else if (command == "back" && web.CoreWebView2.CanGoBack) web.CoreWebView2.GoBack();
-              else if (command == "reload") web.CoreWebView2.Reload();
+              WindowCommand(command);
               return;
             }
             if (type == "open-external" && value.ContainsKey("url")) {
@@ -282,6 +314,14 @@ namespace Lumyn {
               await web.CoreWebView2.ExecuteScriptAsync("document.querySelector('[data-window-command=minimize]').click()"); await Task.Delay(100);
               if (WindowState != FormWindowState.Minimized) throw new Exception("Web minimize command failed");
               WindowState = FormWindowState.Normal;
+              await web.CoreWebView2.ExecuteScriptAsync("history.pushState(null,'',location.pathname+'?desktop_history_probe=1')");await Task.Delay(150);
+              if(!web.CoreWebView2.CanGoBack)throw new Exception("History back did not become available");
+              WindowCommand("back");await Task.Delay(250);
+              if(await web.CoreWebView2.ExecuteScriptAsync("location.search.includes('desktop_history_probe')")!="false")throw new Exception("History back failed");
+              if(!web.CoreWebView2.CanGoForward)throw new Exception("History forward did not become available");
+              WindowCommand("forward");await Task.Delay(250);
+              if(await web.CoreWebView2.ExecuteScriptAsync("location.search.includes('desktop_history_probe')")!="true")throw new Exception("History forward failed");
+              WindowCommand("back");await Task.Delay(250);
               string result = await web.CoreWebView2.ExecuteScriptAsync("JSON.stringify({origin:location.origin,path:location.pathname,title:document.title,bridge:!!window.__LUMYN_DESKTOP__,native:!!window.chrome.webview,windowBars:[...document.querySelectorAll('.desktop-window-buttons')].filter(e=>e.getBoundingClientRect().height>0).length})");
               var page = json.Deserialize<Dictionary<string,object>>(json.Deserialize<string>(result));
               if (Convert.ToInt32(page["windowBars"]) != 1) throw new Exception("Expected one visible integrated title bar");

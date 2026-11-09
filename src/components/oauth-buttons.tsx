@@ -45,12 +45,12 @@ export function OAuthButtons({lastMethod}:{lastMethod?:LoginMethod|null}={}) {
 
   return (
     <div className="grid gap-2">
-      <Button variant="ghost" className={OAUTH_BUTTON} disabled={disabled} onClick={() => signIn("google")}>
+      <Button data-login-provider="google" variant="ghost" className={OAUTH_BUTTON} disabled={disabled} onClick={() => signIn("google")}>
         {lastMethod==="google"&&<span className="absolute -top-2 right-2 rounded-full border bg-foreground px-2 py-0.5 text-[9px] leading-3 text-background">Востаннє використано</span>}
         {pending === "google" ? <Loader2 className="size-4 animate-spin" /> : <GoogleIcon className="size-[18px]" />}
         {t("login.oauth.google")}
       </Button>
-      <Button variant="ghost" className={OAUTH_BUTTON} disabled={disabled} onClick={() => signIn("github")}>
+      <Button data-login-provider="github" variant="ghost" className={OAUTH_BUTTON} disabled={disabled} onClick={() => signIn("github")}>
         {lastMethod==="github"&&<span className="absolute -top-2 right-2 rounded-full border bg-foreground px-2 py-0.5 text-[9px] leading-3 text-background">Востаннє використано</span>}
         {pending === "github" ? <Loader2 className="size-4 animate-spin" /> : <GitHubIcon className="size-[18px]" />}
         {t("login.oauth.github")}

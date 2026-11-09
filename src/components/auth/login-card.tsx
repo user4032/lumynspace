@@ -36,7 +36,7 @@ export function LoginCard() {
   }
 
   return (
-    <div className="w-full max-w-[360px]">
+    <div data-login-card className="w-full max-w-[360px]">
       <RecentAccount recent={recent} next={next} onForget={()=>setEmailSeed("")} onUse={last=>{
         switchMode("login")
         if(last.method==="google"||last.method==="github")void startOAuthSignIn(last.method).catch(()=>toast.error(t("login.oauthFailed")))

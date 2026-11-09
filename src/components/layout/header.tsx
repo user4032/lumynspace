@@ -14,7 +14,7 @@ import { SidebarToggle } from "./sidebar-controls"
 import { AccountMenu } from "./account-menu"
 import { FocusToggle } from "@/components/calm-controls"
 import { DesktopMenu } from "./desktop-menu"
-import { DesktopInfoMenu, DesktopWindowButtons } from "@/components/desktop-shell"
+import { DesktopHistoryButtons, DesktopWindowButtons } from "@/components/desktop-shell"
 
 export function Header({ guest = false }: { guest?: boolean }) {
   return guest ? <GuestHeader /> : <AuthenticatedHeader />
@@ -37,6 +37,7 @@ function AuthenticatedHeader() {
         <div className="flex shrink-0 items-center gap-2.5">
           <SidebarToggle openLabel={t("nav.openMenu")} closeLabel={t("nav.closeMenu")} />
           <DesktopMenu />
+          <DesktopHistoryButtons/>
           <Link href="/" aria-label={t("nav.openHome")} className="inline-flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden">
             <Logo className="max-[400px]:[&>span]:hidden" />
           </Link>
@@ -89,7 +90,6 @@ function AuthenticatedHeader() {
           </Button>
 
           <AccountMenu user={me} />
-          <DesktopInfoMenu />
           <DesktopWindowButtons />
         </div>
       </div>

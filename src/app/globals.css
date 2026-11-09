@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./liquid-glass.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -762,15 +763,6 @@
   .email-tooltip{background:rgba(26,29,36,.94)}
 }
 
-.lumyn-mega-menu {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--popover) 95%, white 5%), color-mix(in srgb, var(--popover) 84%, transparent));
-  backdrop-filter: blur(36px) saturate(135%);
-  box-shadow: inset 0 1px 0 #ffffff12, 0 24px 70px #0005, 0 4px 12px #0002;
-}
-.dark .lumyn-mega-menu {
-  background: linear-gradient(165deg, #2a2b2ef5 0%, #2a2b2ee8 38%, #45464bdf 100%);
-  color: #f3f3f5;
-}
 .desktop-only { display: none }
 html[data-lumyn-desktop] .desktop-only { display: flex }
 html[data-lumyn-desktop] [data-desktop-hide] { display: none !important }
