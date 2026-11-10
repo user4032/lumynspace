@@ -102,7 +102,7 @@ function VoiceMessage({ path, src, duration: initialDuration }: { path: string; 
   }
 
   return (
-    <div role="region" aria-label={t("chat.audioLabel")} className="flex min-w-0 max-w-full items-center gap-2 rounded-full border bg-background/60 px-2.5 py-1.5 sm:gap-2.5">
+    <div role="region" aria-label={t("chat.audioLabel")} className="chat-attachment flex min-w-0 max-w-full items-center gap-2 rounded-full border bg-background/60 px-2.5 py-1.5 sm:gap-2.5">
       <button
         type="button"
         onClick={() => void togglePlayback()}
@@ -247,7 +247,7 @@ export function MessageBody({
           url={urls[f.path] ? `${urls[f.path]}&download=${encodeURIComponent(f.name)}` : undefined}
           name={f.name}
           className={cn(
-            "flex min-w-0 items-center gap-3 rounded-xl border px-3 py-2",
+            "chat-attachment flex min-w-0 items-center gap-3 rounded-xl border px-3 py-2",
             mine ? "border-border/70 bg-background/60" : "bg-background",
             !urls[f.path] && "pointer-events-none opacity-60",
           )}

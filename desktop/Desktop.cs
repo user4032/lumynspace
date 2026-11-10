@@ -160,7 +160,7 @@ namespace Lumyn {
     public AppWindow(string output, string testUrl, bool chromeTest = false) {
       Text = "Lumyn"; BackColor = Color.FromArgb(8,8,8); ForeColor = Color.White;
       Width = 1280; Height = 900; MinimumSize = new Size(720,560); StartPosition = FormStartPosition.CenterScreen;
-      Padding = new Padding(6);
+      Padding = new Padding(1);
       Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
       smokeOutput = output; origin = testUrl == null ? DesktopPolicy.Origin : new Uri(testUrl).GetLeftPart(UriPartial.Authority);
       if (smokeOutput != null) { Opacity = 0; ShowInTaskbar = false; }
@@ -214,8 +214,7 @@ namespace Lumyn {
     protected override void OnPaintBackground(PaintEventArgs args) {
       base.OnPaintBackground(args);
       if (ClientSize.Width < 1 || ClientSize.Height < 1) return;
-      using (var brush = new System.Drawing.Drawing2D.LinearGradientBrush(ClientRectangle,Color.FromArgb(109,116,137),Color.FromArgb(25,28,37),35f))
-      using (var pen = new Pen(brush,2)) args.Graphics.DrawRectangle(pen,1,1,ClientSize.Width-3,ClientSize.Height-3);
+      using (var pen = new Pen(Color.FromArgb(42,42,46),1)) args.Graphics.DrawRectangle(pen,0,0,ClientSize.Width-1,ClientSize.Height-1);
     }
     protected override void WndProc(ref Message message) {
       if (message.Msg == 0x83 && message.WParam != IntPtr.Zero) { NativeFrame.CalculateClient(ref message,this); message.Result = IntPtr.Zero; return; }
@@ -225,7 +224,7 @@ namespace Lumyn {
         long packed = message.LParam.ToInt64();
         var point = PointToClient(new Point((short)(packed & 0xffff),(short)((packed >> 16)&0xffff)));
         int hit = WindowState == FormWindowState.Normal ? NativeFrame.EdgeHit(point,ClientSize,Math.Max(5,DeviceDpi*6/96)) : 1;
-        message.Result = new IntPtr(hit == 1 && point.Y < Padding.Top + 64*DeviceDpi/96 ? 2 : hit);
+        message.Result = new IntPtr(hit == 1 && point.Y < Padding.Top + 48*DeviceDpi/96 ? 2 : hit);
       }
     }
     void CheckChrome(GlassHeader toolbar) {
@@ -258,8 +257,8 @@ namespace Lumyn {
         web.CoreWebView2.Settings.AreDevToolsEnabled = smokeOutput != null;
         web.CoreWebView2.Settings.IsStatusBarEnabled = false;
         web.CoreWebView2.Settings.IsNonClientRegionSupportEnabled = true;
-        web.CoreWebView2.Settings.UserAgent += " LumynDesktop/0.1.5";
-        string config = json.Serialize(new { port = oauth.Port, state = nonce, shell = 1, version = "0.1.5" });
+        web.CoreWebView2.Settings.UserAgent += " LumynDesktop/0.1.6";
+        string config = json.Serialize(new { port = oauth.Port, state = nonce, shell = 1, version = "0.1.6" });
         await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("if(location.origin===" + json.Serialize(origin) + "&&top===self){Object.defineProperty(window,'__LUMYN_DESKTOP__',{value:Object.freeze(" + config + "),writable:false});const mark=()=>document.documentElement.setAttribute('data-lumyn-desktop','true');if(document.documentElement)mark();else new MutationObserver((_,o)=>{if(document.documentElement){mark();o.disconnect()}}).observe(document,{childList:true,subtree:true})}");
         web.CoreWebView2.HistoryChanged += (sender,args) => PublishWindowState();
         web.CoreWebView2.NavigationStarting += (sender,args) => {

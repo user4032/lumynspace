@@ -29,12 +29,7 @@ export function DesktopMenu() {
       <PopoverTrigger ref={trigger} aria-label="Меню Lumyn" className="group inline-flex h-10 items-center gap-3 rounded-xl px-2 outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring" data-desktop-menu-trigger>
         <Logo /><ChevronDown aria-hidden className={cn("size-3.5 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",open&&"rotate-180")} />
       </PopoverTrigger>
-      <PopoverContent align="start" sideOffset={14} className="lumyn-mega-menu max-h-(--radix-popover-content-available-height) w-[660px] max-w-[calc(100vw-32px)] gap-0 overflow-x-hidden overflow-y-auto overscroll-contain rounded-[24px] border border-white/10 p-0 shadow-2xl" aria-label="Розділи Lumyn" onPointerMove={event=>{
-        if(event.pointerType==="touch"||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return
-        const bounds=event.currentTarget.getBoundingClientRect()
-        event.currentTarget.style.setProperty("--mx",`${event.clientX-bounds.left}px`)
-        event.currentTarget.style.setProperty("--my",`${event.clientY-bounds.top}px`)
-      }} onPointerLeave={event=>{event.currentTarget.style.removeProperty("--mx");event.currentTarget.style.removeProperty("--my")}} onClick={event=>{if((event.target as Element).closest("a[href]"))setOpen(false)}}>
+      <PopoverContent align="start" sideOffset={14} className="lumyn-mega-menu max-h-(--radix-popover-content-available-height) w-[660px] max-w-[calc(100vw-32px)] gap-0 overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl border border-white/10 p-0 shadow-2xl" aria-label="Розділи Lumyn" onClick={event=>{if((event.target as Element).closest("a[href]"))setOpen(false)}}>
         <nav aria-label={t("nav.mainAria")} className="grid grid-cols-2">
           <div className="border-r border-foreground/10">
             {[groups[0],groups[2]].map(group=><MenuGroup key={group.title} group={group} items={items} pathname={pathname} />)}

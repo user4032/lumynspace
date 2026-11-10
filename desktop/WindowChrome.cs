@@ -37,14 +37,13 @@ namespace Lumyn {
     void Animate() { if (SystemInformation.IsMenuAnimationEnabled && !SystemInformation.HighContrast) animation.Start(); else { glow = hovered ? 1 : 0; Invalidate(); } }
     protected override void OnPaint(PaintEventArgs e) {
       var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
-      var area = new RectangleF(1,1,Width-3,Height-3);
-      using (var shape = GlassHeader.Round(area,12)) {
+      var area = new RectangleF(0,0,Width,Height);
+      using (var shape = GlassHeader.Round(area,1)) {
         if (SystemInformation.HighContrast) {
           using (var fill = new SolidBrush(hovered ? SystemColors.Highlight : SystemColors.Control)) g.FillPath(fill,shape);
         } else {
-          Color tint = glyph == "close" ? Color.FromArgb((int)(glow * 150) + (pressed ? 40 : 0),175,47,66) : Color.FromArgb(12 + (int)(glow * 35) + (pressed ? 18 : 0),255,255,255);
+          Color tint = glyph == "close" ? Color.FromArgb((int)(glow * 255),218,55,60) : Color.FromArgb((int)(glow * 28) + (pressed ? 18 : 0),255,255,255);
           using (var fill = new SolidBrush(tint)) g.FillPath(fill,shape);
-          using (var edge = new Pen(Color.FromArgb(18 + (int)(glow * 28),255,255,255))) g.DrawPath(edge,shape);
         }
         if (Focused && ShowFocusCues) using (var focus = new Pen(SystemInformation.HighContrast ? SystemColors.HighlightText : Color.FromArgb(170,200,217,255))) g.DrawPath(focus,shape);
       }
@@ -69,7 +68,7 @@ namespace Lumyn {
     readonly GlassButton back, reload, minimize, maximize, close;
     readonly ToolTip tips = new ToolTip { InitialDelay = 450, ReshowDelay = 450, AutoPopDelay = 6000, ShowAlways = true };
     public GlassHeader(Form owner, Label text, Action goBack, Action refresh) {
-      window = owner; status = text; Height = 64; Dock = DockStyle.Top;
+      window = owner; status = text; Height = 48; Dock = DockStyle.Top;
       SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
       back = Add("back","Назад",goBack); reload = Add("reload","Оновити",refresh);
       minimize = Add("min","Згорнути",() => window.WindowState = FormWindowState.Minimized);
@@ -95,8 +94,8 @@ namespace Lumyn {
     }
     protected override void OnLayout(LayoutEventArgs e) {
       base.OnLayout(e); if (close == null) return;
-      float scale = Height/64f; int size = (int)(36*scale), gap = (int)(6*scale), top = (Height-size)/2, right = Width-(int)(14*scale);
-      foreach (var button in new GlassButton[]{close,maximize,minimize}) { right -= size; button.SetBounds(right,top,size,size); right -= gap; }
+      float scale = Height/48f; int size = (int)(42*scale), gap = 0, top = 0, right = Width;
+      foreach (var button in new GlassButton[]{close,maximize,minimize}) { right -= size; button.SetBounds(right,top,size,Height); right -= gap; }
       back.SetBounds((int)(146*scale),top,size,size); reload.SetBounds(back.Right+gap,top,size,size);
       status.SetBounds(reload.Right+(int)(14*scale),0,Math.Max(0,right-reload.Right-(int)(28*scale)),Height);
     }
@@ -110,13 +109,8 @@ namespace Lumyn {
       var bounds = new Rectangle(0,0,width,height);
       if (highContrast) g.Clear(SystemColors.Control);
       else {
-        using (var fill = new LinearGradientBrush(bounds,Color.FromArgb(32,35,43),Color.FromArgb(14,16,21),100f)) g.FillRectangle(fill,bounds);
-        using (var glow = new GraphicsPath()) {
-          glow.AddEllipse(-60,-height*2,Math.Max(320,width*0.65f),height*4);
-          using (var light = new PathGradientBrush(glow)) { light.CenterColor = Color.FromArgb(33,175,189,228); light.SurroundColors = new Color[]{Color.Transparent}; g.FillPath(light,glow); }
-        }
-        using (var top = new Pen(Color.FromArgb(33,255,255,255))) g.DrawLine(top,1,0,width-2,0);
-        using (var bottom = new Pen(Color.FromArgb(35,198,206,230))) g.DrawLine(bottom,0,height-1,width,height-1);
+        g.Clear(Color.FromArgb(15,15,17));
+        using (var bottom = new Pen(Color.FromArgb(38,38,42))) g.DrawLine(bottom,0,height-1,width,height-1);
       }
       float s = height/64f;
       var saved = g.Save(); g.TranslateTransform(22*s,20*s); g.ScaleTransform(s,s);

@@ -8,6 +8,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { uploadChatFile, useSignedUrls, formatBytes } from "@/lib/chat-files"
 import { requestFingerprint } from "@/lib/post-request"
 import { formatVoice, messageSummary } from "./message-body"
+import { TypingIndicator } from "./typing-indicator"
 import { MessageBody } from "./message-body"
 import { StorySnapshotViewer } from "./story-reply"
 import { StoryViewer } from "@/components/stories/story-viewer"
@@ -57,20 +58,6 @@ const MOCK_REPLIES = [
   "Супер, дякую 🙌",
   "Давай завтра созвонимось і все обговоримо",
 ];
-
-function TypingDots() {
-  return (
-    <span className="chat-typing-dots inline-flex items-center gap-1.5" aria-hidden>
-      {[0, 1, 2].map((i) => (
-        <span
-          key={i}
-          className="size-1.5 rounded-full bg-muted-foreground"
-          style={{ animationDelay: `${i * 0.15}s` }}
-        />
-      ))}
-    </span>
-  );
-}
 
 const REACTIONS = ["👍", "❤️", "😂", "🔥", "😢", "🎉"] as const;
 
@@ -772,14 +759,13 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
           <AnimatePresence>
             {typing && (
               <motion.div
-                initial={{ opacity: 0, y: 6 }}
+                initial={reducedMotion?false:{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
+                transition={{duration:reducedMotion?0:.2}}
                 className="mt-2.5 flex"
               >
-                <div className="chat-bubble bubble-in ml-9 px-4 py-3" role="status" aria-label={t("chat.typing")}>
-                  <TypingDots />
-                </div>
+                <TypingIndicator className="ml-9" label={t("chat.typing")}/>
               </motion.div>
             )}
           </AnimatePresence>
