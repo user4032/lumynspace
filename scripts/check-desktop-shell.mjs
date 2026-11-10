@@ -86,6 +86,18 @@ try{
   await page.evaluate(()=>localStorage.setItem("theme","light"))
   await page.reload({waitUntil:"networkidle"})
   await page.screenshot({path:resolve(output,"desktop-chat-bubbles-light.png")})
+  for(const theme of ["light","dark"]){
+    await page.evaluate(theme=>localStorage.setItem("theme",theme),theme)
+    await page.reload({waitUntil:"networkidle"})
+    await page.locator("textarea").last().fill("**Форматування** `const value = 1` ||Прихований текст||")
+    await page.locator("textarea").last().press("Enter")
+    const formatted=page.locator(".bubble-out").filter({has:page.locator("code")}).last()
+    await formatted.locator("strong").waitFor()
+    const palette=await formatted.evaluate(e=>{const s=getComputedStyle(e);return {foreground:s.getPropertyValue("--foreground").trim(),text:s.getPropertyValue("--primary-foreground").trim()}})
+    assert.equal(palette.foreground,palette.text,`${theme}: nested code, spoiler and attachment controls use the outgoing text palette`)
+    await formatted.getByRole("button",{name:"Показати спойлер",exact:true}).click()
+    await formatted.getByRole("button",{name:"Приховати спойлер",exact:true}).waitFor()
+  }
   await phone.goto(new URL(chat,origin).href,{waitUntil:"networkidle"})
   assert.equal(await phone.locator(".message-hover-actions:visible").count(),0)
   assert.equal(await phone.locator(".desktop-window-buttons:visible").count(),0,"phone has no desktop window controls")
