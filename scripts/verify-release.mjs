@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { pathToFileURL } from "node:url"
 import {readFileSync} from "node:fs"
+import {createHash} from "node:crypto"
 const desktopRelease=JSON.parse(readFileSync(new URL("../desktop/release.json",import.meta.url),"utf8"))
 
 export async function verifyRelease(origin, release) {
@@ -36,8 +37,15 @@ export async function verifyRelease(origin, release) {
   }
   const installer=await fetch(new URL(`/api/download/windows?v=${desktopRelease.version}`,origin),{method:"HEAD",signal:AbortSignal.timeout(20000)})
   assert.equal(installer.status,200,"Windows installer available")
-  assert.equal(installer.headers.get("content-length"),String(desktopRelease.size),"installer size")
+  assert.equal(installer.headers.get("x-installer-size"),String(desktopRelease.size),"pinned installer size")
+  if(installer.headers.has("content-length"))assert.equal(installer.headers.get("content-length"),String(desktopRelease.size),"installer transport size")
   assert.equal(installer.headers.get("etag"),`"${desktopRelease.sha256}"`,"installer checksum")
+  const download=await read(`/api/download/windows?v=${desktopRelease.version}`)
+  assert.equal(download.status,200,"full installer download")
+  assert.equal(download.headers.get("content-disposition"),`attachment; filename="${desktopRelease.filename}"`,"installer filename")
+  const bytes=new Uint8Array(await download.arrayBuffer())
+  assert.equal(bytes.byteLength,desktopRelease.size,"actual installer byte length")
+  assert.equal(createHash("sha256").update(bytes).digest("hex"),desktopRelease.sha256,"actual installer byte checksum")
   const invalidQr=await fetch(new URL("/api/auth/device-link",origin),{method:"POST",headers:{"Content-Type":"application/json",Origin:new URL(process.env.NEXT_PUBLIC_SITE_URL||"https://lumyn.space").origin},body:'{"action":"poll"}',signal:AbortSignal.timeout(20000)})
   assert.equal(invalidQr.status,400,"malformed QR requests cannot issue a token")
   await invalidQr.body?.cancel()

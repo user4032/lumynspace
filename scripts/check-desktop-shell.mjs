@@ -31,6 +31,9 @@ await page.route("**/api/auth/device-link",route=>{
 })
 try{
   await page.goto(new URL("/login",origin).href,{waitUntil:"networkidle"})
+  assert.equal(await page.locator("[data-login-page]").evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(0, 0, 0)","login has a black background")
+  assert.equal(await page.locator("[data-login-page]").evaluate(e=>getComputedStyle(e).backgroundImage),"none","login has no gradient background")
+  assert.equal(await page.locator(".login-ambient").count(),0,"colored ambient blobs removed")
   await page.getByRole("img",{name:"QR-код для підключення пристрою"}).waitFor()
   assert.equal(await page.locator(".desktop-window-buttons:visible").count(),1)
   await page.getByRole("button",{name:"Розгорнути",exact:true}).click()

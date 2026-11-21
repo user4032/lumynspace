@@ -17,7 +17,6 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function LoginPage() {
   return (
     <div data-login-page className="liquid-login-scene relative isolate min-h-dvh bg-background text-foreground">
-      <div className="login-ambient" aria-hidden><i/><i/><i/></div>
       <header data-desktop-hide className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5 py-4 sm:px-8 sm:py-5">
         <Link
           href="/"
