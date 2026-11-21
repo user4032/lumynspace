@@ -256,7 +256,7 @@ export function LandingContent() {
   return (
     <div className="relative min-h-dvh">
         <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b bg-background/70 px-4 py-3 backdrop-blur-xl sm:px-6">
-          <div className="flex items-center gap-2"><Link href="/" aria-label="Lumyn — на головну"><Logo /></Link><ReturnToApp /></div>
+          <div className="flex items-center gap-2"><Link href="/" aria-label="Lumyn — на головну" className="inline-flex h-8 shrink-0 items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"><Logo /></Link><ReturnToApp /></div>
         <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" className="hidden rounded-full sm:inline-flex" asChild><Link href="/download">Завантажити</Link></Button>
             <PublicAccountMenu />
@@ -356,7 +356,7 @@ export function LandingContent() {
 
       <footer className="flex flex-wrap items-center justify-between gap-4 border-t px-5 py-5 text-xs text-muted-foreground sm:px-8">
   <Logo withWordmark={false} />
-  <div className="flex gap-4">
+  <div className="flex flex-wrap gap-4">
     <Link href="/about" className="hover:text-foreground">Про нас</Link>
     <Link href="/download" className="hover:text-foreground">Завантажити додаток</Link>
     <Link href="/contact" className="hover:text-foreground">Контакти</Link>
