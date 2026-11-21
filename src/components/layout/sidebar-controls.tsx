@@ -134,7 +134,7 @@ export function SidebarPanel({ children, title, closeLabel }: {
         {children}
       </aside>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none lg:hidden" />
+        <DialogPrimitive.Overlay className="lumyn-mobile-overlay fixed inset-0 z-50 bg-black/50 duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none lg:hidden" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           onCloseAutoFocus={(event) => {
@@ -143,7 +143,7 @@ export function SidebarPanel({ children, title, closeLabel }: {
               desktopTriggerRef.current?.focus()
             }
           }}
-          className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[calc(100%-3rem)] flex-col border-r bg-background shadow-xl outline-none duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-left data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left motion-reduce:animate-none lg:hidden"
+          className="lumyn-mobile-sheet fixed inset-y-0 left-0 z-50 flex w-72 max-w-[calc(100%-3rem)] flex-col rounded-r-3xl border-r outline-none duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-left data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left motion-reduce:animate-none lg:hidden"
           onClick={(event) => {
             if ((event.target as Element).closest("a[href]")) setMobileOpen(false)
           }}

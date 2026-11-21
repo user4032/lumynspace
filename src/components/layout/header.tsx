@@ -57,7 +57,7 @@ function AuthenticatedHeader() {
           <button
             onClick={() => setOpen(true)}
             aria-label={t("nav.searchAria")}
-            className="group flex h-9 items-center gap-2.5 rounded-full text-sm text-muted-foreground transition-colors hover:text-foreground max-sm:size-8 max-sm:justify-center sm:w-full sm:max-w-[380px] sm:bg-card/70 sm:px-4 sm:hover:bg-card"
+            className="group hidden h-9 items-center gap-2.5 rounded-full text-sm text-muted-foreground transition-colors hover:text-foreground sm:flex sm:w-full sm:max-w-[380px] sm:bg-card/70 sm:px-4 sm:hover:bg-card"
           >
             <Search className="size-4" />
             <span className="hidden flex-1 truncate text-left sm:inline">{t("nav.searchPlaceholder")}</span>

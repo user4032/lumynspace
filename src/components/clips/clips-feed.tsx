@@ -76,7 +76,7 @@ function Clip({ post, index, audio }: { post: Post; index: number; audio: ClipAu
 
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/75 to-transparent" />
 
-      <div className="absolute right-1 bottom-28 z-20 flex flex-col items-center gap-3 text-white sm:right-3">
+      <div className="absolute right-1 bottom-[calc(7rem+var(--mobile-nav-space))] z-20 flex flex-col items-center gap-3 text-white sm:right-3 md:bottom-28">
         <LightButton lit={light.lit} count={light.lights} onToggle={light.toggle} size="lg" layout="stacked" />
         <button
           type="button"
@@ -96,7 +96,7 @@ function Clip({ post, index, audio }: { post: Post; index: number; audio: ClipAu
         <ShareMenu post={post} variant="overlay" />
       </div>
 
-      <div className="absolute inset-x-0 bottom-0 z-20 p-4 pb-6 pr-20 text-white">
+      <div className="absolute inset-x-0 bottom-[var(--mobile-nav-space)] z-20 p-4 pb-6 pr-20 text-white md:bottom-0">
         <Link href={`/${post.author.username}`} className="flex items-center gap-2.5">
           <UserAvatar user={post.author} size="lg" borderless />
           <span className="min-w-0">
@@ -199,7 +199,7 @@ export function ClipsFeed({ posts }: { posts: Post[] }) {
     )
 
   return (
-    <div className="relative h-[calc(100dvh-3.5rem-4rem)] bg-black md:h-[calc(100dvh-3.5rem)]">
+    <div data-clips-page className="relative h-[calc(100dvh-3.5rem)] bg-black">
       <ClipAudioControls audio={audio} onChange={setAudio} />
       <div
         ref={containerRef}
