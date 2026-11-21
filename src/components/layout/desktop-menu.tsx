@@ -29,7 +29,7 @@ export function DesktopMenu() {
       <PopoverTrigger ref={trigger} aria-label="Меню Lumyn" className="group inline-flex h-10 items-center gap-3 rounded-xl px-2 outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring" data-desktop-menu-trigger>
         <Logo /><ChevronDown aria-hidden className={cn("size-3.5 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",open&&"rotate-180")} />
       </PopoverTrigger>
-      <PopoverContent align="start" sideOffset={14} className="lumyn-mega-menu max-h-(--radix-popover-content-available-height) w-[660px] max-w-[calc(100vw-32px)] gap-0 overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl border border-white/10 p-0 shadow-2xl" aria-label="Розділи Lumyn" onClick={event=>{if((event.target as Element).closest("a[href]"))setOpen(false)}}>
+      <PopoverContent align="start" sideOffset={14} className="lumyn-mega-menu max-h-(--radix-popover-content-available-height) w-[660px] max-w-[calc(100vw-32px)] gap-0 overflow-x-hidden overflow-y-auto overscroll-contain rounded-3xl border border-white/10 p-0 shadow-2xl" aria-label="Розділи Lumyn" onClick={event=>{if((event.target as Element).closest("a[href]"))setOpen(false)}}>
         <nav aria-label={t("nav.mainAria")} className="grid grid-cols-2">
           <div className="border-r border-foreground/10">
             {[groups[0],groups[2]].map(group=><MenuGroup key={group.title} group={group} items={items} pathname={pathname} />)}
@@ -48,7 +48,7 @@ export function DesktopMenu() {
 function MenuGroup({group,items,pathname}:{group:typeof groups[number];items:ReturnType<typeof withBadges>;pathname:string}) {
   const t = useT()
   return <section className="px-7 py-6 [&+section]:border-t [&+section]:border-foreground/10">
-    <h2 className="mb-3 text-[21px] font-semibold tracking-tight">{group.title}</h2>
+    <h2 className="mb-3 text-xl font-semibold">{group.title}</h2>
     <ul className="space-y-0.5">{group.paths.map(path=>{
       const item = items.find(item=>path==="profile"?item.me:item.href===path)
       if(!item)return null
