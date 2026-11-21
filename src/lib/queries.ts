@@ -145,15 +145,16 @@ export async function getBookmarkedPosts(): Promise<Post[]> {
   })
 }
 
-export async function listVideoPosts(limit = 30): Promise<Post[]> {
+export async function listVideoPosts(limit = 30, strict = false): Promise<Post[]> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return []
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("feed_posts")
     .select("*")
     .not("media", "eq", "[]")
     .order("created_at", { ascending: false })
     .limit(150)
+  if (error && strict) throw new Error("video_feed_unavailable")
   const rows = ((data ?? []) as FeedPostRow[]).filter((r) => {
     const media = Array.isArray(r.media) ? (r.media as { type?: string }[]) : []
     return media.some((m) => m?.type === "video")

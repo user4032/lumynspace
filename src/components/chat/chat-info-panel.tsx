@@ -32,6 +32,7 @@ export function ChatInfoPanel({
   meId,
   blocked,
   onClose,
+  embedded = false,
 }: {
   conversation: Conversation
   convId: string
@@ -39,6 +40,7 @@ export function ChatInfoPanel({
   meId: string
   blocked: boolean
   onClose: () => void
+  embedded?: boolean
 }) {
   const { t } = useI18n()
   const user = conversation.user
@@ -49,6 +51,7 @@ export function ChatInfoPanel({
   const [muted, setMuted] = useState<boolean | null>(null)
   const saved = /^[0-9a-f-]{36}$/i.test(convId)
   const isGroup = Boolean(conversation.group)
+  const panelClassName = embedded ? "flex h-full min-h-0 min-w-0 flex-col overflow-y-auto bg-background" : "absolute inset-0 z-20 flex flex-col overflow-y-auto bg-background md:static md:w-80 md:shrink-0 md:border-l"
   const [isCreator, setIsCreator] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const [kick, setKick] = useState<{ id: string; name: string } | null>(null)
@@ -154,8 +157,8 @@ export function ChatInfoPanel({
 
   if (conversation.group)
     return (
-      <aside className="absolute inset-0 z-20 flex flex-col overflow-y-auto bg-background md:static md:w-80 md:shrink-0 md:border-l">
-        <div className="flex h-14 shrink-0 items-center justify-between border-b px-4">
+      <aside data-chat-info className={panelClassName}>
+        <div className={embedded ? "hidden" : "flex h-14 shrink-0 items-center justify-between border-b px-4"}>
           <span className="text-sm font-semibold">{t("chat.groupInfo")}</span>
           <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label={t("common.close")}>
             <X />
@@ -260,8 +263,8 @@ export function ChatInfoPanel({
     )
 
   return (
-    <aside className="absolute inset-0 z-20 flex flex-col overflow-y-auto bg-background md:static md:w-80 md:shrink-0 md:border-l">
-      <div className="flex h-14 shrink-0 items-center justify-between border-b px-4">
+    <aside data-chat-info className={panelClassName}>
+      <div className={embedded ? "hidden" : "flex h-14 shrink-0 items-center justify-between border-b px-4"}>
         <span className="text-sm font-semibold">{t("chat.info")}</span>
         <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label={t("common.close")}>
           <X />
@@ -281,7 +284,7 @@ export function ChatInfoPanel({
         )}
         {user.bio && <p className="mt-2 text-sm [overflow-wrap:anywhere]"><RichText text={user.bio}/></p>}
         <p className="mt-2 text-xs text-muted-foreground">
-          {mutual === null ? "…" : mutual === 0 ? t("chat.mutualNone") : t("chat.mutualCount", { count: mutual })}
+          {mutual === null ? "" : mutual === 0 ? t("chat.mutualNone") : t("chat.mutualCount", { count: mutual })}
         </p>
         <Button asChild variant="outline" size="sm" className="mt-3">
           <Link href={`/${user.username}`}>{t("chat.profile")}</Link>
@@ -332,10 +335,10 @@ export function ChatInfoPanel({
             <Switch checked={muted} onCheckedChange={(v) => void toggleMute(v)} />
           </label>
         )}
-        <button type="button" onClick={() => block(user, !blocked)} className="flex w-full items-center gap-2 rounded-md py-2 text-sm text-destructive hover:underline">
+        <button type="button" onClick={() => block(user, !blocked)} className="flex min-h-10 w-full items-center gap-2 rounded-xl px-2 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
           <Ban className="size-4" /> {t(blocked ? "chat.unblock" : "chat.block")} @{user.username}
         </button>
-        <button type="button" onClick={() => setReportOpen(true)} className="flex w-full items-center gap-2 rounded-md py-2 text-sm text-destructive hover:underline">
+        <button type="button" onClick={() => setReportOpen(true)} className="flex min-h-10 w-full items-center gap-2 rounded-xl px-2 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
           <Flag className="size-4" /> {t("chat.report")}
         </button>
       </section>

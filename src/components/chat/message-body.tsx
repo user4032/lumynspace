@@ -214,7 +214,7 @@ export function MessageBody({
   const profileUrl = firstProfileUrl(textForEmbeds(text))
 
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div data-message-body className="flex min-w-0 flex-col gap-1.5">
       {stories.map((s) => (
         <StoryReplyCard key={s.id} story={s} mine={mine} onOpen={onOpenStory ?? (() => undefined)} />
       ))}
@@ -222,7 +222,7 @@ export function MessageBody({
         <div className={cn("grid gap-1", pics.length > 1 && "grid-cols-2")}>
           {pics.map((p) =>
             p.src ? (
-            <a key={p.key} href={p.src} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl" aria-label={t("chat.imageOpen", { name: p.name })}>
+            <a key={p.key} href={p.src} target="_blank" rel="noopener noreferrer" className="block w-fit max-w-full overflow-hidden rounded-xl" aria-label={t("chat.imageOpen", { name: p.name })}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- підписані URL, змінні розміри */}
                 <img
                   src={p.src}
@@ -230,7 +230,7 @@ export function MessageBody({
                   width={p.width}
                   height={p.height}
                   loading="lazy"
-                  className="max-h-80 w-full object-cover transition-opacity hover:opacity-90"
+                  className="chat-message-image h-auto max-h-[420px] w-auto max-w-full object-contain transition-opacity hover:opacity-90"
                 />
               </a>
             ) : (
@@ -262,7 +262,7 @@ export function MessageBody({
           <Download className="size-4 shrink-0" />
         </CachedDownload>
       ))}
-      {text && <RichText text={text} />}
+      {text && <div data-message-text><RichText text={text} /></div>}
       {profileUrl && <ProfileLinkPreview url={profileUrl} />}
     </div>
   )

@@ -29,7 +29,7 @@ function ClipPlayback({ src, audio, index }: { src: string; audio: ClipAudio; in
   return <ClipMedia src={src} audio={audio} preload={index < 2 ? "auto" : "metadata"} autoplay={autoplay} />
 }
 
-function Clip({ post, index, audio }: { post: Post; index: number; audio: ClipAudio }) {
+function Clip({ post, index, audio, embedded = false }: { post: Post; index: number; audio: ClipAudio; embedded?: boolean }) {
   const video = post.media.find((m) => m.type === "video")
   const [flash, setFlash] = useState(0)
   const [openComments, setOpenComments] = useState(false)
@@ -76,7 +76,7 @@ function Clip({ post, index, audio }: { post: Post; index: number; audio: ClipAu
 
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/75 to-transparent" />
 
-      <div className="absolute right-1 bottom-[calc(7rem+var(--mobile-nav-space))] z-20 flex flex-col items-center gap-3 text-white sm:right-3 md:bottom-28">
+      <div className={cn("absolute right-1 z-20 flex flex-col items-center gap-3 text-white sm:right-3", embedded ? "bottom-28" : "bottom-[calc(7rem+var(--mobile-nav-space))] md:bottom-28")}>
         <LightButton lit={light.lit} count={light.lights} onToggle={light.toggle} size="lg" layout="stacked" />
         <button
           type="button"
@@ -96,7 +96,7 @@ function Clip({ post, index, audio }: { post: Post; index: number; audio: ClipAu
         <ShareMenu post={post} variant="overlay" />
       </div>
 
-      <div className="absolute inset-x-0 bottom-[var(--mobile-nav-space)] z-20 p-4 pb-6 pr-20 text-white md:bottom-0">
+      <div className={cn("absolute inset-x-0 z-20 p-4 pb-6 pr-20 text-white", embedded ? "bottom-0" : "bottom-[var(--mobile-nav-space)] md:bottom-0")}>
         <Link href={`/${post.author.username}`} className="flex items-center gap-2.5">
           <UserAvatar user={post.author} size="lg" borderless />
           <span className="min-w-0">
@@ -165,7 +165,7 @@ function Clip({ post, index, audio }: { post: Post; index: number; audio: ClipAu
   )
 }
 
-export function ClipsFeed({ posts }: { posts: Post[] }) {
+export function ClipsFeed({ posts, embedded = false }: { posts: Post[]; embedded?: boolean }) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [audio, setAudio] = useState<ClipAudio>({ muted: true, volume: 1 })
 
@@ -175,16 +175,17 @@ export function ClipsFeed({ posts }: { posts: Post[] }) {
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return
       const el = containerRef.current
       if (!el) return
+      if (embedded && !(e.target instanceof Node && el.contains(e.target))) return
       e.preventDefault()
       el.scrollBy({ top: (e.key === "ArrowDown" ? 1 : -1) * el.clientHeight, behavior: "smooth" })
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [])
+  }, [embedded])
 
   if (!posts.length)
     return (
-      <div className="flex h-[calc(100dvh-3.5rem)] flex-col items-center justify-center gap-3 px-6 text-center">
+      <div className={cn("flex flex-col items-center justify-center gap-3 px-6 text-center", embedded ? "h-full" : "h-[calc(100dvh-3.5rem)]")}>
         <span className={cn("grid size-14 place-items-center rounded-2xl border bg-subtle", isMockMode && "opacity-70")}>
           <Clapperboard className="size-6 text-muted-foreground" />
         </span>
@@ -199,14 +200,16 @@ export function ClipsFeed({ posts }: { posts: Post[] }) {
     )
 
   return (
-    <div data-clips-page className="relative h-[calc(100dvh-3.5rem)] bg-black">
+    <div data-clips-page data-embedded={embedded || undefined} className={cn("relative min-h-0 bg-black", embedded ? "h-full" : "h-[calc(100dvh-3.5rem)]")}>
       <ClipAudioControls audio={audio} onChange={setAudio} />
       <div
         ref={containerRef}
-        className="no-scrollbar h-full snap-y snap-mandatory overflow-y-auto overscroll-contain"
+        tabIndex={embedded ? 0 : undefined}
+        aria-label={embedded ? "Стрічка кліпів у розмові" : undefined}
+        className="no-scrollbar h-full snap-y snap-mandatory overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70"
       >
         {posts.map((p, i) => (
-          <Clip key={p.clientKey ?? p.id} post={p} index={i} audio={audio} />
+          <Clip key={p.clientKey ?? p.id} post={p} index={i} audio={audio} embedded={embedded} />
         ))}
       </div>
     </div>

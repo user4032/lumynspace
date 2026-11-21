@@ -4,15 +4,17 @@ import { PostTextEditor } from "@/components/post-text-editor"
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { uploadChatFile, useSignedUrls, formatBytes } from "@/lib/chat-files"
 import { requestFingerprint } from "@/lib/post-request"
-import { formatVoice, messageSummary } from "./message-body"
+import { formatVoice, messageSummary, splitLegacy } from "./message-body"
 import { TypingIndicator } from "./typing-indicator"
 import { MessageBody } from "./message-body"
 import { StorySnapshotViewer } from "./story-reply"
 import { StoryViewer } from "@/components/stories/story-viewer"
 import { ChatInfoPanel } from "./chat-info-panel"
+import { ChatSidePanel, useWideChat } from "./chat-side-panel"
+import { clearSubmittedPrefix } from "@/lib/chat-composer"
 import { EmojiPicker } from "@/components/ui/emoji-picker"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -84,6 +86,9 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
   const [editText, setEditText] = useState("")
   const [savingEdit, setSavingEdit] = useState(false)
   const [infoOpen, setInfoOpen] = useState(false)
+  const wideChat = useWideChat()
+  const [sideMode, setSideMode] = useState<"profile" | "clips" | "hidden">("profile")
+  const infoButtonRef = useRef<HTMLButtonElement>(null)
   const [storyPeek, setStoryPeek] = useState<{
     story: ChatStorySnapshot
     group: StoryGroup | null
@@ -92,7 +97,13 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
   } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const [typing, setTyping] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const historyRef = useRef<HTMLDivElement>(null)
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  const followLatest = useRef(true)
+  const scrollToLatest = useCallback(() => {
+    const scroller = scrollerRef.current
+    if (scroller && followLatest.current) scroller.scrollTop = scroller.scrollHeight
+  }, [])
   const replyIdx = useRef(0);
   const blocked = useViewer((s) => s.blocked.includes(conversation.user.id));
   const { block } = useModeration();
@@ -107,8 +118,15 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
   }, [convId, isSaved, conversation.unread]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: reducedMotion?"auto":"smooth", block: "end" });
-  }, [messages.length, typing, reducedMotion]);
+    scrollToLatest()
+  }, [messages.length, typing, scrollToLatest]);
+
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined" || !historyRef.current) return
+    const observer = new ResizeObserver(scrollToLatest)
+    observer.observe(historyRef.current)
+    return () => observer.disconnect()
+  }, [scrollToLatest])
 
   useRealtime<{
     id: string;
@@ -403,7 +421,9 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
     if (sendRequest.current?.signature !== signature) sendRequest.current = { id: crypto.randomUUID(), signature }
     const requestId = sendRequest.current.id
     sendingRef.current = true
+    followLatest.current = true
     setSending(true)
+    if (!voiceAttachments) composerRef.current?.querySelector("textarea")?.focus({ preventScroll: true })
     const mine: Message = {
       id: `local-${crypto.randomUUID()}`,
       senderId: meId,
@@ -436,7 +456,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
       return;
     }
     if (!voiceAttachments) {
-      setText(current => current === submittedText ? "" : current)
+      setText(current => clearSubmittedPrefix(current, submittedText))
       setPending(current => current.filter(item => !attachments.some(sent => sent.path === item.path)))
     }
     setReplyTo(current => current?.id === reply ? null : current)
@@ -472,7 +492,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
   };
 
   return (
-    <div className="relative flex h-full min-w-0">
+    <div data-chat-thread className="relative flex h-full min-h-0 min-w-0">
     <div className="flex h-full min-w-0 flex-1 flex-col">
       <div className="flex h-14 shrink-0 items-center gap-3 border-b px-3 sm:px-4">
         <Button
@@ -533,29 +553,29 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
         </Link>
         )}
         <Button
+          ref={infoButtonRef}
           variant="ghost"
           size="icon-sm"
           aria-label={t("chat.info")}
-          aria-pressed={infoOpen}
-          onClick={() => setInfoOpen((v) => !v)}
+          aria-pressed={wideChat ? sideMode === "profile" : infoOpen}
+          onClick={() => wideChat ? setSideMode(mode => mode === "profile" ? "clips" : "profile") : setInfoOpen(value => !value)}
         >
           <Info />
         </Button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-6">
-        <div data-chat-history className="flex w-full min-w-0 flex-col gap-1">
+      <div ref={scrollerRef} data-chat-scroller onScroll={event => { const element = event.currentTarget; followLatest.current = element.scrollHeight - element.clientHeight - element.scrollTop < 80 }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6">
+        <div ref={historyRef} data-chat-history onLoadCapture={scrollToLatest} onLoadedMetadataCapture={scrollToLatest} className="flex min-h-full w-full min-w-0 flex-col justify-end gap-1">
           {timeline.map(({ message: m, day, startsDay, grouped }, i) => {
             const mine = m.senderId === meId;
+            const hasMedia = (m.attachments ?? []).some(attachment => attachment.kind === "image" || attachment.mime.startsWith("video/")) || splitLegacy(m.content).images.length > 0
             const sender = mine
               ? null
               : conversation.group?.members.find((u) => u.id === m.senderId) ?? conversation.user;
             return (
               <Fragment key={m.id}>
-              {startsDay && day && <div className="my-3 flex items-center gap-3 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-                <span className="h-px flex-1 bg-border" />
-                <time dateTime={day.key}>{day.relative === "today" ? t("chat.today") : day.relative === "yesterday" ? t("activity.yesterday") : day.label}</time>
-                <span className="h-px flex-1 bg-border" />
+              {startsDay && day && <div className="my-4 flex justify-center text-[11px] font-medium text-muted-foreground">
+                <time className="rounded-full bg-muted/60 px-3 py-1" dateTime={day.key}>{day.relative === "today" ? t("chat.today") : day.relative === "yesterday" ? t("activity.yesterday") : day.label}</time>
               </div>}
               <motion.div
                 layout="position"
@@ -579,7 +599,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                 )}
                 <div
                   className={cn(
-                    "flex min-w-0 max-w-[78%] flex-col",
+                    "chat-message-column flex min-w-0 max-w-[min(82%,36rem)] flex-col",
                     mine ? "items-end" : "items-start",
                   )}
                 >
@@ -592,7 +612,8 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                     disabled={editingId===m.id}
                     onHold={()=>setActionMessage(m)} onReply={()=>replyToMessage(m)}
                     className={cn(
-                      "chat-bubble group/msg relative min-w-0 max-w-full px-4 py-2.5 text-[14.5px] leading-relaxed [overflow-wrap:anywhere]",
+                      "chat-bubble group/msg relative min-w-0 max-w-full text-[15px] leading-normal [overflow-wrap:anywhere]",
+                      hasMedia ? "chat-bubble-media p-1" : "px-3 py-2",
                       mine ? "bubble-me bubble-out" : "bubble-in",
                       mine && grouped && "rounded-tr-md",
                       !mine && grouped && "rounded-tl-md",
@@ -664,7 +685,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                       onOpenStory={(story) => void openStory(story)}
                     />
                   )}
-                  <time dateTime={m.createdAt} className="mt-0.5 block text-right font-mono text-[10px] text-muted-foreground">
+                  <time dateTime={m.createdAt} className="chat-message-time mt-1 block text-right text-[10px] text-muted-foreground tabular-nums">
                     {formatTime(m.createdAt, locale)}
                     {m.editedAt ? ` · ${t("chat.edited")}` : ""}
                   </time>
@@ -769,7 +790,6 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
               </motion.div>
             )}
           </AnimatePresence>
-          <div ref={bottomRef} />
         </div>
       </div>
 
@@ -791,7 +811,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
           }}
           className="shrink-0 border-t p-3"
         >
-          <fieldset disabled={sending} className="min-w-0">
+          <fieldset aria-busy={sending} className="min-w-0">
           {replyTo && (
             <div className="mb-2 flex w-full min-w-0 items-center gap-2 rounded-lg border bg-subtle px-3 py-1.5 text-xs">
               <CornerUpLeft className="size-3.5 shrink-0 text-muted-foreground" />
@@ -852,7 +872,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                   size="icon-sm"
                   aria-label={t("chat.attach")}
                   className="rounded-lg"
-                  disabled={uploading}
+                  disabled={uploading || sending}
                   onClick={() => fileRef.current?.click()}
                 >
                   <Paperclip />
@@ -864,7 +884,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                   size="icon-sm"
                   aria-label={t("chat.recordVoice")}
                   className="rounded-lg"
-                  disabled={uploading}
+                  disabled={uploading || sending}
                   onClick={startRecording}
                 >
                   <Mic />
@@ -882,13 +902,14 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
                   rows={1}
                   placeholder={t("chat.messagePlaceholder")}
                   aria-label={t("chat.messageAria")}
-                  className="field-sizing-content max-h-40 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-sm outline-none placeholder:text-muted-foreground"
+                  className="field-sizing-content max-h-40 min-h-8 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-sm outline-none placeholder:text-muted-foreground"
                 />
                 <EmojiPicker onPick={(e) => setText((t) => t + e)} />
                 <Button
                   type="submit"
                   size="icon-sm"
-                  disabled={(!text.trim() && !pending.length) || uploading}
+                  disabled={(!text.trim() && !pending.length) || uploading || sending}
+                  onPointerDown={event => { if (event.button === 0) event.preventDefault() }}
                   aria-label={t("chat.send")}
                   className="rounded-lg"
                 >
@@ -903,14 +924,15 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
     </div>
       <MessageActions message={actionMessage} canEdit={Boolean(actionMessage&&actionMessage.senderId===meId&&actionMessage.content.trim()&&!actionMessage.id.startsWith("local-"))} canDelete={Boolean(actionMessage&&canDelete(actionMessage))}
         onClose={()=>setActionMessage(null)} onReply={()=>{if(actionMessage)replyToMessage(actionMessage)}} onEdit={()=>{if(actionMessage)beginEdit(actionMessage)}} onDelete={()=>{if(actionMessage)void removeMessage(actionMessage)}} onReact={emoji=>{if(actionMessage)toggleReaction(actionMessage,emoji)}} />
-      {infoOpen && (
+      {wideChat && sideMode !== "hidden" && <ChatSidePanel mode={sideMode} onModeChange={mode => { setSideMode(mode); if (mode === "hidden") infoButtonRef.current?.focus() }} conversation={conversation} convId={convId} messages={messages} meId={meId} blocked={blocked}/>}
+      {!wideChat && infoOpen && (
         <ChatInfoPanel
           conversation={conversation}
           convId={convId}
           messages={messages}
           meId={meId}
           blocked={blocked}
-          onClose={() => setInfoOpen(false)}
+          onClose={() => { setInfoOpen(false); infoButtonRef.current?.focus() }}
         />
       )}
       {storyPeek &&

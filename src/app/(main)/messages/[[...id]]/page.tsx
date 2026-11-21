@@ -67,7 +67,7 @@ async function Thread({ params }: { params: PageProps<"/messages/[[...id]]">["pa
     }
   }
   return (
-    <div className="grid h-full min-w-0 grid-cols-[minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)]">
+    <div className="grid h-full min-w-0 grid-cols-[minmax(0,1fr)] lg:grid-cols-[288px_minmax(0,1fr)] 2xl:grid-cols-[304px_minmax(0,1fr)]">
       <div className={cn("h-full min-h-0 min-w-0 border-r", conversation ? "hidden lg:block" : "block")}>
         <ConversationList conversations={conversations} activeId={conversation?.id} meId={meId} />
       </div>
