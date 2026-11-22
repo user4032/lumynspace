@@ -63,10 +63,15 @@ export async function verifyRelease(origin, release) {
   const telegram = await read("/telegram-logo.jpg")
   assert.equal(telegram.status, 200, "Telegram asset available")
   await telegram.body?.cancel()
-  const admin = await read("/admin/updates")
-  assert.ok([302, 303, 307, 308].includes(admin.status) && admin.headers.get("location")?.includes("/login"), "admin requires authentication")
-  await admin.body?.cancel()
-  for (const path of ["/projects", "/projects/new", "/settings/reports", "/settings/devices", "/settings/storage", "/admin/support", "/admin/support/00000000-0000-4000-8000-000000000001"]) {
+  for (const path of ["/admin", "/admin/updates", "/admin/users", "/admin/reports", "/admin/accessories", "/admin/support", "/admin/support/00000000-0000-4000-8000-000000000001", "/admin/unknown"]) {
+    const admin = await read(path)
+    assert.equal(admin.status, 404, `${path}: generic 404 before rendering for guests`)
+    assert.equal(admin.headers.get("location"), null, "admin routes do not disclose a login redirect")
+    assert.match(admin.headers.get("cache-control"), /no-store/, "admin denials cannot be cached")
+    const adminBody = await admin.text()
+    assert.ok(adminBody.includes("Сторінку не знайдено") && adminBody.includes("Можливо, її видалили або посилання містить помилку."), "admin denial uses the standard not-found copy")
+  }
+  for (const path of ["/projects", "/projects/new", "/settings/reports", "/settings/devices", "/settings/storage"]) {
     const response = await read(path)
     assert.ok([302,303,307,308].includes(response.status) && response.headers.get("location")?.includes("/login"), `${path}: requires authentication`)
     await response.body?.cancel()
