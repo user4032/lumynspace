@@ -1,0 +1,165 @@
+{
+  "recordedAt": "2026-11-22T00:13:46.170Z",
+  "validationDates": "2026-11-21/2026-11-22",
+  "project": "Lumyn staging",
+  "projectRef": "wzlwxqacoqjzxmkholpu",
+  "applicationRelease": "5eeb736b7ba7b0f31034f74a3f53fd72e50d564b",
+  "productionFlags": {
+    "privateMedia": false,
+    "accountDeletion": false
+  },
+  "fixtures": {
+    "synthetic": true,
+    "productionDataCopied": false,
+    "persistentUsers": 3
+  },
+  "backup": {
+    "databaseVersion": "17.12",
+    "schemas": [
+      "public",
+      "auth",
+      "storage",
+      "lumyn_private"
+    ],
+    "elapsedMs": 23149,
+    "files": [
+      {
+        "file": "database.dump",
+        "sha256": "60932079e588a6a7605b2929446c7d4060525ee337ebf9d1b30920b657bcfa7b"
+      },
+      {
+        "file": "roles.sql",
+        "sha256": "6e17105965e51417ba7ab9103515b78fefa28663511621535c4b9db20d9810c4"
+      }
+    ],
+    "objectBytes": [
+      66606
+    ],
+    "offsite": false,
+    "productionBackup": false
+  },
+  "localRestore": {
+    "databaseVersion": "17.12",
+    "loopbackOnly": true,
+    "approximateSeconds": 21.3,
+    "counts": {
+      "users": 3,
+      "profiles": 3,
+      "posts": 1,
+      "objects": 1,
+      "rls_tables": 43
+    },
+    "metadata": {
+      "relations": {
+        "rows": 89,
+        "liveHash": "30efddb41fb07463d5af7c24873071452f8db39683336b1003ade25b49110ee4",
+        "restoredHash": "30efddb41fb07463d5af7c24873071452f8db39683336b1003ade25b49110ee4",
+        "equal": true
+      },
+      "functions": {
+        "rows": 136,
+        "liveHash": "5d78ac08b0e50b319927b04a87ce4ca100b2a48c057b7bba87d29b8b7eb430d5",
+        "restoredHash": "5d78ac08b0e50b319927b04a87ce4ca100b2a48c057b7bba87d29b8b7eb430d5",
+        "equal": true
+      },
+      "policies": {
+        "rows": 197,
+        "liveHash": "cf7a214d98ee2fdf49369f5aac72ae8e6dcd04622049eac2b0cb2678244a6a2d",
+        "restoredHash": "cf7a214d98ee2fdf49369f5aac72ae8e6dcd04622049eac2b0cb2678244a6a2d",
+        "equal": true
+      },
+      "columns": {
+        "rows": 46,
+        "liveHash": "00fa349b617a068e975d66c989fe2a117328d155bef7ecd25cec6d6d7a54a9a8",
+        "restoredHash": "00fa349b617a068e975d66c989fe2a117328d155bef7ecd25cec6d6d7a54a9a8",
+        "equal": true
+      },
+      "memberships": {
+        "rows": 24,
+        "liveHash": "eb49a2afa1b157a424f85e6f1fe44cb7d61687dd31e29a417fc72f3a295d0cf9",
+        "restoredHash": "eb49a2afa1b157a424f85e6f1fe44cb7d61687dd31e29a417fc72f3a295d0cf9",
+        "equal": true
+      }
+    },
+    "fullManagedProjectRestoreVerified": false
+  },
+  "serviceRecovery": {
+    "event": "staging_fixture_recovery_passed",
+    "credentialLoginRecovered": true,
+    "privateObjectBytesRecovered": true,
+    "bytes": 66606,
+    "oldPublicBefore": 400,
+    "oldPublicAfterDelete": 400,
+    "oldPublicAfterRestore": 400,
+    "elapsedMs": 3235,
+    "fullHostedRestoreVerified": false
+  },
+  "results": {
+    "mfa": {
+      "wrongCodeRejected": true,
+      "correctCodeAccepted": true,
+      "pendingRead": 403,
+      "pendingMedia": 400,
+      "verifiedRead": 200,
+      "verifiedMedia": 200
+    },
+    "mediaProxy": {
+      "owner": 200,
+      "guest": 404,
+      "stranger": 404,
+      "range": 206,
+      "invalidRange": 416,
+      "closeFriend": 200,
+      "blocked": 404,
+      "removedFriend": 404,
+      "loggedOut": 307,
+      "expiredSignedUrl": 400
+    },
+    "deletion": {
+      "pendingDataDenied": true,
+      "pendingStorageDenied": true,
+      "falseCompletionDenied": true,
+      "storageFailureRecorded": true,
+      "authFailureRecorded": true,
+      "retryCompleted": true,
+      "attempts": 3,
+      "removedFiles": 5,
+      "authRemoved": true,
+      "otherAccountsUnaffected": true
+    },
+    "chatRealtime": {
+      "databaseSubscriptionsReady": true,
+      "senderDelivered": true,
+      "memberDelivered": true,
+      "nonmemberDenied": true,
+      "removedMemberDenied": true,
+      "removedMemberHistoryHidden": true,
+      "readReceiptRpc": true,
+      "negativeObservationWindowMs": 2500
+    }
+  },
+  "limitations": [
+    "First Realtime run had no member delivery within 15s; two follow-ups passed, final run waited for PostgreSQL subscription readiness.",
+    "Realtime negative event observation lasted 2500ms after positive delivery.",
+    "A warmed public URL returned 200 immediately after bucket closure, then 400 on later checks. Immediate CDN invalidation is unproven.",
+    "MFA over Realtime, full hosted audience matrix, video and old Next image-cache checks remain pending.",
+    "Managed-project/offsite restore, worker monitoring and physical iPhone/PWA/pilot remain pending."
+  ],
+  "localIgnoredHarnessSha256": {
+    "native-backup.mjs": "5bfad993ab815d032922833dd3714dca2cdf05af2908239d8bcb5ee5820d0c3d",
+    "native-restore.mjs": "67d2e4f95eb27af23633fd6d3a7b47dd55106454725ee1178521a0f1fea6f2a9",
+    "verify-backup-recovery.mjs": "8b5089cfe917fa6c27918cfa59489189afc303583b2f8a06440b7be18591659a",
+    "check-media-proxy.mjs": "2d3f2a1c7c9c992d866cc013e32b2ce2358b68ed6159b27246389baa10358b0e",
+    "check-mfa-http.mjs": "a63d0fbf76a224671153ffbc0d6736f533f6f9863c91841497c877779823acde",
+    "check-deletion-http.mjs": "bc915a1a839603d3fccc37e7d20c9642d9d39590ee06d2270825b444bc86d5bc",
+    "check-chat-realtime.mjs": "4a97566d761b5326ba92959f6eb582446a308f1a517e39e08d783b6b56131a11"
+  },
+  "finalStagingState": {
+    "auth_users": 3,
+    "storage_objects": 1,
+    "conversations": 0,
+    "mfa_factors": 0,
+    "completed_deletion_jobs": 1,
+    "pending_deletion_jobs": 0
+  }
+}

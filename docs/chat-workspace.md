@@ -11,3 +11,9 @@ Message padding, dates and attachment frames are more compact. Photos preserve t
 `scripts/check-chat-workspace.mjs` runs on isolated mock conversations only. It delays the real mock Server Action response, types the next draft during the delay, attempts repeated Enter, tests a failure, verifies button/keyboard focus, dock closing and switching, 1280/1440/1920px layouts, phone details, a local image fixture and scrolling after image decoding. Both themes pass. Existing layout, desktop-shell and mobile-navigation checks pass as well. The screenshots use synthetic demo conversations and a local media fixture, not real accounts or messages.
 
 The desktop installer itself is unchanged. No production database migration or privacy/deletion flag activation is required by the chat changes.
+
+## Publication
+
+Published application source: `5eeb736b7ba7b0f31034f74a3f53fd72e50d564b`. The gated Linux deployment completed tests, updates SQL scenarios, lint, typecheck, runtime dependency audit, build, Server Action continuity and candidate/local/public release verification. A separate public verification confirmed the exact release and installer bytes. Archive SHA-256: `30f57072c9500b84a0d346f787247c5ba8986edab5b06b9612fa45d3e28ddb5f`. Rollback directory: `/home/ubuntu/lumyn.before-5eeb736b7ba7b0f31034f74a3f53fd72e50d564b`. Unrelated applications were not restarted.
+
+Real chat Realtime was subsequently checked only with synthetic users in the separate hosted staging project: sender/member delivery, nonmember denial, membership revocation/history denial and the read-receipt RPC passed after PostgreSQL subscription readiness. See [staging validation](./staging-validation.md) for the initial delivery timeout and remaining service-boundary gates. These results do not imply that private production conversations were read or changed.
