@@ -20,7 +20,7 @@ test("the actual chat renders separate date headings and restarts the sender at 
       { id: "three", senderId: user.id, content: "Учора", createdAt: "2026-10-07T12:00:00Z" },
       { id: "four", senderId: user.id, content: "Зараз", createdAt: "2026-10-08T12:00:00Z" },
     ]
-    const render = (items = messages) => renderToStaticMarkup(<AppRouterContext.Provider value={router}><I18nProvider locale="uk"><ChatThread conversation={{ id: "test-thread", user, unread: 0, messages: items }} /></I18nProvider></AppRouterContext.Provider>)
+    const render = (items: import("../src/types").Message[] = messages, extra: Partial<import("../src/types").Conversation> = {}) => renderToStaticMarkup(<AppRouterContext.Provider value={router}><I18nProvider locale="uk"><ChatThread conversation={{ id: "test-thread", user, unread: 0, messages: items, ...extra }} /></I18nProvider></AppRouterContext.Provider>)
     const html = render()
     assert.equal((html.match(/dateTime="2026-10-06"/g) ?? []).length, 1)
     assert.equal((html.match(/dateTime="2026-10-07"/g) ?? []).length, 1)
@@ -30,5 +30,11 @@ test("the actual chat renders separate date headings and restarts the sender at 
     assert.ok(html.includes(">Сьогодні</time>"))
     assert.equal((html.match(/class="mb-0.5 px-1 text-xs font-medium text-muted-foreground"/g) ?? []).length, 3)
     assert.ok(!render([]).includes("Сьогодні</time>"))
+    const own = { id: "own", senderId: currentUser.id, content: "Моє повідомлення", createdAt: "2026-10-08T12:00:00Z" }
+    assert.ok(render([own]).includes('data-message-delivery="sent"'))
+    assert.ok(render([own], { peerReadAt: own.createdAt }).includes('data-message-delivery="read"'))
+    assert.ok(render([{ ...own, delivery: "failed" }]).includes('data-message-delivery="failed"'))
+    assert.ok(!render(messages).includes('data-message-delivery='), "incoming bubbles do not claim the sender's delivery status")
+    assert.ok(!render([own], { saved: true, peerReadAt: own.createdAt }).includes('data-message-delivery="read"'), "Saved has no fictitious peer reader")
   } finally { if (previous) require.cache[guard] = previous; else delete require.cache[guard] }
 })

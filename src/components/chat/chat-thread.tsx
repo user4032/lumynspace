@@ -10,6 +10,8 @@ import { useChatOutbox } from "./chat-outbox-provider"
 import { emitOutboxSent, OUTBOX_SENT, updateOutbox, type OutboxFile, type OutboxSent } from "@/lib/chat-outbox"
 import { useOutboxPreviews } from "./use-outbox-previews"
 import { ChatToolsDialog } from "./chat-tools-dialog"
+import { MessageDelivery } from "./message-delivery"
+import { useChatReceipts } from "./use-chat-receipts"
 import { listMessagePins, loadMessageContext, saveMessageToSelf, setMessagePin } from "@/lib/actions/chat-tools"
 import { formatVoice, messageSummary, splitLegacy } from "./message-body"
 import { TypingIndicator } from "./typing-indicator"
@@ -26,7 +28,6 @@ import {
   ArrowUp,
   Bookmark,
   Check,
-  Clock3,
   Clapperboard,
   CornerUpLeft,
   FileText,
@@ -45,7 +46,7 @@ import {
 import type { ChatAttachment, ChatStorySnapshot, Conversation, Message, StoryGroup } from "@/types";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
-import { deleteMessage, editMessage, markConversationRead, reactMessage } from "@/lib/actions/social";
+import { deleteMessage, editMessage, reactMessage } from "@/lib/actions/social";
 import { confirm } from "@/components/ui/confirm-dialog"
 import { getStoryThread } from "@/lib/actions/stories";
 import type { MessageReaction } from "@/types";
@@ -134,6 +135,7 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
   const timelineMessages = useMemo<Message[]>(() => [...messages, ...(!historyContext ? queued.filter(item => !messages.some(m => m.id === item.id)).map(item => ({ id: `local-${item.id}`, senderId: meId, content: item.content, createdAt: item.createdAt, replyTo: item.replyTo, delivery: item.status, deliveryError: item.error, attachments: [...item.attachments, ...item.files.map(file => ({ kind: file.type.startsWith("image/") ? "image" as const : file.type.startsWith("audio/") ? "audio" as const : "file" as const, path: file.id, name: file.name, mime: file.type, size: file.blob.size, duration: file.duration }))] })) : [])].sort((a,b) => a.createdAt.localeCompare(b.createdAt)), [messages, queued, meId, historyContext])
   const timeline = useMemo(() => buildChatTimeline(timelineMessages, now, locale), [timelineMessages, now, locale])
   const canPin = !conversation.group || conversation.createdBy === meId
+  const peerReadAt = useChatReceipts(conversation, meId, messages, scrollerRef, isSaved)
 
   useEffect(() => {
     if (isMockMode) return
@@ -173,10 +175,6 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
   }, [meId, convId, isSaved, conversation.user.id, conversation.saved, historyContext, router])
 
   useEffect(() => {
-    if (!isMockMode && isSaved && conversation.unread > 0) void markConversationRead(convId);
-  }, [convId, isSaved, conversation.unread]);
-
-  useEffect(() => {
     scrollToLatest()
   }, [timelineMessages.length, typing, scrollToLatest]);
 
@@ -209,14 +207,13 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
         attachments: row.attachments ?? [],
       };
       setMessages((m) => {
-        if (m.some((x) => x.id === row.id)) return m;
+        if (m.some((x) => x.id === row.id)) return m.map(message => message.id === row.id ? { ...message, createdAt: row.created_at } : message);
         const localIdx = m.findIndex((x) => x.id.startsWith("local-") && x.senderId === row.sender_id && x.content === row.content && (x.attachments?.length ?? 0) === (row.attachments?.length ?? 0));
         if (localIdx >= 0) return m.map((x, i) => (i === localIdx ? incoming : x));
         return [...m, incoming];
       });
       if (row.sender_id !== meId) {
         setTyping(false);
-        void markConversationRead(convId);
       }
     },
     onUpdate: (row) => {
@@ -603,6 +600,8 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
               </div>}
               <motion.div
                 data-message-id={m.id}
+                data-receipt-id={!mine && !m.delivery ? m.id : undefined}
+                data-receipt-at={!mine && !m.delivery ? m.createdAt : undefined}
                 data-highlighted={highlight === m.id ? "true" : undefined}
                 layout="position"
                 initial={
@@ -712,11 +711,11 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
                       onOpenStory={(story) => void openStory(story)}
                     />
                   )}
-                  <time dateTime={m.createdAt} className="chat-message-time mt-1 block text-right text-[10px] text-muted-foreground tabular-nums">
-                    {formatTime(m.createdAt, locale)}
-                    {m.editedAt ? ` · ${t("chat.edited")}` : ""}
-                  </time>
-                  {m.delivery && <div className="mt-1 flex max-w-64 flex-wrap items-center justify-end gap-1 text-[10px]" role="status"><Clock3 className="size-3"/><span>{m.delivery === "failed" ? "Не надіслано" : m.delivery === "sending" ? "Надсилаємо…" : "Очікує з’єднання"}</span>{m.delivery === "failed" && <button type="button" className="underline underline-offset-2" onClick={() => void outbox?.retry(m.id.slice(6))}>Повторити</button>}{m.delivery !== "sending" && <button type="button" className="ml-1 underline underline-offset-2" onClick={() => void outbox?.cancel(m.id.slice(6))}>Скасувати</button>}</div>}
+                  <div className="chat-message-time mt-1 flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-[10px] text-muted-foreground tabular-nums">
+                    <time dateTime={m.createdAt}>{formatTime(m.createdAt, locale)}{m.editedAt ? ` · ${t("chat.edited")}` : ""}</time>
+                    {mine && <MessageDelivery message={m} peerReadAt={peerReadAt} showRead={!conversation.group && !conversation.saved}/>}
+                  </div>
+                  {m.delivery && m.delivery !== "sending" && <div className="mt-1 flex max-w-64 flex-wrap items-center justify-end gap-2 text-[10px]">{m.delivery === "failed" && <button type="button" className="underline underline-offset-2" onClick={() => void outbox?.retry(m.id.slice(6))}>Повторити</button>}<button type="button" className="underline underline-offset-2" onClick={() => void outbox?.cancel(m.id.slice(6))}>Скасувати</button></div>}
 
                   <span
                     className={cn(

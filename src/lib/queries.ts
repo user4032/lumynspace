@@ -364,7 +364,7 @@ export async function listConversations(): Promise<{ meId: string | null; conver
   const ids = myRows.map((r) => r.conversation_id)
   const [convRes, membersRes, messagesRes] = await Promise.all([
     supabase.from("conversations").select("id, is_group, title, created_by, saved_for").in("id", ids),
-    supabase.from("conversation_members").select("conversation_id, user_id").in("conversation_id", ids).neq("user_id", me),
+    supabase.from("conversation_members").select("conversation_id, user_id, last_read_at").in("conversation_id", ids).neq("user_id", me),
     supabase
       .from("messages")
       .select("*")
@@ -374,7 +374,7 @@ export async function listConversations(): Promise<{ meId: string | null; conver
   ])
   const convs = (convRes.data ?? []) as { id: string; is_group: boolean; title: string | null; created_by: string; saved_for: string | null }[]
   const convById = new Map(convs.map((c) => [c.id, c]))
-  const others = (membersRes.data ?? []) as Pick<ConversationMemberRow, "conversation_id" | "user_id">[]
+  const others = (membersRes.data ?? []) as Pick<ConversationMemberRow, "conversation_id" | "user_id" | "last_read_at">[]
   const { data: profRows } = others.length
     ? await supabase.from("profiles").select(PUBLIC_PROFILE_COLUMNS).in("id", [...new Set(others.map((o) => o.user_id))])
     : { data: [] }
@@ -393,11 +393,11 @@ export async function listConversations(): Promise<{ meId: string | null; conver
     const unread = messages.filter((m) => m.senderId !== me && Date.parse(m.createdAt) > Date.parse(r.last_read_at)).length
     if (conv.saved_for === me) return [{ id: conv.id, user: { ...LIVE_PLACEHOLDER_USER, id: me, username: "", name: "Збережене" }, messages, unread: 0, saved: true, createdBy: me }]
     if (conv.is_group) {
-      return [{ id: r.conversation_id, user: memberUsers[0] ?? LIVE_PLACEHOLDER_USER, messages, unread, createdBy: conv.created_by, group: { title: conv.title ?? "Група", members: memberUsers } }]
+      return [{ id: r.conversation_id, user: memberUsers[0] ?? LIVE_PLACEHOLDER_USER, messages, unread, lastReadAt: r.last_read_at, createdBy: conv.created_by, group: { title: conv.title ?? "Група", members: memberUsers } }]
     }
     const user = memberUsers[0]
     if (!user) return []
-    return [{ id: r.conversation_id, user, messages, unread }]
+    return [{ id: r.conversation_id, user, messages, unread, lastReadAt: r.last_read_at, peerReadAt: otherMembers.find(member => member.user_id === user.id)?.last_read_at ?? null }]
   })
   const lastAt = (c: Conversation) => c.messages[c.messages.length - 1]?.createdAt ?? ""
   conversations.sort((a, b) => lastAt(b).localeCompare(lastAt(a)))

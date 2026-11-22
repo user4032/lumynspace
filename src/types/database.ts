@@ -194,6 +194,7 @@ export type MessageRow = Timestamps & {
   conversation_id: string
   sender_id: string
   content: string
+  attachments: Json
   edited_at: string | null
   reply_to?: string | null
 }

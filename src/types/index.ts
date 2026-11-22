@@ -200,6 +200,8 @@ export type Conversation = {
   group?: { title: string; members: User[] }
   createdBy?: string | null
   saved?: boolean
+  lastReadAt?: string
+  peerReadAt?: string | null
 }
 
 export type Notification = {

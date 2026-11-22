@@ -83,7 +83,7 @@ export function ChatOutboxProvider({ ownerId, children }: { ownerId: string; chi
             }
             const removed = await updateOutbox(ownerId, item.id, row => owned(row) ? null : undefined)
             if (removed && !stopped.current && current === generation.current) {
-              const detail: OutboxSent = { ownerId, recipientId: item.recipientId, conversationId: target, message: { id: result.data || item.id, senderId: ownerId, content: item.content, createdAt: result.mock ? item.createdAt : new Date().toISOString(), attachments, replyTo: item.replyTo }, mock: result.mock }
+              const detail: OutboxSent = { ownerId, recipientId: item.recipientId, conversationId: target, message: { id: result.data || item.id, senderId: ownerId, content: item.content, createdAt: result.createdAt || item.createdAt, attachments, replyTo: item.replyTo }, mock: result.mock }
               emitOutboxSent(detail)
             }
           } catch (error) {

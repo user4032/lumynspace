@@ -230,7 +230,7 @@ export async function sendMessage(
   storyId?: string | null,
   requestId?: string,
   expectedSenderId?: string
-): Promise<ActionResult<string>> {
+): Promise<ActionResult<string> & { createdAt?: string }> {
   const text = content.trim()
   if (requestId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId)) return { ok: false, error: "Некоректний ідентифікатор повідомлення" }
   if (!text && !attachments.length && !storyId) return { ok: false, error: "Порожнє повідомлення" }
@@ -313,13 +313,16 @@ export async function sendMessage(
   const { data: row, error } = await supabase
     .from("messages")
     .insert({ ...row0, ...(requestId ? { id: requestId } : {}) } as never)
-    .select("id")
+    .select("id, created_at")
     .single()
   if (error?.code === "23505" && requestId) {
     const { data: previous } = await supabase.from("messages")
-      .select("conversation_id, sender_id, content, attachments, reply_to")
+      .select("conversation_id, sender_id, content, attachments, reply_to, created_at")
       .eq("id", requestId).eq("sender_id", me).maybeSingle()
-    if (previous && requestFingerprint(previous) === requestFingerprint({ ...row0, attachments: all, reply_to: row0.reply_to ?? null })) return { ok: true, data: requestId }
+    if (previous) {
+      const { created_at, ...payload } = previous
+      if (requestFingerprint(payload) === requestFingerprint({ ...row0, attachments: all, reply_to: row0.reply_to ?? null })) return { ok: true, data: requestId, createdAt: created_at }
+    }
   }
   if (error?.code === "42501") return { ok: false, error: "Не можна написати: блокування або налаштування приватності" }
   if (error) return { ok: false, error: error.message, retryable: !error.code || ["57014", "53300", "53400", "08006", "08001", "PGRST000", "PGRST001", "PGRST002", "PGRST003"].includes(error.code) }
@@ -343,7 +346,7 @@ export async function sendMessage(
       tag: `dm:${conversationId}`,
     })
   }
-  return { ok: true, data: row.id }
+  return { ok: true, data: row.id, createdAt: row.created_at }
 }
 
 export async function startDirectConversation(otherUserId: string, expectedSenderId?: string): Promise<ActionResult<string>> {
@@ -444,19 +447,24 @@ export async function deleteMessage(messageId: string): Promise<ActionResult> {
   return { ok: false, error: rpc.error.message }
 }
 
-export async function markConversationRead(conversationId: string): Promise<ActionResult> {
+export async function markConversationRead(conversationId: string, messageId: string): Promise<ActionResult> {
+  if (![conversationId, messageId].every(id => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))) return { ok: false, error: "Повідомлення недоступне" }
   const supabase = await getSupabaseServerClient()
   if (!supabase) return { ok: true, mock: true }
   const { data } = await supabase.auth.getClaims()
   const me = data?.claims?.sub as string | undefined
   if (!me) return { ok: false, error: "Увійдіть" }
-  const rpc = await supabase.rpc("mark_conversation_read", { p_conversation: conversationId })
-  if (!rpc.error) return { ok: true }
+  const message = await supabase.from("messages").select("created_at").eq("conversation_id", conversationId).eq("id", messageId).neq("sender_id", me).maybeSingle()
+  if (message.error || !message.data) return { ok: false, error: "Повідомлення недоступне" }
+  const readAt = message.data.created_at
   const { error } = await supabase
     .from("conversation_members")
-    .update({ last_read_at: new Date().toISOString() })
+    .update({ last_read_at: readAt })
     .match({ conversation_id: conversationId, user_id: me })
-  return error ? { ok: false, error: error.message } : { ok: true }
+    .lt("last_read_at", readAt)
+  if (error) return { ok: false, error: "Не вдалося оновити прочитання" }
+  await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("recipient_id", me).eq("conversation_id", conversationId).eq("type", "message").is("read_at", null).lte("created_at", readAt)
+  return { ok: true }
 }
 
 export async function markNotificationsRead(ids?: string[]): Promise<ActionResult> {
