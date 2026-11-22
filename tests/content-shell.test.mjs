@@ -14,6 +14,7 @@ test("the active route restores the rail despite cached wide pages; focus help w
   try {
     for (const name of ["window", "document", "navigator", "HTMLElement", "HTMLInputElement", "Element", "Node", "NodeFilter", "CustomEvent", "MutationObserver", "Event", "KeyboardEvent", "MouseEvent", "DOMRect"]) expose(name, name === "window" ? dom.window : dom.window[name])
     expose("getComputedStyle", dom.window.getComputedStyle.bind(dom.window))
+    expose("self", dom.window)
     expose("requestAnimationFrame", dom.window.requestAnimationFrame.bind(dom.window))
     expose("cancelAnimationFrame", dom.window.cancelAnimationFrame.bind(dom.window))
     expose("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })

@@ -6,6 +6,7 @@ import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { UserAvatar } from "@/components/user-avatar"
 import { isMockMode } from "@/lib/env"
 import { getUserByUsername, users } from "@/lib/mock-data"
+import { ArrowLeft } from "lucide-react"
 
 export const metadata: Metadata = { title: "Читачі" }
 
@@ -25,7 +26,7 @@ async function Followers({ params }: { params: Promise<{ username: string }> }) 
     const user = getUserByUsername(handle)
     if (!user) notFound()
     const list = users.filter((u) => u.id !== user.id).slice(0, 20)
-    return <List title={`Читачі @${handle}`} users={list} />
+    return <List username={handle} users={list} />
   }
 
   const supabase = await getSupabaseServerClient()
@@ -49,13 +50,14 @@ async function Followers({ params }: { params: Promise<{ username: string }> }) 
     list = people ?? []
   }
 
-  return <List title={`Читачі @${handle}`} users={list} />
+  return <List username={handle} users={list} />
 }
 
-function List({ title, users }: { title: string; users: { id: string; username: string; display_name?: string | null; avatar_url?: string | null; name?: string }[] }) {
+function List({ username, users }: { username: string; users: { id: string; username: string; display_name?: string | null; avatar_url?: string | null; name?: string }[] }) {
   return (
     <div className="mx-auto max-w-lg px-4 py-6">
-      <h1 className="text-xl font-semibold">{title}</h1>
+      <Link href={`/${username}`} className="mb-5 inline-flex items-center gap-2 rounded text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft className="size-4" />Повернутися до профілю</Link>
+      <h1 className="text-xl font-semibold wrap-anywhere">Читачі <Link href={`/${username}`} className="underline-offset-4 hover:underline">@{username}</Link></h1>
       <div className="mt-4 divide-y">
         {users.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">Поки нікого</p>}
         {users.map((u) => (

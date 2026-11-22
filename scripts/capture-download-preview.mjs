@@ -26,6 +26,7 @@ try{
   await page.locator("textarea").last().fill("Тепер і на робочому столі ✨")
   await page.locator("textarea").last().press("Enter")
   await page.locator(".chat-typing-bubble").waitFor({state:"visible"})
+  assert.ok(await page.locator(".chat-typing-bubble").evaluate(node=>node.previousElementSibling?.getBoundingClientRect().width>=24),"Typing row includes the participant avatar")
   await page.waitForFunction(()=>getComputedStyle(document.querySelector(".chat-typing-bubble").parentElement).opacity==="1")
   await page.addStyleTag({content:"nextjs-portal{display:none!important}"})
   const output=resolve("public/images")

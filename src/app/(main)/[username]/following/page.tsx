@@ -8,6 +8,7 @@ import { UserAvatar } from "@/components/user-avatar"
 import { isMockMode } from "@/lib/env"
 import { getUserByUsername, users } from "@/lib/mock-data"
 import type { User } from "@/types"
+import { ArrowLeft } from "lucide-react"
 
 type ListUser = Pick<User, "id" | "username" | "name" | "avatarUrl">
 
@@ -41,7 +42,7 @@ async function Following({ params }: { params: PageProps<"/[username]/following"
       .filter((u) => u.id !== user.id)
       .slice(0, 15)
       .map((u) => ({ id: u.id, username: u.username, name: u.name, avatarUrl: u.avatarUrl }))
-    return <List title={`@${handle} читає`} users={list} />
+    return <List username={handle} users={list} />
   }
 
   const supabase = await getSupabaseServerClient()
@@ -56,6 +57,7 @@ async function Following({ params }: { params: PageProps<"/[username]/following"
   if (profile.hide_following && !isMe) {
     return (
       <div className="mx-auto max-w-lg px-4 py-12 text-center">
+        <Link href={`/${handle}`} className="mb-5 inline-flex items-center gap-2 text-sm hover:underline"><ArrowLeft className="size-4" />Повернутися до профілю</Link>
         <p className="text-sm text-muted-foreground">Цей користувач приховав список тих, кого читає.</p>
       </div>
     )
@@ -77,13 +79,14 @@ async function Following({ params }: { params: PageProps<"/[username]/following"
       avatarUrl: p.avatar_url ?? undefined,
     }))
 
-  return <List title={`@${handle} читає`} users={list} />
+  return <List username={handle} users={list} />
 }
 
-function List({ title, users }: { title: string; users: ListUser[] }) {
+function List({ username, users }: { username: string; users: ListUser[] }) {
   return (
     <div className="mx-auto max-w-lg px-4 py-6">
-      <h1 className="text-xl font-semibold">{title}</h1>
+      <Link href={`/${username}`} className="mb-5 inline-flex items-center gap-2 rounded text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft className="size-4" />Повернутися до профілю</Link>
+      <h1 className="text-xl font-semibold wrap-anywhere">Читає <Link href={`/${username}`} className="underline-offset-4 hover:underline">@{username}</Link></h1>
       <div className="mt-4 divide-y">
         {users.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">Поки нікого</p>}
         {users.map((u) => (

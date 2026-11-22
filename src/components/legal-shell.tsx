@@ -6,6 +6,7 @@ import { Logo } from "@/components/logo"
 import { ThemeSwitcher, useMounted } from "@/components/theme-toggle"
 import { PublicAccountProvider, PublicAccountMenu, ReturnToApp, usePublicAccount } from "@/components/public-account"
 import { cn } from "@/lib/utils"
+import { useScrolledHeader } from "@/hooks/use-scrolled-header"
 
 const PAGES = [
   { href: "/about", label: "Про нас" },
@@ -48,13 +49,14 @@ export function LegalShell({ children }: { children: React.ReactNode }) {
 }
 
 export function LegalShellContent({ children }: { children: React.ReactNode }) {
+  const header = useScrolledHeader()
   const pathname = usePathname()
   const mounted = useMounted()
   const account = usePublicAccount()
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur-xl">
+      <header ref={header} className="welcome-header sticky top-0 z-20">
         <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <div className="flex shrink-0 items-center gap-2">
           <Link href="/" aria-label="Lumyn — на головну" className="inline-flex shrink-0 items-center">

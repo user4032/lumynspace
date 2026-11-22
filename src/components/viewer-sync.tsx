@@ -66,6 +66,8 @@ export function ViewerSync() {
           username: self.username,
           name: self.name,
           bio: self.bio,
+          location: self.location ?? "",
+          website: self.website ?? "",
           status: self.status,
           statusExpiresAt: self.statusExpiresAt ?? null,
           statusIcon: iconRes.error ? null : ((iconRes.data as { status_icon?: string | null } | null)?.status_icon ?? null),

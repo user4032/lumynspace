@@ -14,7 +14,6 @@ import {
   Mail,
   MapPin,
   MoreHorizontal,
-  Palette,
   Pencil,
   Quote,
   Repeat2,
@@ -32,7 +31,6 @@ import { PostCard } from "@/components/feed/post-card"
 import { PhotoLightbox } from "@/components/feed/photo-lightbox"
 import { formatCount, formatFullDate, formatJoined, plural } from "@/lib/format"
 import { Hint } from "@/components/ui/tooltip"
-import { RichText } from "@/components/feed/rich-text"
 import { cn } from "@/lib/utils"
 import { accentVars, DEFAULT_ACCENT } from "@/lib/accent"
 import { profileThemeAmbientVars, profileThemeVars } from "@/lib/profile-theme"
@@ -54,6 +52,8 @@ import { setCloseFriend } from "@/lib/actions/viewer"
 import { isMockMode } from "@/lib/env"
 import { FollowButton } from "./follow-button"
 import { ProfileBanner } from "./profile-banner"
+import { ProfileBio } from "./profile-bio"
+import { profileWebsite } from "@/lib/profile-details"
 import { NowPlaying, TopFour } from "./profile-widgets"
 import { LastfmNow } from "./lastfm-now"
 import { useI18n } from "@/lib/i18n/context"
@@ -193,20 +193,7 @@ export function ProfileView({
     <div data-profile-page style={{ ...accentVars(accent), ...profileThemeAmbientVars(user.profileTheme) }} className="[--brand:var(--accent-user)] [--brand-foreground:var(--accent-user-fg)]">
       <div className="profile-hero" data-themed={!!user.profileTheme || undefined}>
       <section data-profile-theme={!!user.profileTheme || undefined} style={profileThemeVars(user.profileTheme)}>
-      <ProfileBanner style={user.bannerStyle ?? "aurora"} coverUrl={user.coverUrl} themed={!!user.profileTheme}>
-        {isMe && (
-          <Button
-            variant="secondary"
-            size="xs"
-            asChild
-            className="absolute right-3 bottom-3 border-white/20 bg-black/40 text-white backdrop-blur hover:bg-black/60"
-          >
-            <Link href="/settings#style">
-              <Palette /> Стиль профілю
-            </Link>
-          </Button>
-        )}
-      </ProfileBanner>
+      <ProfileBanner style={user.bannerStyle ?? "aurora"} coverUrl={user.coverUrl} themed={!!user.profileTheme} />
 
       <div className="px-4 pb-4">
         <div className="flex items-end justify-between">
@@ -247,7 +234,7 @@ export function ProfileView({
 
         <div className="mt-3">
           <h1 className="flex items-center gap-1.5 text-[22px] leading-tight font-semibold tracking-[-0.02em]">
-            {user.name}
+            <span className="min-w-0 wrap-anywhere">{user.name}</span>
             {user.verified && <VerifiedBadge className="size-[18px]" />}
             {user.isPrivate && <Lock className="size-4 text-muted-foreground" aria-label="Приватний акаунт" />}
           </h1>
@@ -277,18 +264,18 @@ export function ProfileView({
           </motion.p>
         )}
 
-        {!isBlocked && user.bio && <p className="mt-3 text-[15px] leading-relaxed"><RichText text={user.bio}/></p>}
+        {!isBlocked && user.bio && <ProfileBio text={user.bio} name={user.name} />}
 
         {!isBlocked && (
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
             {user.location && (
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="size-4" /> {user.location}
+              <span className="inline-flex min-w-0 max-w-full items-start gap-1.5 wrap-anywhere">
+                <MapPin className="mt-0.5 size-4 shrink-0" /> {user.location}
               </span>
             )}
-            {user.website && (
-              <a href={`https://${user.website}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[var(--accent-user)] hover:underline">
-                <Link2 className="size-4" /> {user.website}
+            {user.website && profileWebsite(user.website) && (
+              <a href={profileWebsite(user.website)!} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-flex min-w-0 max-w-full items-start gap-1.5 text-[var(--accent-user)] hover:underline">
+                <Link2 className="mt-0.5 size-4 shrink-0" /><span className="min-w-0 wrap-anywhere">{user.website.replace(/^https?:\/\//i, "").replace(/\/$/, "")}</span>
               </a>
             )}
             <Hint content={formatFullDate(user.joinedAt)}><span tabIndex={0} className="group/joindate inline-flex items-center gap-1.5">

@@ -30,8 +30,8 @@ export function DownloadView(){
       </div>
       <figure data-surface-reveal className="download-preview">
         <div className="download-previewImage">
-          <Image src="/images/desktop-chat-dark.webp" width={1280} height={800} alt="Lumyn для Windows: список розмов, повідомлення та поле введення" className="download-darkImage" unoptimized loading="eager"/>
-          <Image src="/images/desktop-chat-light.webp" width={1280} height={800} alt="Світла тема Lumyn для Windows зі списком розмов і відкритим чатом" className="download-lightImage" unoptimized loading="eager"/>
+          <Image src="/images/desktop-chat-dark.webp?v=20261122-profile" width={1280} height={800} alt="Lumyn для Windows: чат, профіль співрозмовника й ава біля індикатора набору" className="download-darkImage" unoptimized loading="eager"/>
+          <Image src="/images/desktop-chat-light.webp?v=20261122-profile" width={1280} height={800} alt="Світла тема Lumyn для Windows з відкритим чатом і профілем співрозмовника" className="download-lightImage" unoptimized loading="eager"/>
         </div>
         <figcaption>Інтерфейс Lumyn для Windows · демонстраційна розмова</figcaption>
       </figure>

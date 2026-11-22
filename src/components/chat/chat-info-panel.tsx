@@ -1,6 +1,6 @@
 "use client"
 
-import { RichText } from "@/components/feed/rich-text"
+import { ProfileBio } from "@/components/profile/profile-bio"
 import { profileThemeVars } from "@/lib/profile-theme"
 
 import Link from "next/link"
@@ -285,7 +285,7 @@ export function ChatInfoPanel({
             <span className="truncate">{user.status}</span>
           </p>
         )}
-        {user.bio && <p className="mt-2 text-sm [overflow-wrap:anywhere]"><RichText text={user.bio}/></p>}
+        {user.bio && <ProfileBio text={user.bio} name={user.name} />}
         <p className="mt-2 text-xs text-muted-foreground">
           {mutual === null ? "" : mutual === 0 ? t("chat.mutualNone") : t("chat.mutualCount", { count: mutual })}
         </p>

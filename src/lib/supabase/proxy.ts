@@ -3,15 +3,25 @@ import { createServerClient } from "@supabase/ssr"
 import type { Database } from "@/types/database"
 import { isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env"
 import { sessionRevoked } from "@/lib/device-sessions"
+import { notFoundDocument } from "@/lib/not-found"
 
 const PUBLIC_PATHS = ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/login", "/auth", "/welcome", "/download", "/api", "/design", "/post", "/embed", "/terms", "/privacy", "/about", "/contact", "/guidelines", "/updates", "/demo"]
+
+function adminNotFound(response: NextResponse) {
+  const missing = new NextResponse(notFoundDocument(), { status: 404, headers: { "Content-Type": "text/html; charset=utf-8" } })
+  missing.headers.set("Cache-Control", "private, no-store")
+  missing.headers.set("X-Robots-Tag", "noindex, nofollow")
+  response.cookies.getAll().forEach(cookie => missing.cookies.set(cookie))
+  return missing
+}
 
 const CRAWLER_RE =
   /(telegrambot|discordbot|twitterbot|facebookexternalhit|facebot|slackbot|linkedinbot|pinterestbot|redditbot|applebot|googlebot|bingbot|yandexbot|duckduckbot|baiduspider|semrushbot|ahrefsbot|embedly|whatsapp|skypeuripreview|vkshare|mastodon|misskey|bluesky)/i
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request })
-  if (!isSupabaseConfigured) return response
+  const adminPath = /^\/admin(?:\/|$)/i.test(request.nextUrl.pathname)
+  if (!isSupabaseConfigured) return adminPath ? adminNotFound(response) : response
 
   const supabase = createServerClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
     cookies: {
@@ -39,12 +49,18 @@ export async function updateSession(request: NextRequest) {
     const status = await supabase.rpc("my_session_status")
     if (status.data === false || sessionRevoked(status.error)) {
       await supabase.auth.signOut({ scope: "local" })
+      if (adminPath) return adminNotFound(response)
       const url = request.nextUrl.clone()
       url.pathname = "/login"; url.search = "?reason=session-ended"
       const redirect = NextResponse.redirect(url)
       response.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie))
       return redirect
     }
+  }
+  if (adminPath) {
+    if (!data?.claims?.sub) return adminNotFound(response)
+    const admin = await supabase.rpc("is_admin")
+    if (admin.error || admin.data !== true) return adminNotFound(response)
   }
   const crawler = CRAWLER_RE.test(request.headers.get("user-agent") ?? "")
   if (!data?.claims?.sub && !crawler && !PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`))) {

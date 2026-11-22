@@ -4,12 +4,15 @@ import { ThemeProvider } from "next-themes"
 import { MotionConfig } from "framer-motion"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Toaster } from "@/components/ui/sonner"
+import { Suspense } from "react"
+import { NavigationHistory } from "@/components/layout/navigation-history"
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
       <MotionConfig reducedMotion="user">
         <TooltipProvider>
+          <Suspense fallback={null}><NavigationHistory /></Suspense>
           {children}
           <Toaster position="bottom-right" />
         </TooltipProvider>

@@ -15,6 +15,8 @@ export type ViewerState = {
     username: string
     name: string
     bio: string
+    location?: string
+    website?: string
     status: string
     statusExpiresAt: string | null
     statusIcon?: string | null
@@ -49,6 +51,8 @@ const DEMO_VIEWER: ViewerState = {
     username: currentUser.username,
     name: currentUser.name,
     bio: currentUser.bio,
+    location: currentUser.location ?? "",
+    website: currentUser.website ?? "",
     status: currentUser.status,
     statusExpiresAt: currentUser.statusExpiresAt ?? null,
     accentColor: currentUser.accentColor ?? DEFAULT_ACCENT,
@@ -222,6 +226,8 @@ export function useMe(): User {
     username: profile.username,
     name: profile.name,
     bio: profile.bio,
+    location: profile.location ?? self?.location,
+    website: profile.website ?? self?.website,
     status: profile.status,
     statusExpiresAt: profile.statusExpiresAt,
     statusIcon: profile.statusIcon ?? null,

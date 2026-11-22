@@ -130,6 +130,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
   } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const [typing, setTyping] = useState(false);
+  const [typingUserId, setTypingUserId] = useState<string | null>(null);
   const historyRef = useRef<HTMLDivElement>(null)
   const scrollerRef = useRef<HTMLDivElement>(null)
   const followLatest = useRef(true)
@@ -292,7 +293,10 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
 
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingSent = useRef(0);
-  const notifyTyping = useTypingChannel(isSaved && !isMockMode ? convId : "", meId, () => {
+  const typingUser = conversation.group ? conversation.group.members.find(user => user.id === typingUserId) ?? (isMockMode ? conversation.group.members[0] : undefined) : conversation.user;
+  const notifyTyping = useTypingChannel(isSaved && !isMockMode ? convId : "", meId, (userId) => {
+    if (conversation.group ? !conversation.group.members.some(user => user.id === userId) : conversation.user.id !== userId) return;
+    setTypingUserId(userId);
     setTyping(true);
     if (typingTimer.current) clearTimeout(typingTimer.current);
     typingTimer.current = setTimeout(() => setTyping(false), 3000);
@@ -934,9 +938,10 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{duration:reducedMotion?0:.2}}
-                className="mt-2.5 flex"
+                className="mt-2.5 flex items-end gap-2"
               >
-                <TypingIndicator className="ml-9" label={t("chat.typing")}/>
+                {typingUser && <UserAvatar user={typingUser} size="sm" className="size-7 shrink-0" />}
+                <TypingIndicator label={typingUser ? `${typingUser.name}: ${t("chat.typing")}` : t("chat.typing")}/>
               </motion.div>
             )}
           </AnimatePresence>

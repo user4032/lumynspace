@@ -1,0 +1,28 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import Module,{createRequire} from 'node:module'
+
+test('admin routes fail closed before rendering for guests, non-admins, RPC errors and ended sessions',async()=>{
+ const require=createRequire(import.meta.url),originals=new Map()
+ const mock=(name,exports)=>{const path=require.resolve(name);originals.set(path,require.cache[path]);const stub=new Module(path);stub.exports=exports;stub.loaded=true;require.cache[path]=stub}
+ let signedIn=false,admin=false,rpcError=false,active=true,adminCalls=0
+ const client={auth:{getClaims:async()=>({data:signedIn?{claims:{sub:'owner'}}:null}),signOut:async()=>({error:null})},rpc:async name=>name==='my_session_status'?{data:active,error:null}:(adminCalls++,{data:admin,error:rpcError?{message:'unavailable'}:null})}
+ mock('../src/lib/env.ts',{isSupabaseConfigured:true,SUPABASE_URL:'https://staging.invalid',SUPABASE_ANON_KEY:'synthetic'})
+ mock('@supabase/ssr',{createServerClient:()=>client})
+ try{
+  const {NextRequest}=await import('next/server'),{updateSession}=await import('../src/lib/supabase/proxy.ts')
+  for(const path of ['/admin','/admin/users','/admin/report','/admin/support/ticket','/admin/accessories','/admin/anything','/ADMIN/reports']){
+   const response=await updateSession(new NextRequest('https://lumyn.invalid'+path))
+   assert.equal(response.status,404);assert.equal(response.headers.get('x-middleware-rewrite'),null);assert.match(response.headers.get('cache-control'),/no-store/);assert.equal(response.headers.get('location'),null);assert.ok((await response.text()).includes('Сторінку не знайдено'))
+  }
+  assert.equal(adminCalls,0)
+  signedIn=true
+  assert.equal((await updateSession(new NextRequest('https://lumyn.invalid/admin/users'))).status,404)
+  admin=true;rpcError=true
+  assert.equal((await updateSession(new NextRequest('https://lumyn.invalid/admin/users'))).status,404)
+  rpcError=false
+  assert.equal((await updateSession(new NextRequest('https://lumyn.invalid/admin/users'))).headers.get('x-middleware-next'),'1')
+  active=false
+  assert.equal((await updateSession(new NextRequest('https://lumyn.invalid/admin/users'))).status,404)
+ }finally{for(const[path,value]of originals){if(value)require.cache[path]=value;else delete require.cache[path]}}
+})

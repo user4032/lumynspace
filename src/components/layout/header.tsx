@@ -15,6 +15,7 @@ import { AccountMenu } from "./account-menu"
 import { FocusToggle } from "@/components/calm-controls"
 import { DesktopMenu } from "./desktop-menu"
 import { DesktopHistoryButtons, DesktopWindowButtons } from "@/components/desktop-shell"
+import { useScrolledHeader } from "@/hooks/use-scrolled-header"
 
 export function Header({ guest = false }: { guest?: boolean }) {
   return guest ? <GuestHeader /> : <AuthenticatedHeader />
@@ -26,13 +27,14 @@ function GuestHeader() {
 }
 
 function AuthenticatedHeader() {
+  const header = useScrolledHeader()
   const { setOpen } = useCommandMenu()
   const me = useMe()
   const unread = useUnreadCounts(null)
   const t = useT()
 
   return (
-    <header data-app-header className="desktop-glass sticky top-0 z-40 border-b bg-background/75 backdrop-blur-xl supports-backdrop-filter:bg-background/60">
+    <header ref={header} data-app-header className="welcome-header desktop-glass sticky top-0 z-40">
       <div className="flex h-14 items-center gap-3 px-4">
         <div className="flex shrink-0 items-center gap-2.5">
           <SidebarToggle openLabel={t("nav.openMenu")} closeLabel={t("nav.closeMenu")} />
@@ -89,7 +91,7 @@ function AuthenticatedHeader() {
             </Link>
           </Button>
 
-          <AccountMenu user={me} />
+          <AccountMenu user={me} showName />
           <DesktopWindowButtons />
         </div>
       </div>

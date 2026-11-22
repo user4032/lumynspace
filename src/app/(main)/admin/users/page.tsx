@@ -22,7 +22,8 @@ type Row = {
   created_at: string
 }
 
-export default function AdminUsersPage({ searchParams }: PageProps<"/admin/users">) {
+export default async function AdminUsersPage({ searchParams }: PageProps<"/admin/users">) {
+  await requireAdmin()
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <AdminNav active="users" />

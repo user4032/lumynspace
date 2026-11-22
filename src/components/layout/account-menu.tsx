@@ -31,7 +31,7 @@ export function AccountMenu({ user, showName = false }: { user: User; showName?:
   return (
           <DropdownMenu>
             <DropdownMenuTrigger aria-label={user.username ? `Меню акаунта @${user.username}` : "Меню акаунта"} className="ml-1.5 inline-flex max-w-40 items-center gap-2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <UserAvatar user={user} size="md" className="size-8" />{showName && <span className="max-w-16 truncate text-xs font-medium sm:max-w-28">{user.username ? `@${user.username}` : user.name}</span>}
+              <UserAvatar user={user} size="md" className="size-8" />{showName && <span data-account-name className="hidden max-w-28 truncate text-xs font-medium sm:block">{user.name || user.username}</span>}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
               <DropdownMenuLabel className="px-2 py-2">

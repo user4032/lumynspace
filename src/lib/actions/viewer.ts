@@ -7,6 +7,7 @@ import type { ActionResult } from "./posts"
 import { isStatusIconKey } from "@/components/status-icon"
 import { validBirthYear } from "@/lib/birth-year"
 import { readProfileTheme, type ProfileTheme } from "@/lib/profile-theme"
+import { profileWebsite } from "@/lib/profile-details"
 
 const mockDelay = (ms = 250) => new Promise((r) => setTimeout(r, ms))
 
@@ -30,6 +31,8 @@ const HEX_RE = /^#[0-9a-f]{6}$/
 export async function updateProfile(input: {
   name?: string
   bio?: string
+  location?: string
+  website?: string
   status?: string
   statusExpiresAt?: string | null
   statusIcon?: string | null
@@ -42,6 +45,9 @@ export async function updateProfile(input: {
   avatarUrl?: string | null
   coverUrl?: string | null
 }, expectedOwner?: string): Promise<ActionResult> {
+  if (input.location !== undefined && (typeof input.location !== "string" || input.location.trim().length > 60)) return { ok: false, error: "Місце має містити не більше 60 символів" }
+  const website = input.website !== undefined ? profileWebsite(input.website) : undefined
+  if (website === null) return { ok: false, error: "Вкажіть коректний сайт (http або https), до 120 символів" }
   if (input.accentColor && !HEX_RE.test(input.accentColor)) return { ok: false, error: "Колір має бути у форматі #rrggbb" }
   if (input.profileTheme !== undefined && input.profileTheme !== null && !readProfileTheme(input.profileTheme)) return { ok: false, error: "Перевірте кольори палітри та напрямок градієнта (0–360°)" }
   if (input.top4 && input.top4.length > 4) return { ok: false, error: "Не більше 4 людей у топі" }
@@ -55,6 +61,8 @@ export async function updateProfile(input: {
   const patch: Partial<ProfileRow> = {}
   if (input.name !== undefined) patch.display_name = input.name.slice(0, 50)
   if (input.bio !== undefined) patch.bio = input.bio.slice(0, 300)
+  if (input.location !== undefined) patch.location = input.location.trim()
+  if (website !== undefined) patch.website = website
   if (input.status !== undefined) patch.status = input.status.slice(0, 140)
   if (input.statusExpiresAt !== undefined) patch.status_expires_at = input.statusExpiresAt
   if (input.accentColor) patch.accent_color = input.accentColor

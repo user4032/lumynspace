@@ -11,7 +11,7 @@ import { isMockMode } from "@/lib/env"
 const byId = new Map<string, User>(isMockMode ? [currentUser, ...users].map((u) => [u.id, u]) : [])
 export const resolveUsers = (ids: string[] | undefined, pool: User[] = []) => {
   const fromPool = new Map(pool.map((u) => [u.id, u]))
-  return (ids ?? []).map((id) => fromPool.get(id) ?? byId.get(id)).filter((u): u is User => Boolean(u)).slice(0, 4)
+  return [...new Set(ids ?? [])].map((id) => fromPool.get(id) ?? byId.get(id)).filter((u): u is User => Boolean(u)).slice(0, 4)
 }
 
 export function TopFour({ ids, pool }: { ids?: string[]; pool?: User[] }) {
@@ -21,9 +21,9 @@ export function TopFour({ ids, pool }: { ids?: string[]; pool?: User[] }) {
   return (
     <section className="rounded-xl border bg-card/60 p-3">
       <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        <span className="font-mono text-[var(--accent-user)]">04</span> Топ-4
+        Топ-{list.length}
       </h3>
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }}>
         {list.map((u, i) => (
           <motion.div
             key={u.id}

@@ -157,6 +157,8 @@ export function SettingsView() {
   const saveLater = useDebouncedSave(me.id)
   const [name, setName] = useState(profile.name)
   const [bio, setBio] = useState(profile.bio)
+  const [location, setLocation] = useState(profile.location ?? me.location ?? "")
+  const [website, setWebsite] = useState(profile.website ?? me.website ?? "")
   const [status, setStatus] = useState(profile.status)
   const [statusIcon, setStatusIcon] = useState<string | null>(profile.statusIcon ?? null)
   const [expiry, setExpiry] = useState<ExpiryKey>(profile.statusExpiresAt ? "4h" : "never")
@@ -168,6 +170,8 @@ export function SettingsView() {
     const t = setTimeout(() => {
       setName(profile.name)
       setBio(profile.bio)
+      setLocation(profile.location ?? "")
+      setWebsite(profile.website ?? "")
       setStatus(profile.status)
       setStatusIcon(profile.statusIcon ?? null)
       setTrack(profile.nowPlaying ?? { title: "", artist: "" })
@@ -185,10 +189,9 @@ export function SettingsView() {
   const saveProfile = async () => {
     const opt = EXPIRY.find((e) => e.value === expiry)!
     const statusExpiresAt = status.trim() && opt.ms ? new Date(now + opt.ms).toISOString() : null
-    const patch = { name: name.trim() || profile.name, bio, status: status.trim(), statusExpiresAt, statusIcon: status.trim() ? statusIcon : null }
-    viewerActions.updateProfile(patch)
+    const patch = { name: name.trim() || profile.name, bio, location: location.trim(), website: website.trim(), status: status.trim(), statusExpiresAt, statusIcon: status.trim() ? statusIcon : null }
     const res = await updateProfile(patch, me.id)
-    if (res.ok) toast.success(t("settings.profile.saved"), { description: res.mock && isMockMode ? t("settings.profile.savedDemo") : undefined })
+    if (res.ok) { viewerActions.updateProfile(patch); toast.success(t("settings.profile.saved"), { description: res.mock && isMockMode ? t("settings.profile.savedDemo") : undefined }) }
     else toast.error(res.error)
   }
 
@@ -255,6 +258,10 @@ export function SettingsView() {
             <Label htmlFor="bio">{t("settings.profile.bio")}</Label>
             <FormattedTextarea id="bio" value={bio} onValueChange={setBio} maxLength={300} className="min-h-24" />
           </div>
+          <fieldset className="grid min-w-0 gap-4 rounded-xl bg-subtle p-4 sm:col-span-2 sm:grid-cols-2"><legend className="px-1 text-sm font-medium">Деталі профілю</legend>
+            <div className="grid min-w-0 gap-1.5"><Label htmlFor="location">Місце</Label><Input id="location" value={location} maxLength={60} onChange={event => setLocation(event.target.value)} placeholder="Місто або країна" /><p className="text-xs text-muted-foreground">Лише те, чим хочете поділитися.</p></div>
+            <div className="grid min-w-0 gap-1.5"><Label htmlFor="website">Сайт</Label><Input id="website" value={website} maxLength={120} inputMode="url" autoCapitalize="none" autoCorrect="off" onChange={event => setWebsite(event.target.value)} placeholder="https://example.com" /><p className="text-xs text-muted-foreground">З’явиться як посилання у профілі.</p></div>
+          </fieldset>
         </CardContent>
         <CardFooter className="justify-between py-3">
           <span className="text-sm text-muted-foreground tabular">{bio.length}/300</span>
