@@ -1,7 +1,7 @@
 const PREFIX = "lumyn:draft:v1:"
 const MAX_AGE = 30 * 24 * 60 * 60 * 1000
 export const DEVICE_DRAFTS_CHANGED = "lumyn:device-drafts-changed"
-function changed() { if (typeof window !== "undefined") window.dispatchEvent(new Event(DEVICE_DRAFTS_CHANGED)) }
+function changed() { if (typeof window !== "undefined") window.dispatchEvent(new window.Event(DEVICE_DRAFTS_CHANGED)) }
 
 export type DeviceDraft<T> = { version: 1; savedAt: number; baseline: string | null; value: T }
 type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">
