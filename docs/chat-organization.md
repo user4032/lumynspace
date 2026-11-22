@@ -10,4 +10,6 @@ The user confirmed applying `0041_chat_organization.sql` and `0042_chat_read_not
 
 One hosted staging browser/API run passed ten scenarios: already-read notification repair, live read clearing, pin ordering, persistent archive, reminders preserving receipts, media pagination, search beyond the latest 200 messages, categories, membership/file isolation and phone fit. Synthetic fixtures were cleaned up; baseline is three users, one Storage object and zero conversations. A targeted Saved phone check passed after making room for its library action. Typecheck and lint passed. Physical iPhone/PWA verification remains manual.
 
-No private-media/deletion feature flag or Windows installer change is included. Publication evidence follows after the release gate.
+No private-media/deletion feature flag or Windows installer change is included.
+
+Published source: `a5e951bbdc79ea91a0e16e19011cecf42ee49308`. All 97 Linux tests, updates SQL checks, lint, typecheck, zero runtime vulnerabilities, optimized build, action continuity, production schema probes and candidate/local/public exact-release checks passed. Post-release verification confirmed all three services online, unchanged pinned installer bytes and private-media/deletion flags 0. Archive SHA-256: `bc12c172355b774e06cb64f910c058dc875f489a8413f9529978b04329440bea`; rollback: `/home/ubuntu/lumyn.before-a5e951bbdc79ea91a0e16e19011cecf42ee49308`.
