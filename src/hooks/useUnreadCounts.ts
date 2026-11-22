@@ -17,7 +17,8 @@ function emit() {
   listeners.forEach((l) => l())
 }
 
-export function refreshUnread(): Promise<void> {
+export function refreshUnread(fresh = false): Promise<void> {
+  if (fresh && inflight) return inflight.then(() => refreshUnread(), () => refreshUnread())
   const supabase = getSupabaseBrowserClient()
   if (!supabase) return Promise.resolve()
   inflight ??= (async () => {

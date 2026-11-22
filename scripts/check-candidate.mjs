@@ -15,6 +15,11 @@ const deviceAdmin=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.
 const deviceProbe=await deviceAdmin.rpc("device_link_service",{p_action:"poll",p_id:"00000000-0000-4000-8000-000000000000",p_secret_hash:"0".repeat(64)})
 assert.ok(!deviceProbe.error&&deviceProbe.data?.status==="expired","Private device-link migration required before publication")
 console.log(JSON.stringify({event:"device_link_schema_verified"}))
+const chatOrganizationProbe=await deviceAdmin.from("conversation_preferences").select("conversation_id").limit(0)
+assert.ok(!chatOrganizationProbe.error,"Chat organization migration required before publication")
+const chatReadProbe=await deviceAdmin.from("notifications").select("message_id").limit(0)
+assert.ok(!chatReadProbe.error,"Chat read-notifications migration required before publication")
+console.log(JSON.stringify({event:"chat_organization_schema_verified"}))
 
 const port = 39073
 const probe = net.createServer()

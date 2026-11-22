@@ -362,7 +362,7 @@ export async function listConversations(): Promise<{ meId: string | null; conver
   const myRows = (mine ?? []) as Pick<ConversationMemberRow, "conversation_id" | "last_read_at">[]
   if (!myRows.length) return { meId: me, conversations: [] }
   const ids = myRows.map((r) => r.conversation_id)
-  const [convRes, membersRes, messagesRes] = await Promise.all([
+  const [convRes, membersRes, messagesRes, preferencesRes] = await Promise.all([
     supabase.from("conversations").select("id, is_group, title, created_by, saved_for").in("id", ids),
     supabase.from("conversation_members").select("conversation_id, user_id, last_read_at").in("conversation_id", ids).neq("user_id", me),
     supabase
@@ -371,6 +371,7 @@ export async function listConversations(): Promise<{ meId: string | null; conver
       .in("conversation_id", ids)
       .order("created_at", { ascending: false })
       .limit(MESSAGES_LIMIT),
+    supabase.from("conversation_preferences").select("*").eq("user_id", me).in("conversation_id", ids),
   ])
   const convs = (convRes.data ?? []) as { id: string; is_group: boolean; title: string | null; created_by: string; saved_for: string | null }[]
   const convById = new Map(convs.map((c) => [c.id, c]))
@@ -399,6 +400,10 @@ export async function listConversations(): Promise<{ meId: string | null; conver
     if (!user) return []
     return [{ id: r.conversation_id, user, messages, unread, lastReadAt: r.last_read_at, peerReadAt: otherMembers.find(member => member.user_id === user.id)?.last_read_at ?? null }]
   })
+  for (const conversation of conversations) {
+    const preference = preferencesRes.data?.find(row => row.conversation_id === conversation.id)
+    if (preference) conversation.preference = { pinnedAt: preference.pinned_at, archived: preference.archived, markedUnreadAt: preference.unread_marked_at }
+  }
   const lastAt = (c: Conversation) => c.messages[c.messages.length - 1]?.createdAt ?? ""
   conversations.sort((a, b) => lastAt(b).localeCompare(lastAt(a)))
   return { meId: me, conversations }
@@ -465,7 +470,7 @@ export async function listNotifications(limit = 100): Promise<Notification[]> {
     .eq("recipient_id", me)
     .order("created_at", { ascending: false })
     .limit(limit)
-  const rows = (data ?? []) as Pick<NotificationRow, "id" | "actor_id" | "type" | "post_id" | "frame_key" | "agg_count" | "read_at" | "created_at">[]
+  const rows = (data ?? []) as Pick<NotificationRow, "id" | "actor_id" | "type" | "post_id" | "conversation_id" | "frame_key" | "agg_count" | "read_at" | "created_at">[]
   if (!rows.length) return []
   const actorIds = [...new Set(rows.map((r) => r.actor_id))]
   const postIds = [...new Set(rows.flatMap((r) => (r.post_id ? [r.post_id] : [])))]
@@ -479,7 +484,7 @@ export async function listNotifications(limit = 100): Promise<Notification[]> {
     const actor = actors.get(r.actor_id)
     if (!actor) return []
     const preview = r.post_id ? previews.get(r.post_id)?.slice(0, 120) : undefined
-    return [{ id: r.id, type: r.type, actor, postId: r.post_id, frameKey: r.frame_key, count: r.agg_count ?? 1, preview, createdAt: r.created_at, read: Boolean(r.read_at) }]
+    return [{ id: r.id, type: r.type, actor, postId: r.post_id, conversationId: r.conversation_id, frameKey: r.frame_key, count: r.agg_count ?? 1, preview, createdAt: r.created_at, read: Boolean(r.read_at) }]
   })
 }
 

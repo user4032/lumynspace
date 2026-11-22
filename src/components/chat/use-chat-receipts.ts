@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState, type RefObject } from "react"
 import { useRealtime } from "@/hooks/useRealtime"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
-import { markConversationRead } from "@/lib/actions/social"
+import { markConversationRead, syncChatNotifications } from "@/lib/actions/social"
+import { refreshUnread } from "@/hooks/useUnreadCounts"
 import { messageDeliveryState, newerReadAt, observeChatReads } from "@/lib/chat-read-receipts"
 import { isMockMode } from "@/lib/env"
 import type { Conversation, Message } from "@/types"
@@ -16,6 +17,18 @@ export function useChatReceipts(conversation: Conversation, meId: string, messag
   const direct = persisted && !conversation.group && !conversation.saved
   const latestOutgoing = useMemo(() => messages.filter(m => m.senderId === meId && !m.delivery).reduce<string | null>((latest, message) => newerReadAt(latest, message.createdAt), null), [messages, meId])
   const waitingForRead = Boolean(direct && latestOutgoing && messageDeliveryState({ createdAt: latestOutgoing }, peerReadAt) === "sent")
+  useEffect(() => {
+    if (isMockMode || !persisted || conversation.saved) return
+    let active = true, running = false
+    const sync = async () => {
+      if (!active || running || !navigator.onLine || document.visibilityState !== "visible" || !document.hasFocus()) return
+      running = true
+      try { const result = await syncChatNotifications(conversation.id); if (active && result.ok) void refreshUnread(true) } catch {} finally { running = false }
+    }
+    const timer = setTimeout(() => void sync(),300)
+    window.addEventListener("focus",sync); window.addEventListener("online",sync); document.addEventListener("visibilitychange",sync)
+    return () => { active=false; clearTimeout(timer); window.removeEventListener("focus",sync); window.removeEventListener("online",sync); document.removeEventListener("visibilitychange",sync) }
+  },[conversation.id,conversation.saved,persisted])
 
   useRealtime<{ conversation_id: string; user_id: string; last_read_at: string }>({
     table: "conversation_members", filter: `conversation_id=eq.${conversation.id}`, enabled: !isMockMode && persisted,
@@ -70,7 +83,7 @@ export function useChatReceipts(conversation: Conversation, meId: string, messag
 
   useEffect(() => {
     if (isMockMode || !persisted || !root.current || !messages.some(message => message.senderId !== meId)) return
-    return observeChatReads(root.current, conversation.lastReadAt, async id => { const result = await markConversationRead(conversation.id, id); if (result.ok) setOwnReadAt(current => newerReadAt(current, messages.find(message => message.id === id)?.createdAt)); return result })
+    return observeChatReads(root.current, conversation.lastReadAt, async id => { const result = await markConversationRead(conversation.id, id); if (result.ok) { setOwnReadAt(current => newerReadAt(current, messages.find(message => message.id === id)?.createdAt)); void refreshUnread(true) } return result })
   }, [conversation.id, conversation.lastReadAt, meId, messages, persisted, root])
 
   return { peerReadAt, unreadCount: conversation.saved ? 0 : unread.count, firstUnread: unread.first }

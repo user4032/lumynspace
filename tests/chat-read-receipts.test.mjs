@@ -50,7 +50,7 @@ test('read action derives the viewer and bounds the watermark and notification u
   const conversationId='10000000-0000-4000-8000-000000000001',messageId='20000000-0000-4000-8000-000000000001',me='30000000-0000-4000-8000-000000000001',at='2026-11-22T12:00:00.123456+00:00'
   let authenticated=true,accessible=true
   const operations=[]
-  const client={auth:{getClaims:async()=>({data:{claims:authenticated?{sub:me}:null}})},from:table=>{
+  const client={auth:{getClaims:async()=>({data:{claims:authenticated?{sub:me}:null}})},rpc:async(name,args)=>{operations.push({table:'rpc',name,args});return{error:null}},from:table=>{
     const operation={table,filters:[],values:null}
     const q={select:()=>q,eq:(...v)=>{operation.filters.push(['eq',...v]);return q},neq:(...v)=>{operation.filters.push(['neq',...v]);return q},match:v=>{for(const [k,x]of Object.entries(v))operation.filters.push(['eq',k,x]);return q},lt:(...v)=>{operation.filters.push(['lt',...v]);return q},lte:(...v)=>{operation.filters.push(['lte',...v]);return q},is:(...v)=>{operation.filters.push(['is',...v]);return q},update:values=>{operation.values=values;return q},maybeSingle:()=>q,then:(resolve,reject)=>Promise.resolve().then(()=>{operations.push(operation);return{error:null,data:table==='messages'&&accessible?{created_at:at}:null}}).then(resolve,reject)}
     return q
@@ -63,11 +63,10 @@ test('read action derives the viewer and bounds the watermark and notification u
     authenticated=true;accessible=false;assert.equal((await markConversationRead(conversationId,messageId)).ok,false);assert.equal(operations.some(o=>o.values),false)
     operations.length=0;accessible=true
     assert.equal((await markConversationRead(conversationId,messageId)).ok,true)
-    const target=operations.find(o=>o.table==='messages'),member=operations.find(o=>o.table==='conversation_members'),notification=operations.find(o=>o.table==='notifications')
+    const target=operations.find(o=>o.table==='messages'),rpc=operations.find(o=>o.table==='rpc')
     assert.deepEqual(target.filters,[['eq','conversation_id',conversationId],['eq','id',messageId],['neq','sender_id',me]])
-    assert.deepEqual(member.values,{last_read_at:at})
-    assert.deepEqual(member.filters,[['eq','conversation_id',conversationId],['eq','user_id',me],['lt','last_read_at',at]])
-    assert.ok(notification.filters.some(v=>v[0]==='eq'&&v[1]==='recipient_id'&&v[2]===me))
-    assert.ok(notification.filters.some(v=>v[0]==='lte'&&v[1]==='created_at'&&v[2]===at))
+    assert.equal(rpc.name,'acknowledge_chat_read')
+    assert.deepEqual(rpc.args,{p_conversation:conversationId,p_message:messageId})
+    assert.equal(operations.some(o=>o.values),false,'atomic database acknowledgement owns the watermark and notification update')
   }finally{for(const [id,old]of replaced){if(old)require.cache[id]=old;else delete require.cache[id]}}
 })

@@ -193,6 +193,7 @@ export type Message = {
 }
 
 export type Conversation = {
+  preference?: { pinnedAt: string | null; archived: boolean; markedUnreadAt: string | null }
   id: string
   user: User
   messages: Message[]
@@ -208,6 +209,7 @@ export type Conversation = {
 }
 
 export type Notification = {
+  conversationId?: string | null
   id: string
   type: NotificationType
   actor: User

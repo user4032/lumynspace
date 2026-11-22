@@ -1,8 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { useMemo, useRef, useState } from "react"
-import { useRouter } from "next/navigation"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { usePathname, useRouter } from "next/navigation"
 import { AnimatePresence, motion } from "framer-motion"
 import { AtSign, CheckCheck, Clock, Heart, Mail, MessageCircle, Repeat2, UserPlus, UserRoundPlus } from "lucide-react"
 import { SparkIcon } from "@/components/icons"
@@ -64,14 +64,23 @@ export function ActivityLog({ items: initial, loading = false }: { items: Notifi
   )
   const now = useNow()
   const router = useRouter()
+  const pathname = usePathname()
+  useEffect(() => {
+    if (isMockMode || loading || pathname !== "/notifications") return
+    const refresh = () => { if (document.visibilityState === "visible" && navigator.onLine) router.refresh() }
+    const timer = setTimeout(refresh,0)
+    window.addEventListener("focus",refresh); document.addEventListener("visibilitychange",refresh)
+    return () => { clearTimeout(timer); window.removeEventListener("focus",refresh); document.removeEventListener("visibilitychange",refresh) }
+  },[pathname,loading,router])
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useRealtime<{ id: string }>({
     table: "notifications",
-    enabled: !isMockMode && !loading,
+    enabled: !isMockMode && !loading && pathname === "/notifications",
     onInsert: () => {
       if (refreshTimer.current) clearTimeout(refreshTimer.current)
       refreshTimer.current = setTimeout(() => router.refresh(), 400)
     },
+    onUpdate: () => { if (refreshTimer.current) clearTimeout(refreshTimer.current); refreshTimer.current = setTimeout(() => router.refresh(),400) },
   })
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["value"]>("all")
 
@@ -160,7 +169,7 @@ export function ActivityLog({ items: initial, loading = false }: { items: Notifi
                   n.type === "frame_expired"
                     ? "/settings/frames"
                     : n.type === "message"
-                      ? `/messages/${n.actor.username}`
+                      ? `/messages/${n.conversationId ?? n.actor.username}`
                       : n.postId
                         ? `/post/${n.postId}`
                         : `/${n.actor.username}`

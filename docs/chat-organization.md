@@ -1,0 +1,13 @@
+# Chat organization, library and read notifications
+
+Conversation menus provide Pin/Unpin, Archive/Restore and a personal unread reminder. Preferences are private to the owner, stored in Supabase and refreshed on focus/visibility/online and every 30 seconds while visible. Search includes archived conversations. Archive does not mute messages. Saved remains a fixed entry. Opening a reminder clears its exact stored timestamp; a late acknowledgement cannot clear a newer reminder. Manual reminders never rewind real read receipts.
+
+The profile panel opens a full-history library with Photos, Videos, Files and Links, literal text/filename search and keyset pagination. Groups and Saved also expose the library. Private files reuse viewer-scoped signed URLs; videos require explicit playback. Link previews exclude code/spoilers and credential-bearing URLs. Existing recent-media previews remain available.
+
+Reading now uses one guarded database acknowledgement for the monotonic watermark and matching notifications. New notifications reference a specific message. Legacy notifications reconcile against the persisted watermark, with full-conversation reconciliation only when no incoming messages remain unread. The conversation row lock serializes this with the existing insert trigger. Counters refresh after acknowledgement, independently of Realtime; cached activity refreshes when reopened and observes updates while active. Other activity is retained. Message notifications link to their actual conversation, including groups.
+
+The user confirmed applying `0041_chat_organization.sql` and `0042_chat_read_notifications.sql` to production. Both were applied separately to pinned staging. SQL tests cover owner isolation, revoked-session/MFA/account guards, merged preferences, stale reminder clearing, literal search, pagination, bounded read notifications, microsecond monotonicity and legacy reconciliation. Parsing tests cover categories and hidden/malformed content.
+
+One hosted staging browser/API run passed ten scenarios: already-read notification repair, live read clearing, pin ordering, persistent archive, reminders preserving receipts, media pagination, search beyond the latest 200 messages, categories, membership/file isolation and phone fit. Synthetic fixtures were cleaned up; baseline is three users, one Storage object and zero conversations. A targeted Saved phone check passed after making room for its library action. Typecheck and lint passed. Physical iPhone/PWA verification remains manual.
+
+No private-media/deletion feature flag or Windows installer change is included. Publication evidence follows after the release gate.

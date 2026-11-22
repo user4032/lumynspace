@@ -14,6 +14,9 @@ import { MessageDelivery } from "./message-delivery"
 import { useChatReceipts } from "./use-chat-receipts"
 import { useChatDraft } from "./use-chat-draft"
 import { useChatPanel } from "./use-chat-panel"
+import { ChatLibrary } from "./chat-library"
+import { setConversationPreference } from "@/lib/actions/chat-organization"
+import { CHAT_PREFERENCE_CHANGED } from "@/lib/chat-organization"
 import { ForwardMessagesDialog } from "./forward-messages-dialog"
 import { deleteSelectedMessages, listMessagePins, loadChatHistory, loadMessageContext, saveMessageToSelf, saveSelectedMessages, setMessagePin, type ChatBatchResult } from "@/lib/actions/chat-tools"
 import { mergeChatMessages } from "@/lib/chat-history"
@@ -142,6 +145,19 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
   const me = useMe();
   const meId = viewerId || (isMockMode ? currentUser.id : me.id)
   const { mode: sideMode, setMode: setSideMode } = useChatPanel(meId, Boolean(conversation.saved))
+  const reminder = conversation.preference?.markedUnreadAt
+  useEffect(() => {
+    if (!reminder || conversation.saved || isMockMode) return
+    let active = true, running = false, done = false
+    const clear = async () => {
+      if (!active || running || done || !navigator.onLine || document.visibilityState !== "visible" || !document.hasFocus()) return
+      running = true
+      try { const result = await setConversationPreference(conversation.id,"clear-unread",meId,reminder); if (active && result.ok) { done = true; window.dispatchEvent(new CustomEvent(CHAT_PREFERENCE_CHANGED,{detail:{owner:meId,id:conversation.id,value:result.data}})) } } catch {} finally { running = false }
+    }
+    const timer = setTimeout(() => void clear(),150)
+    window.addEventListener("focus",clear); window.addEventListener("online",clear); document.addEventListener("visibilitychange",clear)
+    return () => { active=false; clearTimeout(timer); window.removeEventListener("focus",clear); window.removeEventListener("online",clear); document.removeEventListener("visibilitychange",clear) }
+  },[conversation.id,conversation.saved,meId,reminder])
   const { text, setText, files: localFiles, setFiles: setLocalFiles, reply: replyTo, setReply: setReplyTo, ready: draftReady } = useChatDraft(meId, conversation)
   const convId = conversation.id
   const isSaved = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(convId);
@@ -601,7 +617,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
   return (
     <div data-chat-thread className="relative flex h-full min-h-0 min-w-0">
     <div className="flex h-full min-w-0 flex-1 flex-col">
-      <div className="flex h-14 shrink-0 items-center gap-3 border-b px-3 sm:px-4">
+      <div className="flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:gap-3 sm:px-4">
         <Button
           variant="ghost"
           size="icon-sm"
@@ -612,7 +628,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
             <ArrowLeft />
           </Link>
         </Button>
-        {conversation.saved ? <div className="flex min-w-0 flex-1 items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full border bg-subtle"><Bookmark className="size-4"/></span><div><p className="text-sm font-semibold">Збережене</p><p className="text-xs text-muted-foreground">Доступно лише вам</p></div></div> : conversation.group ? (
+        {conversation.saved ? <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full border bg-subtle"><Bookmark className="size-4"/></span><div className="min-w-0"><p className="truncate text-sm font-semibold">Збережене</p><p className="truncate text-xs text-muted-foreground">Доступно лише вам</p></div></div> : conversation.group ? (
           <button
             type="button"
             onClick={() => setInfoOpen((v) => !v)}
@@ -661,6 +677,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
         )}
         <Hint content="Пошук у розмові"><Button variant="ghost" size="icon-sm" aria-label="Пошук у розмові" onClick={() => setToolMode("search")}><Search/></Button></Hint>
         <Hint content="Закріплені повідомлення"><Button variant="ghost" size="icon-sm" aria-label="Закріплені повідомлення" onClick={() => { void refreshPins(); setToolMode("pins") }}><Pin/></Button></Hint>
+        {conversation.saved && <ChatLibrary compact conversationId={convId} ownerId={meId}/>}
         {(!conversation.saved || wideChat) && <Button
           ref={infoButtonRef}
           variant="ghost"

@@ -456,15 +456,17 @@ export async function markConversationRead(conversationId: string, messageId: st
   if (!me) return { ok: false, error: "Увійдіть" }
   const message = await supabase.from("messages").select("created_at").eq("conversation_id", conversationId).eq("id", messageId).neq("sender_id", me).maybeSingle()
   if (message.error || !message.data) return { ok: false, error: "Повідомлення недоступне" }
-  const readAt = message.data.created_at
-  const { error } = await supabase
-    .from("conversation_members")
-    .update({ last_read_at: readAt })
-    .match({ conversation_id: conversationId, user_id: me })
-    .lt("last_read_at", readAt)
+  const { error } = await supabase.rpc("acknowledge_chat_read", { p_conversation: conversationId, p_message: messageId })
   if (error) return { ok: false, error: "Не вдалося оновити прочитання" }
-  await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("recipient_id", me).eq("conversation_id", conversationId).eq("type", "message").is("read_at", null).lte("created_at", readAt)
   return { ok: true }
+}
+
+export async function syncChatNotifications(conversationId: string): Promise<ActionResult> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(conversationId)) return { ok: false, error: "Розмова недоступна" }
+  const supabase = await getSupabaseServerClient()
+  if (!supabase) return { ok: true, mock: true }
+  const { error } = await supabase.rpc("acknowledge_chat_read", { p_conversation: conversationId, p_message: null })
+  return error ? { ok: false, error: "Не вдалося оновити сповіщення" } : { ok: true }
 }
 
 export async function markNotificationsRead(ids?: string[]): Promise<ActionResult> {

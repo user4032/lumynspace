@@ -24,6 +24,7 @@ import { splitLegacy } from "./message-body"
 import { AddGroupMembersDialog } from "@/components/chat/add-group-members-dialog"
 import { useI18n } from "@/lib/i18n/context"
 import { CachedDownload } from "@/components/cached-download"
+import { ChatLibrary } from "./chat-library"
 
 export function ChatInfoPanel({
   conversation,
@@ -226,6 +227,7 @@ export function ChatInfoPanel({
             ))}
           </ul>
         </section>
+        <section className="border-t px-4 py-4"><ChatLibrary conversationId={convId} ownerId={meId}/></section>
         <section className="mt-auto border-t px-4 py-4">
           {muted !== null && (
             <label className="flex items-center justify-between gap-3 py-2 text-sm">
@@ -292,6 +294,7 @@ export function ChatInfoPanel({
       </div>
 
       <section className="mt-6 border-t px-4 py-4">
+        <div className="mb-4"><ChatLibrary conversationId={convId} ownerId={meId}/></div>
         <h3 className="text-xs font-medium tracking-wider text-muted-foreground uppercase">{t("chat.media")}</h3>
         {media.length ? (
           <div className="mt-3 grid grid-cols-3 gap-1">

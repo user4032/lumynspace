@@ -335,6 +335,7 @@ export type Database = {
       conversations: Table<ConversationRow, never>
       message_pins: Table<{ conversation_id: string; message_id: string; pinned_by: string; created_at: string }, "conversation_id" | "message_id" | "pinned_by">
       conversation_members: Table<ConversationMemberRow, "conversation_id" | "user_id">
+      conversation_preferences: Table<{ user_id: string; conversation_id: string; pinned_at: string | null; archived: boolean; unread_marked_at: string | null }, "user_id" | "conversation_id">
       messages: Table<MessageRow, "conversation_id" | "sender_id" | "content">
       notifications: Table<NotificationRow, "recipient_id" | "actor_id" | "type">
       close_friends: Table<CloseFriendRow, "owner_id" | "friend_id">
@@ -351,6 +352,9 @@ export type Database = {
       feed_posts: { Row: FeedPostRow; Relationships: [] }
     }
     Functions: {
+      acknowledge_chat_read: { Args: { p_conversation: string; p_message?: string | null }; Returns: undefined }
+      set_conversation_preference: { Args: { p_conversation: string; p_action: string; p_expected_unread?: string | null }; Returns: Json }
+      search_chat_library: { Args: { p_conversation: string; p_kind: string; p_query?: string; p_before_at?: string | null; p_before_id?: string | null }; Returns: MessageRow[] }
       device_link_service: {Args:{p_action:string;p_id:string;p_secret_hash?:string;p_device?:string;p_ip_hash?:string;p_code?:string;p_lease?:string;p_token?:string};Returns:Json}
       my_device_link: {Args:{p_action:string;p_id:string};Returns:Json}
       my_session_status: { Args: Record<string, never>; Returns: boolean }
