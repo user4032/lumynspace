@@ -913,7 +913,7 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
                   rows={1}
                   placeholder={t("chat.messagePlaceholder")}
                   aria-label={t("chat.messageAria")}
-                  className="field-sizing-content max-h-40 min-h-8 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-sm outline-none placeholder:text-muted-foreground"
+                  className="field-sizing-content max-h-40 min-h-8 min-w-0 flex-1 resize-none self-center bg-transparent py-1.5 text-sm outline-none placeholder:text-muted-foreground"
                 />
                 <EmojiPicker onPick={(e) => setText((t) => t + e)} />
                 <Button

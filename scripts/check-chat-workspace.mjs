@@ -77,14 +77,14 @@ try {
     assert.ok(await field.evaluate(element => element === document.activeElement))
     await page.keyboard.type("Одразу наступне")
     hold.resolve()
-    await page.waitForFunction(() => !document.querySelector('[data-chat-history]')?.textContent.includes("Надсилаємо…"))
+    await page.waitForFunction(() => !document.querySelector('[data-chat-history] [data-message-delivery="sending"]'))
     hold = null
     assert.equal(heldRequests-before,1,"empty repeated Enter does not add a second intent")
     assert.equal(await field.inputValue(),"Одразу наступне","late confirmation leaves the next draft")
     await send.click()
     await page.waitForFunction(()=>document.querySelector('[data-chat-composer] textarea')?.value==="")
     assert.ok(await field.evaluate(element=>element===document.activeElement))
-    await page.waitForFunction(()=>!document.querySelector('[data-chat-history]')?.textContent.includes("Надсилаємо…"))
+    await page.waitForFunction(()=>!document.querySelector('[data-chat-history] [data-message-delivery="sending"]'))
 
     hold = { ...Promise.withResolvers(), fail:false }
     const beforeFocus=heldRequests
@@ -94,7 +94,7 @@ try {
     const search=page.getByPlaceholder("Пошук розмов",{exact:true})
     await search.click()
     hold.resolve()
-    await page.waitForFunction(()=>!document.querySelector('[data-chat-history]')?.textContent.includes("Надсилаємо…"))
+    await page.waitForFunction(()=>!document.querySelector('[data-chat-history] [data-message-delivery="sending"]'))
     hold=null
     assert.ok(await search.evaluate(element=>element===document.activeElement),"late confirmation does not steal focus")
 
@@ -105,7 +105,7 @@ try {
     await waitForRequest(beforeFailure)
     await field.type("Нова чернетка")
     hold.resolve()
-    await page.getByText("Очікує з’єднання",{exact:true}).waitFor()
+    await page.locator('[data-message-delivery="queued"]').waitFor()
     hold=null
     assert.equal(await field.inputValue(),"Нова чернетка")
     await page.getByText("Невдале надсилання",{exact:true}).waitFor()

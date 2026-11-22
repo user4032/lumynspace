@@ -19,6 +19,9 @@
 [data-chat-thread] [data-chat-composer] textarea { min-height: 36px; padding: 8px 4px; line-height: 20px; font-size: 15px; }
 [data-chat-thread] [data-chat-composer] > button { width: 36px; height: 36px; border-radius: 12px; }
 [data-chat-thread] [data-chat-composer] button[type="submit"] { flex-shrink: 0; }
+@media (max-width: 767px) {
+  [data-chat-thread] [data-chat-composer] textarea { font-size: 16px; }
+}
 @media (max-width: 479px) {
   [data-chat-thread] [data-chat-composer] { gap: 2px; padding: 4px; }
   [data-chat-thread] [data-chat-composer] > button { width: 44px; height: 44px; }

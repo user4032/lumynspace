@@ -1,6 +1,6 @@
 # Message bubble status, 22 November 2026
 
-Outgoing private-message bubbles show a compact icon and translated label beside the timestamp: queued, sending, not sent, unread or read. Failed items retain Retry/Cancel. Existing custom tooltips explain the status. Incoming messages do not display outgoing delivery claims. Saved and group chats show sending/sent status without inventing a peer read receipt.
+Outgoing private-message bubbles show a compact icon beside the timestamp: queued, sending, not sent, unread or read. Translated accessible labels and existing custom tooltips explain the icon without displaying status text inside the bubble. Failed items retain Retry/Cancel. Incoming messages do not display outgoing delivery claims. Saved and group chats show sending/sent status without inventing a peer read receipt.
 
 Private read receipts use the other member's existing `last_read_at`, hydrated through the authenticated conversation query and updated through the existing member-scoped Realtime publication. Visible online threads reconcile on focus/reconnection and poll every 15 seconds while an outgoing message still awaits a read receipt. Older delayed events cannot move the receipt backwards. Comparisons preserve PostgreSQL microseconds, including when two messages share the same millisecond.
 
@@ -17,6 +17,8 @@ Validation before publication:
 - 390px dark/light layouts were captured and visually inspected. The staging conversation was removed afterward; baseline synthetic accounts and data were retained. Production private conversations were not used for testing.
 
 No new SQL migration, dependency or installer rebuild is required. Production privacy/deletion flags remain disabled. Full release checks and the actual published revision are recorded after deployment.
+
+The compact follow-up removes visible status wording while retaining icons, accessible labels and custom hints. The phone composer previously bottom-aligned its 36px textarea beside 44px buttons; the field now centers independently. Mobile text uses 16px to avoid Safari's small-font focus zoom. Isolated Chromium checks verified zero vertical center offset in both themes, single-line input with field-sizing supported/disabled, multiline growth, no horizontal overflow and desktop alignment. Physical Safari/PWA verification remains manual. Existing browser checks use delivery attributes instead of removed status text.
 
 ## Publication
 

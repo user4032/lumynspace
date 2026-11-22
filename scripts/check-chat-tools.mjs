@@ -86,7 +86,7 @@ try {
   await page.getByRole("textbox", { name: "Повідомлення", exact: true }).fill("наступна чернетка")
   release()
   await page.waitForFunction(() => document.querySelector('textarea')?.value === "наступна чернетка")
-  await page.waitForFunction(() => !document.querySelector('[data-chat-history]')?.textContent.includes("Надсилаємо…"))
+  await page.waitForFunction(() => !document.querySelector('[data-chat-history] [data-message-delivery="sending"]'))
   assert.equal((await readQueue()).filter(item=>item.content===proof).length, 0, "confirmed messages leave the queue")
   assert.equal((await readQueue()).filter(item=>item.content===foreign).length,1,"another account's queue is untouched")
   assert.equal(await page.getByText(foreign,{exact:true}).count(),0,"another account's queue is hidden")
