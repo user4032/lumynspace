@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "./liquid-glass.css";
 @import "./download.css";
+@import "./color-picker.css";
 
 @custom-variant dark (&:is(.dark *));
 

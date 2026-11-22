@@ -30,7 +30,8 @@ import { profileThemeVars } from "@/lib/profile-theme"
 import { DeleteAccountButton } from "@/components/settings/delete-account"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { currentUser, followingIds, users } from "@/lib/mock-data"
-import { ACCENTS, accentVars, isHexColor } from "@/lib/accent"
+import { ACCENTS, accentVars } from "@/lib/accent"
+import { ColorPickerDialog } from "@/components/ui/color-picker"
 import { remainingMs } from "@/lib/glow"
 import { useNow } from "@/hooks/useNow"
 import { useMe, useViewer, viewerActions } from "@/lib/viewer-store"
@@ -161,6 +162,7 @@ export function SettingsView() {
   const [expiry, setExpiry] = useState<ExpiryKey>(profile.statusExpiresAt ? "4h" : "never")
   const [track, setTrack] = useState(profile.nowPlaying ?? { title: "", artist: "" })
   const [lastfm, setLastfm] = useState(profile.lastfmUsername ?? "")
+  const [customAccent, setCustomAccent] = useState(false)
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -280,15 +282,15 @@ export function SettingsView() {
                     </button></Hint>
                   )
                 })}
-                <Hint content={t("settings.style.customColor")}><label className="relative grid size-9 cursor-pointer place-items-center rounded-full border border-dashed text-muted-foreground transition-colors hover:text-foreground">
+                <Hint content={t("settings.style.customColor")}><button type="button" disabled={!isMockMode && !me.id} aria-label={t("settings.style.customColor")} onClick={() => setCustomAccent(true)} className="relative grid size-9 cursor-pointer place-items-center rounded-full border border-dashed text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40">
                   <Pipette className="size-4" />
-                  <input type="color" value={profile.accentColor} onChange={(e) => isHexColor(e.target.value) && style({ accentColor: e.target.value.toLowerCase() })} className="absolute inset-0 cursor-pointer opacity-0" aria-label={t("settings.style.customColor")} />
-                </label></Hint>
+                </button></Hint>
                 <span className="font-mono text-xs text-muted-foreground">{profile.accentColor}</span>
               </div>
             </div>
 
-            <ProfileThemePicker disabled={!isMockMode && !me.id} value={profile.profileTheme ?? null} onChange={(profileTheme, accentColor) => style({ profileTheme, ...(accentColor ? { accentColor } : {}) })} />
+            {customAccent && <ColorPickerDialog initialColor={profile.accentColor} title={t("settings.style.customColor")} onApply={accentColor => style({ accentColor })} onClose={() => setCustomAccent(false)} />}
+            <ProfileThemePicker disabled={!isMockMode && !me.id} value={profile.profileTheme ?? null} accent={profile.accentColor} onChange={(profileTheme, accentColor) => style({ profileTheme, ...(accentColor ? { accentColor } : {}) })} />
             <div style={accentVars(profile.accentColor)}>
               <Label className="mb-2.5">{t("settings.style.banner")}</Label>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
