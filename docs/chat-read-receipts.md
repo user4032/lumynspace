@@ -17,3 +17,9 @@ Validation before publication:
 - 390px dark/light layouts were captured and visually inspected. The staging conversation was removed afterward; baseline synthetic accounts and data were retained. Production private conversations were not used for testing.
 
 No new SQL migration, dependency or installer rebuild is required. Production privacy/deletion flags remain disabled. Full release checks and the actual published revision are recorded after deployment.
+
+## Publication
+
+Published source: `a5f4122f52b56bcd23b46214a7e9d78d7c32a813`. The gated Linux release passed all 90 tests, updates SQL scenarios, lint, typecheck, runtime dependency audit with zero vulnerabilities, optimized build, unchanged article Server Action continuity and candidate/local/public exact-release verification. A separate post-release check confirmed this revision, the pinned installer bytes, all three services online and private-media/deletion flags still 0. Only lumyn was restarted.
+
+Archive SHA-256: `ef7c817c39528fa228cb57b5b155bf30e512565c107a2eac6ba54ab136b5d1fa`. Rollback directory: `/home/ubuntu/lumyn.before-a5f4122f52b56bcd23b46214a7e9d78d7c32a813`.
