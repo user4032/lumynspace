@@ -37,3 +37,11 @@ Validation completed before publication:
 - Separate hosted staging passed 13 real API/UI checks with synthetic accounts: an old result beyond 200 rows, literal `%`/`_` search, context navigation, personal-chat privacy, shared pin visibility, private attachment copy and byte hashes, legacy inline-photo copy, repeated-save idempotence, denial of saved files to the original peer, durable offline image bytes, reload after a lost real server response, replay producing one database row and wrong-account rejection. The Saved photos were visually inspected. No real production conversations were used as fixtures.
 
 Physical iPhone/PWA gestures were not tested in this package. Full production build/test/audit and exact-release checks are enforced by `scripts/deploy-release.sh`; record their actual outcome after deployment.
+
+After staging validation, the three package-specific synthetic conversations and their six Storage objects were removed through the actual APIs/database. The original three Auth users/profiles, one post and one baseline private Storage object remain intact. Staging now has migration 0040 and 44 public tables; earlier restore evidence predates this additive table.
+
+## Publication
+
+The SQL Editor operator succeeded on the production project after its prerequisite query confirmed all four existing security functions and that saved_for was not yet present. Application source `de921a3ef0518e9ce1a54bc38b40e9711cf3097f` was then published through the standard gated Linux deployment. All 87 tests and the updates SQL scenarios passed, followed by lint, typecheck, a production dependency audit with zero vulnerabilities, the optimized build, Server Action continuity and candidate/local/public exact-release checks. A separate post-release check confirmed that lumyn, jebu and lumyn-messenger-baseline are online and that private-media/deletion flags remain 0. The existing Windows installer bytes passed their pinned verification; its version was not changed.
+
+Archive SHA-256: `ce5e4ce0257425a96643e0ff44235bda483b144c50ee152a76f35ea40deb1180`. Rollback directory: `/home/ubuntu/lumyn.before-de921a3ef0518e9ce1a54bc38b40e9711cf3097f`. The additive schema can remain in place if the previous application is restored. No unrelated application was restarted.
