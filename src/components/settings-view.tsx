@@ -16,7 +16,7 @@ import { FormattedTextarea } from "@/components/post-text-editor"
 import { Label } from "@/components/ui/label"
 import { UserAvatar } from "@/components/user-avatar"
 import { useMounted, useThemeTransition } from "@/components/theme-toggle"
-import { BannerArt } from "@/components/profile/profile-banner"
+import { BannerArt, ProfileBanner } from "@/components/profile/profile-banner"
 import {
   STATUS_ICON_KEYS,
   STATUS_LABEL_KEYS,
@@ -117,10 +117,8 @@ function StylePreview() {
           ? t("glow.remainingMinutes", { m: Math.round(ms / 60_000) })
           : t("glow.remainingHours", { h: Math.floor(ms / 3_600_000) })
   return (
-    <div data-profile-theme={!!me.profileTheme || undefined} style={{ ...accentVars(me.accentColor), ...profileThemeVars(me.profileTheme) }} className="overflow-hidden rounded-xl border bg-background">
-      <div className={cn("relative h-24", me.profileTheme && "profile-theme-banner")}>
-        {me.profileTheme && !(me.bannerStyle === "image" && (isMockMode ? currentUser.coverUrl : me.coverUrl)) ? <div className="profile-banner-colors absolute inset-0" /> : <BannerArt style={me.bannerStyle ?? "aurora"} coverUrl={isMockMode ? currentUser.coverUrl : me.coverUrl} />}
-      </div>
+    <div data-style-preview data-profile-theme={!!me.profileTheme || undefined} style={{ ...accentVars(me.accentColor), ...profileThemeVars(me.profileTheme) }} className="overflow-hidden rounded-xl border bg-background">
+      <ProfileBanner style={me.bannerStyle ?? "aurora"} coverUrl={isMockMode ? currentUser.coverUrl : me.coverUrl} themed={!!me.profileTheme} />
       <div className="px-4 pb-4">
         <div className="flex items-end justify-between">
           <span className="relative -mt-8">

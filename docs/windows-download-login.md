@@ -1,5 +1,11 @@
 # Windows app, downloads and recent login
 
+## Login theme inheritance and welcome controls, 22 November 2026
+
+The login scene no longer overrides the root theme with hardcoded dark tokens/color-scheme. Inputs, focus styles, provider surfaces and QR-frame glass now use the selected theme's tokens. QR modules keep their original dark-on-white rendering. Theme controls remain disabled until hydration, then support light/dark/system normally. Welcome now exposes the existing language and theme controls for guests and signed-in accounts; the extra header reservation shortcut hides on narrow phones while its body action remains available.
+
+Focused staging Chrome checks passed for light login background/text, dark return, light-theme persistence across reload, visible QR contrast using a synthetic visual pair, welcome theme/language selection and 390px bounds. The visual QR API was stubbed for presentation checks; auth/QR protocol and approval behavior were unchanged. No database migration or Windows installer rebuild is needed.
+
 The 22 November profile/navigation refinement recaptures both 1280x800 demo screenshots with current chat organization, profile panel, display-name header and the participant avatar next to the typing indicator. Versioned image URLs refresh older cached previews. This is a web UI release; the installer byte check and pinned Windows 0.1.6 installer are unchanged.
 
 Published with `7822b2a0f653132a89d5dd96d5a5aa89871be496` after all 109 Linux tests and the complete release gate passed. Public screenshot responses match the two local WebP files exactly. Archive SHA-256: `7e891e0cee5f8fef32e80d7eb18f1c688b36a376dc7e0f23f75de37c836ab5ce`; rollback: `/home/ubuntu/lumyn.before-7822b2a0f653132a89d5dd96d5a5aa89871be496`.

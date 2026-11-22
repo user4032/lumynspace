@@ -11,7 +11,7 @@
 .lumyn-angle-range:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-radius: 8px; }
 .welcome-atmosphere { position: absolute; z-index: -1; pointer-events: none; inset: 0 0 auto; height: 640px; background: radial-gradient(ellipse 76% 74% at 50% -4%, color-mix(in srgb, var(--foreground) 36%, transparent), transparent 85%); }
 .welcome-header { background: transparent; backdrop-filter: none; transition: background-color 180ms ease-out; }
-.welcome-header[data-scrolled=true] { background: color-mix(in srgb, var(--background) 85%, transparent); backdrop-filter: blur(16px); }
+.welcome-header[data-scrolled=true] { background: color-mix(in srgb, var(--background) 85%, transparent); -webkit-backdrop-filter: var(--lumyn-glass-filter); backdrop-filter: var(--lumyn-glass-filter); }
 #content[data-page-family=settings] [data-slot=card]:not(#danger) { border-color: transparent; border-radius: 16px; box-shadow: none; }
 .dark #content:is([data-page-family=settings], [data-page-family=projects], [data-page-family=updates]), .dark [data-profile-page] { --border: rgb(255 255 255 / .06); }
 #content[data-page-family=settings] [data-slot=card-footer] { border-top-width: 0; }

@@ -6,12 +6,14 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { Toaster } from "@/components/ui/sonner"
 import { Suspense } from "react"
 import { NavigationHistory } from "@/components/layout/navigation-history"
+import { LiquidGlassFilters } from "@/components/liquid-glass-filters"
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
       <MotionConfig reducedMotion="user">
         <TooltipProvider>
+          <LiquidGlassFilters />
           <Suspense fallback={null}><NavigationHistory /></Suspense>
           {children}
           <Toaster position="bottom-right" />

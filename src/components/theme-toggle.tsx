@@ -56,6 +56,7 @@ export function ThemeToggle() {
         <Button
           variant="ghost"
           size="icon-sm"
+          disabled={!mounted}
           aria-label={t("common.theme")}
           onClick={(e) => {
             const r = e.currentTarget.getBoundingClientRect()
@@ -98,6 +99,8 @@ export function ThemeSwitcher({ className }: { className?: string }) {
         return (
           <button
             key={o.value}
+            type="button"
+            disabled={!mounted}
             role="radio"
             aria-checked={active}
             aria-label={o.label}

@@ -1,8 +1,21 @@
+:root {
+  --lumyn-glass-filter: blur(12px) saturate(140%);
+  --lumyn-glass-small-filter: blur(10px) saturate(135%);
+}
+@supports (backdrop-filter: url("#lumyn-liquid-refraction")) {
+  :root {
+    --lumyn-glass-filter: url("#lumyn-liquid-refraction") blur(12px) saturate(140%);
+    --lumyn-glass-small-filter: url("#lumyn-liquid-refraction-small") blur(10px) saturate(135%);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root { --lumyn-glass-filter: none; --lumyn-glass-small-filter: none; }
+}
 .lumyn-mega-menu {
   --foreground:#f3f3f5; --background:#000; --muted-foreground:#a1a1aa; --ring:#d4d4d8;
-  isolation:isolate; color:var(--foreground); background:rgb(0 0 0 / 96%); border-color:#ffffff26;
-  -webkit-backdrop-filter:blur(26px) saturate(110%); backdrop-filter:blur(26px) saturate(110%);
-  box-shadow:inset 0 1.5px 0 #ffffff73,inset 1px 0 0 #ffffff1f,inset -1px 0 0 #ffffff14,inset 0 -1px 0 #ffffff14,0 32px 80px -24px #000b;
+  isolation:isolate; color:var(--foreground); background:rgb(5 5 7 / 78%); border-color:#ffffff30;
+  -webkit-backdrop-filter:var(--lumyn-glass-filter); backdrop-filter:var(--lumyn-glass-filter);
+  box-shadow:inset 0 1px 0 #ffffff52,inset 1px 0 0 #ffffff18,inset -1px 0 0 #ffffff0d,inset 0 -1px 0 #ffffff0f,0 24px 64px -20px #0009;
   animation-duration:180ms; animation-timing-function:cubic-bezier(.22,1,.36,1);
 }
 .lumyn-mega-menu nav>div,.lumyn-mega-menu section+section {border-color:#ffffff10}
@@ -24,30 +37,25 @@
 .desktop-history-button:focus-visible {box-shadow:0 0 0 2px var(--ring)}
 
 .liquid-login-scene {
-  --background:#000; --foreground:#ededed; --card:#0f0f0f; --card-foreground:#ededed;
-  --popover:#0f0f0f; --popover-foreground:#ededed; --muted:#1a1a1a; --muted-foreground:#a1a1a1;
-  --primary:#ededed; --primary-foreground:#0a0a0a; --secondary:#1a1a1a; --secondary-foreground:#ededed;
-  --accent:#1f1f1f; --accent-foreground:#ededed; --border:#262626; --input:#333; --ring:#ededed;
-  --brand:#ededed; --brand-foreground:#0a0a0a;
-  background:#000; color:var(--foreground); color-scheme:dark;
+  background:var(--background); color:var(--foreground); color-scheme:inherit;
 }
 [data-login-card] h1 {font-size:clamp(28px,3vw,36px);letter-spacing:-.03em}
 [data-login-card] > div:has(h1) {animation:liquid-login-rise .8s cubic-bezier(.16,1,.3,1) both}
-[data-login-card] form input:not([type="checkbox"]) {height:42px;border-radius:13px;background:#ffffff06;box-shadow:inset 0 1px 0 #ffffff0a,inset 0 2px 6px #0006;transition:border-color .16s,box-shadow .16s,background .16s}
-[data-login-card] form input:focus {border-color:#ffffff66;box-shadow:inset 0 1px 0 #ffffff14,0 0 0 3px #ffffff12}
+[data-login-card] form input:not([type="checkbox"]) {height:42px;border-radius:13px;background:color-mix(in srgb,var(--foreground) 3%,var(--background));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--background) 20%,transparent),inset 0 2px 4px #0000000a;transition:border-color .16s,box-shadow .16s,background .16s}
+[data-login-card] form input:focus {border-color:color-mix(in srgb,var(--ring) 45%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--ring) 10%,transparent)}
 [data-login-card] form button[type="submit"] {position:relative;overflow:hidden;isolation:isolate;height:42px;border-radius:13px;box-shadow:inset 0 1px 0 #ffffff40,0 8px 20px -12px #0008;transition:transform .16s,box-shadow .16s}
 [data-login-card] form button[type="submit"]:hover {transform:translateY(-1px);box-shadow:inset 0 1px 0 #ffffff60,0 10px 24px -12px #000a}
 [data-login-card] form button[type="submit"]:active {transform:scale(.985)}
 [data-login-card] form button[type="submit"]::after {content:"";position:absolute;inset:0;width:40%;pointer-events:none;background:linear-gradient(90deg,transparent,#ffffff8c,transparent);transform:translateX(-130%) skewX(-20deg)}
 [data-login-card] form button[type="submit"]:hover::after {animation:liquid-login-shine .8s ease-in-out}
-[data-login-card] button[data-login-provider] {border-radius:13px;background:linear-gradient(180deg,color-mix(in srgb,var(--foreground) 9%,transparent),color-mix(in srgb,var(--foreground) 4%,transparent));box-shadow:inset 0 1px 0 #ffffff1f;backdrop-filter:blur(12px);transition:transform .2s,background .2s,border-color .2s}
+[data-login-card] button[data-login-provider] {border-radius:13px;background:linear-gradient(180deg,color-mix(in srgb,var(--foreground) 9%,transparent),color-mix(in srgb,var(--foreground) 4%,transparent));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--foreground) 12%,transparent);backdrop-filter:var(--lumyn-glass-small-filter);-webkit-backdrop-filter:var(--lumyn-glass-small-filter);transition:transform .2s,background .2s,border-color .2s}
 [data-login-card] button[data-login-provider]:hover {transform:translateY(-1px);background:linear-gradient(180deg,color-mix(in srgb,var(--foreground) 14%,transparent),color-mix(in srgb,var(--foreground) 6%,transparent))}
-.login-qr-glass {background:#ffffff0a;box-shadow:inset 0 1px 0 #ffffff40,inset 1px 0 0 #ffffff12,0 20px 50px -15px #0008;backdrop-filter:blur(14px);animation:liquid-login-rise .3s cubic-bezier(.22,1,.36,1) both}
+.login-qr-glass {background:color-mix(in srgb,var(--foreground) 4%,var(--background));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--foreground) 12%,transparent),0 12px 32px -20px #0004;backdrop-filter:var(--lumyn-glass-small-filter);-webkit-backdrop-filter:var(--lumyn-glass-small-filter);animation:liquid-login-rise .3s cubic-bezier(.22,1,.36,1) both}
 html[data-lumyn-desktop] [data-login-page] {min-height:calc(100dvh - var(--desktop-bar-height))}
 @keyframes liquid-login-rise {from{opacity:0;transform:translateY(16px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
 @keyframes liquid-login-shine {from{transform:translateX(-130%) skewX(-20deg)}to{transform:translateX(380%) skewX(-20deg)}}
 
-@media (prefers-reduced-transparency:reduce) {.login-qr-glass{background:var(--popover);backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media (prefers-reduced-transparency:reduce), (prefers-contrast:more) {.lumyn-mega-menu{background:#000}.login-qr-glass{background:var(--popover);backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media (prefers-reduced-motion:reduce) {
   .lumyn-mega-menu {animation-duration:0s}
   .lumyn-mega-menu li,[data-login-card] > div:has(h1),.login-qr-glass {animation:none}

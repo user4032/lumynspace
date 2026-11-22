@@ -1,7 +1,6 @@
 "use client"
 
 import Image from "@/components/media-image"
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion"
 import type { BannerStyle } from "@/types"
 import { cn } from "@/lib/utils"
 
@@ -59,36 +58,27 @@ export function BannerArt({ style, coverUrl, className }: { style: BannerStyle; 
           style={{ background: "linear-gradient(135deg, var(--accent-user), color-mix(in oklab, var(--accent-user) 40%, #000))" }}
         />
       )}
-      {style === "image" && coverUrl && <Image src={coverUrl} alt="" fill priority sizes="640px" className="object-cover" />}
-      <div
+      {style === "image" && coverUrl && <Image src={coverUrl} alt="" fill priority sizes="(max-width: 680px) 100vw, 680px" className="object-cover object-center" />}
+      {style !== "image" && <div
         aria-hidden
         className="absolute inset-0 opacity-[0.12] mix-blend-overlay"
         style={{
           backgroundImage:
             "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
         }}
-      />
+      />}
     </div>
   )
 }
 
 export function ProfileBanner({ style, coverUrl, children, themed = false }: { style: BannerStyle; coverUrl?: string | null; children?: React.ReactNode; themed?: boolean }) {
-  const reduce = useReducedMotion()
-  const { scrollY } = useScroll()
-  const y = useTransform(scrollY, [0, 320], [0, -80])
-  const scale = useTransform(scrollY, [0, 320], [1, 1.12])
-  const opacity = useTransform(scrollY, [0, 320], [1, 0.7])
-  const blur = useTransform(scrollY, [0, 320], [0, 2])
-
+  const photo = style === "image" && !!coverUrl
   return (
-    <div className={cn("relative z-0 h-[180px] overflow-hidden border-b sm:h-[210px]", themed && "profile-theme-banner")}>
-      <motion.div
-        className="profile-banner-art absolute inset-0 -bottom-16"
-        style={reduce ? undefined : { y, scale, opacity, filter: `blur(${blur.get()}px)` }}
-      >
-        {themed && !(style === "image" && coverUrl) ? <div className="profile-banner-colors absolute inset-0" /> : <BannerArt style={style} coverUrl={coverUrl} />}
-      </motion.div>
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/60 via-background/10 to-transparent" />
+    <div data-profile-banner data-cover-image={photo || undefined} className={cn("relative z-0 aspect-[3/1] overflow-hidden", themed && !photo && "profile-theme-banner")}>
+      <div className="profile-banner-art absolute inset-0">
+        {themed && !photo ? <div className="profile-banner-colors absolute inset-0" /> : <BannerArt style={style} coverUrl={coverUrl} />}
+      </div>
+      {!photo && <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/60 via-background/10 to-transparent" />}
       {children}
     </div>
   )
