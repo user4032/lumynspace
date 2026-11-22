@@ -32,11 +32,11 @@ export function ChatSidePanel({ mode, onModeChange, conversation, convId, messag
   const id = useId()
   return <aside data-chat-side-panel aria-label="Панель розмови" className="flex h-full w-80 min-w-0 shrink-0 flex-col border-l bg-background 2xl:w-[352px]">
     <div className="flex h-14 shrink-0 items-center gap-2 border-b px-3">
-      <div className="grid flex-1 grid-cols-2 gap-1 rounded-xl bg-muted/60 p-1" role="tablist" aria-label="Панель розмови">
-        {([['profile', 'Профіль', UserRound], ['clips', 'Кліпи', Clapperboard]] as const).map(([key, label, Icon]) => <button key={key} type="button" id={`${id}-${key}`} data-side-mode={key} role="tab" tabIndex={mode === key ? 0 : -1} aria-selected={mode === key} aria-controls={`${id}-panel`} onClick={() => onModeChange(key)} onKeyDown={event => {
+      <div className={`grid flex-1 ${conversation.saved ? "grid-cols-1" : "grid-cols-2"} gap-1 rounded-xl bg-muted/60 p-1`} role="tablist" aria-label="Панель розмови">
+        {([['profile', 'Профіль', UserRound], ['clips', 'Кліпи', Clapperboard]] as const).filter(([key])=>!conversation.saved||key==="clips").map(([key, label, Icon]) => <button key={key} type="button" id={`${id}-${key}`} data-side-mode={key} role="tab" tabIndex={mode === key ? 0 : -1} aria-selected={mode === key} aria-controls={`${id}-panel`} onClick={() => onModeChange(key)} onKeyDown={event => {
           if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return
           event.preventDefault()
-          const next = event.key === "Home" ? "profile" : event.key === "End" ? "clips" : mode === "profile" ? "clips" : "profile"
+          const next = conversation.saved ? "clips" : event.key === "Home" ? "profile" : event.key === "End" ? "clips" : mode === "profile" ? "clips" : "profile"
           onModeChange(next)
           event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-side-mode="${next}"]`)?.focus()
         }} className="chat-side-tab inline-flex h-8 items-center justify-center gap-2 rounded-lg text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring"><Icon className="size-4"/>{label}</button>)}

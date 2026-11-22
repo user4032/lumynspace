@@ -4,6 +4,7 @@ import { useEffect } from "react"
 import { toast } from "sonner"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { isMockMode } from "@/lib/env"
+import { usePathname } from "next/navigation"
 
 const ASKED_KEY = "lumyn:push:asked"
 const SUB_KEY = "lumyn:push:subscribed"
@@ -54,6 +55,7 @@ async function enable() {
 }
 
 export function PushSetup() {
+  const inChat = usePathname().startsWith("/messages")
   useEffect(() => {
     if (isMockMode || !("serviceWorker" in navigator)) return
     void navigator.serviceWorker.register("/sw.js", { type: "module", updateViaCache: "none" }).catch(() => undefined)
@@ -85,20 +87,21 @@ export function PushSetup() {
         }
       }
 
-      if (!asked && Notification.permission === "default") {
+      if (!asked && Notification.permission === "default" && !inChat) {
         try {
           window.sessionStorage.setItem(ASKED_KEY, "1")
         } catch {
         }
         toast("Дізнавайтесь про відповіді одразу", {
+          id: "lumyn-push-opt-in",
           description: "Сповіщення приходять навіть із закритою вкладкою.",
           duration: 12_000,
           action: { label: "Увімкнути", onClick: () => void enable() },
         })
       }
     }, 3500)
-    return () => clearTimeout(t)
-  }, [])
+    return () => { clearTimeout(t); toast.dismiss("lumyn-push-opt-in") }
+  }, [inChat])
 
   return null
 }

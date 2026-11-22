@@ -10,7 +10,11 @@ const approved = new Map<string, CacheAuthorization>()
 
 export function registerMediaWorker() {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator) || !("caches" in globalThis)) return Promise.reject(new Error("Кеш недоступний у цьому браузері."))
-  return registration ??= navigator.serviceWorker.register("/sw.js", { type: "module", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).catch(error => { registration=undefined;throw error })
+  return registration ??= (async()=>{
+    let timeout:ReturnType<typeof setTimeout>|undefined
+    try{return await Promise.race([navigator.serviceWorker.register("/sw.js",{type:"module",updateViaCache:"none"}).then(()=>navigator.serviceWorker.ready),new Promise<never>((_,reject)=>{timeout=setTimeout(()=>reject(new Error("Кеш ще запускається. Спробуйте за кілька секунд.")),4000)})])}
+    finally{clearTimeout(timeout)}
+  })().catch(error=>{registration=undefined;throw error})
 }
 async function worker() { const current=await registerMediaWorker();return navigator.serviceWorker.controller ?? current.active }
 export async function mediaCacheCommand<T>(type: string, data: object = {}): Promise<T> {

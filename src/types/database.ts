@@ -178,6 +178,7 @@ export type ConversationRow = Timestamps & {
   is_group: boolean
   title: string | null
   updated_at: string
+  saved_for?: string | null
 }
 
 export type ConversationMemberRow = {
@@ -331,6 +332,7 @@ export type Database = {
       poll_votes: Table<PollVoteRow, "post_id" | "user_id" | "option_index">
       follows: Table<FollowRow, "follower_id" | "following_id">
       conversations: Table<ConversationRow, never>
+      message_pins: Table<{ conversation_id: string; message_id: string; pinned_by: string; created_at: string }, "conversation_id" | "message_id" | "pinned_by">
       conversation_members: Table<ConversationMemberRow, "conversation_id" | "user_id">
       messages: Table<MessageRow, "conversation_id" | "sender_id" | "content">
       notifications: Table<NotificationRow, "recipient_id" | "actor_id" | "type">
@@ -364,6 +366,8 @@ export type Database = {
       account_deletion_status: { Args: Record<string, never>; Returns: { status: string; created_at: string; completed_at: string | null }[] }
       is_admin: { Args: Record<string, never>; Returns: boolean }
       start_direct_conversation: { Args: { other_user: string }; Returns: string }
+      get_saved_conversation: { Args: Record<string, never>; Returns: string }
+      set_message_pin: { Args: { p_message: string; p_on: boolean }; Returns: undefined }
       delete_message: { Args: { p_message: string }; Returns: boolean }
       is_community_member: { Args: { cid: string }; Returns: boolean }
       is_conversation_member: { Args: { conv: string }; Returns: boolean }

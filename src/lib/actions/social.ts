@@ -228,7 +228,8 @@ export async function sendMessage(
   attachments: ChatAttachment[] = [],
   replyTo?: string | null,
   storyId?: string | null,
-  requestId?: string
+  requestId?: string,
+  expectedSenderId?: string
 ): Promise<ActionResult<string>> {
   const text = content.trim()
   if (requestId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId)) return { ok: false, error: "Некоректний ідентифікатор повідомлення" }
@@ -239,6 +240,7 @@ export async function sendMessage(
   const { data } = await supabase.auth.getClaims()
   const me = data?.claims?.sub as string | undefined
   if (!me) return { ok: false, error: "Увійдіть, щоб писати" }
+  if (expectedSenderId && me !== expectedSenderId) return { ok: false, error: "Акаунт змінився. Повідомлення не надіслане" }
 
   if (text.length > 4000) return { ok: false, error: "Максимум 4000 символів" }
   const clean = attachments
@@ -320,7 +322,7 @@ export async function sendMessage(
     if (previous && requestFingerprint(previous) === requestFingerprint({ ...row0, attachments: all, reply_to: row0.reply_to ?? null })) return { ok: true, data: requestId }
   }
   if (error?.code === "42501") return { ok: false, error: "Не можна написати: блокування або налаштування приватності" }
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: error.message, retryable: !error.code || ["57014", "53300", "53400", "08006", "08001", "PGRST000", "PGRST001", "PGRST002", "PGRST003"].includes(error.code) }
 
   const { data: members } = await supabase
     .from("conversation_members")
@@ -344,9 +346,13 @@ export async function sendMessage(
   return { ok: true, data: row.id }
 }
 
-export async function startDirectConversation(otherUserId: string): Promise<ActionResult<string>> {
+export async function startDirectConversation(otherUserId: string, expectedSenderId?: string): Promise<ActionResult<string>> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return { ok: true, mock: true }
+  if (expectedSenderId) {
+    const claims = await supabase.auth.getClaims()
+    if (claims.data?.claims?.sub !== expectedSenderId) return { ok: false, error: "Акаунт змінився. Повідомлення не надіслане" }
+  }
   const { data, error } = await supabase.rpc("start_direct_conversation", { other_user: otherUserId })
   if (error?.code === "42501") return { ok: false, error: "Не можна написати: блокування або налаштування приватності" }
   if (error || !data) return { ok: false, error: error?.message ?? "Не вдалося почати розмову" }

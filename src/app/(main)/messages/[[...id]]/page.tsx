@@ -61,6 +61,7 @@ async function Thread({ params }: { params: PageProps<"/messages/[[...id]]">["pa
     conversations = mockConversations
     meId = currentUser.id
     conversation = key ? getConversation(key) : undefined
+    if (key === "saved") conversation = { id: "saved", user: currentUser, messages: [], unread: 0, saved: true }
     if (key && !conversation) {
       const user = getUserByUsername(key)
       if (user) conversation = { id: user.username, user, messages: [], unread: 0 }
@@ -72,7 +73,7 @@ async function Thread({ params }: { params: PageProps<"/messages/[[...id]]">["pa
         <ConversationList conversations={conversations} activeId={conversation?.id} meId={meId} />
       </div>
       <div className={cn("h-full min-h-0 min-w-0", conversation ? "block" : "hidden lg:block")}>
-        {conversation ? <ChatThread key={conversation.id} conversation={conversation} /> : <EmptyState empty={conversations.length === 0} />}
+        {conversation ? <ChatThread key={conversation.id} conversation={conversation} viewerId={meId} /> : <EmptyState empty={conversations.length === 0} />}
       </div>
     </div>
   )

@@ -16,7 +16,8 @@ test('signed chat URLs cannot cross accounts through late requests or warm memor
     globalThis.window=dom.window;globalThis.document=dom.window.document;globalThis.IS_REACT_ACT_ENVIRONMENT=true
     Object.defineProperty(globalThis,'navigator',{configurable:true,value:dom.window.navigator})
     stub('../src/lib/supabase/client.ts',{getSupabaseBrowserClient:()=>client})
-    stub('../src/lib/media-cache.ts',{authorizeMediaCache:async(owner,items)=>{authorized.push({owner,items})}})
+    stub('../src/lib/media-cache.ts',{authorizeMediaCache:(owner,items)=>{authorized.push({owner,items});return new Promise(()=>{})}})
+    const {invalidateChatUrlCache}=await import('../src/lib/chat-url-cache.ts')
     const {useSignedUrls}=await import('../src/lib/chat-files.ts')
     const {createRoot}=await import('react-dom/client')
     function Files(){const urls=useSignedUrls([{kind:'image',path:'thread/photo.png',name:'Фото',mime:'image/png',size:12}]);return React.createElement('output',null,JSON.stringify(urls))}
@@ -24,13 +25,13 @@ test('signed chat URLs cannot cross accounts through late requests or warm memor
     const resolve=async(request)=>act(async()=>{request.resolve({data:[{path:request.paths[0],signedUrl:`https://db.test/storage/v1/object/sign/chat-files/${request.paths[0]}?token=${request.owner}`}]});await Promise.resolve()})
     await mount();assert.equal(requests.length,1)
     const alice=requests[0]
-    owner='bob';await act(async()=>{for(const callback of notifications)callback('SIGNED_IN')})
+    owner='bob';await act(async()=>{invalidateChatUrlCache()})
     assert.equal(requests.length,2)
     await resolve(alice)
     assert.ok(!document.querySelector('output').textContent.includes('alice'))
     assert.ok(authorized.every(entry=>entry.items.every(item=>!item.url.includes('token=alice'))))
     await resolve(requests[1])
-    assert.ok(document.querySelector('output').textContent.includes('token=bob'))
+    assert.ok(document.querySelector('output').textContent.includes('token=bob'),'optional cache readiness cannot block showing authorized media')
     await act(async()=>root.unmount());root=null
     owner='carol'
     await mount()

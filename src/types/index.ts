@@ -188,6 +188,8 @@ export type Message = {
   reactions?: MessageReaction[]
   attachments?: ChatAttachment[]
   editedAt?: string | null
+  delivery?: "queued" | "sending" | "failed"
+  deliveryError?: string
 }
 
 export type Conversation = {
@@ -197,6 +199,7 @@ export type Conversation = {
   unread: number
   group?: { title: string; members: User[] }
   createdBy?: string | null
+  saved?: boolean
 }
 
 export type Notification = {

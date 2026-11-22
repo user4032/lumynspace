@@ -13,6 +13,8 @@ import { CalmLayout } from "@/components/calm-controls"
 import { ContentShell } from "@/components/layout/content-shell"
 import { cookies } from "next/headers"
 import { parseSidebarPreference, SIDEBAR_COOKIE } from "@/lib/sidebar-preference"
+import { ChatOutboxProvider } from "@/components/chat/chat-outbox-provider"
+import { currentUser } from "@/lib/mock-data"
 
 export default function MainLayout({ children }: LayoutProps<"/">) {
   return (
@@ -35,7 +37,7 @@ async function SessionShell({ children }: { children: React.ReactNode }) {
         {!guest && <><ViewerSync /><PushSetup /></>}
         <Header guest={guest} />
         {!guest && <Sidebar />}
-        <ContentShell guest={guest} rail={!guest && <RightRail />}>{children}</ContentShell>
+        <ContentShell guest={guest} rail={!guest && <RightRail />}>{guest ? children : <ChatOutboxProvider key={isMockMode ? currentUser.id : claims?.data?.claims?.sub} ownerId={isMockMode ? currentUser.id : String(claims?.data?.claims?.sub || "")}>{children}</ChatOutboxProvider>}</ContentShell>
         {!guest && <MobileNav />}
       </CalmLayout>
     </SidebarProvider>

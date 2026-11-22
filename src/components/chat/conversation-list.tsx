@@ -5,7 +5,10 @@ import { articlePlainText } from "@/lib/article-markdown"
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { PenSquare, Search, Users } from "lucide-react"
+import { Bookmark, Loader2, PenSquare, Search, Users } from "lucide-react"
+import { getSavedConversation } from "@/lib/actions/chat-tools"
+import { toast } from "sonner"
+import { ChatOutboxDialog } from "./chat-outbox-dialog"
 import type { Conversation } from "@/types"
 import { Button } from "@/components/ui/button"
 import { UserAvatar } from "@/components/user-avatar"
@@ -36,6 +39,16 @@ export function ConversationList({ conversations, activeId, meId = "u_me" }: { c
   const router = useRouter()
   const [newOpen, setNewOpen] = useState(false)
   const [query, setQuery] = useState("")
+  const [openingSaved, setOpeningSaved] = useState(false)
+  const saved = conversations.find(c => c.saved)
+  const openSaved = async () => {
+    if (openingSaved) return
+    if (saved) { router.push(`/messages/${saved.id}`); return }
+    setOpeningSaved(true)
+    try { const result = await getSavedConversation(); if (result.ok) router.push(`/messages/${result.data}`); else toast.error(result.error) }
+    catch { toast.error("Не вдалося відкрити «Збережене»") }
+    finally { setOpeningSaved(false) }
+  }
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (refreshTimer.current) clearTimeout(refreshTimer.current) }, [])
   useRealtime<{ id: string }>({
@@ -43,7 +56,7 @@ export function ConversationList({ conversations, activeId, meId = "u_me" }: { c
     enabled: !isMockMode,
     onInsert: () => {
       if (refreshTimer.current) clearTimeout(refreshTimer.current)
-      refreshTimer.current = setTimeout(() => router.refresh(), 400)
+      refreshTimer.current = setTimeout(() => { if(navigator.onLine)router.refresh() }, 400)
     },
   })
   const q = query.trim().toLowerCase()
@@ -72,8 +85,10 @@ export function ConversationList({ conversations, activeId, meId = "u_me" }: { c
       {conversations.length === 0 && (
         <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("chat.noConversations")}</p>
       )}
+      <ChatOutboxDialog/>
       <ul className="flex-1 overflow-y-auto px-2 pb-2 no-scrollbar">
-        {shown.map((c) => {
+        {(!q || "збережене нотатки saved".includes(q)) && <li className="mb-1"><button type="button" onClick={() => void openSaved()} disabled={openingSaved} aria-current={Boolean(saved && activeId === saved.id) || activeId === "saved" ? "page" : undefined} className={cn("flex w-full items-center gap-3 rounded-md px-2.5 py-2.5 text-left transition-colors", Boolean(saved && activeId === saved.id) || activeId === "saved" ? "bg-muted" : "hover:bg-subtle")}><span className="grid size-10 shrink-0 place-items-center rounded-full border bg-subtle">{openingSaved ? <Loader2 className="size-5 animate-spin"/> : <Bookmark className="size-5"/>}</span><span className="min-w-0"><span className="block text-sm font-medium">Збережене</span><span className="block truncate text-[13px] text-muted-foreground">Ваші нотатки, файли й повідомлення</span></span></button></li>}
+        {shown.filter(c => !c.saved).map((c) => {
           const last = c.messages[c.messages.length - 1]
           const active = c.id === activeId
           return (

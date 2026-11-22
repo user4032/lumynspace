@@ -9,7 +9,7 @@ import { articlePlainText } from "@/lib/article-markdown"
 
 export type ActionResult<T = undefined> =
   | { ok: true; mock?: boolean; data?: T }
-  | { ok: false; error: string; needsOnboarding?: boolean }
+  | { ok: false; error: string; needsOnboarding?: boolean; retryable?: boolean }
 
 const mockDelay = (ms = 350) => new Promise((r) => setTimeout(r, ms))
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

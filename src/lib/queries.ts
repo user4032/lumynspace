@@ -363,7 +363,7 @@ export async function listConversations(): Promise<{ meId: string | null; conver
   if (!myRows.length) return { meId: me, conversations: [] }
   const ids = myRows.map((r) => r.conversation_id)
   const [convRes, membersRes, messagesRes] = await Promise.all([
-    supabase.from("conversations").select("id, is_group, title, created_by").in("id", ids),
+    supabase.from("conversations").select("id, is_group, title, created_by, saved_for").in("id", ids),
     supabase.from("conversation_members").select("conversation_id, user_id").in("conversation_id", ids).neq("user_id", me),
     supabase
       .from("messages")
@@ -372,7 +372,7 @@ export async function listConversations(): Promise<{ meId: string | null; conver
       .order("created_at", { ascending: false })
       .limit(MESSAGES_LIMIT),
   ])
-  const convs = (convRes.data ?? []) as { id: string; is_group: boolean; title: string | null; created_by: string }[]
+  const convs = (convRes.data ?? []) as { id: string; is_group: boolean; title: string | null; created_by: string; saved_for: string | null }[]
   const convById = new Map(convs.map((c) => [c.id, c]))
   const others = (membersRes.data ?? []) as Pick<ConversationMemberRow, "conversation_id" | "user_id">[]
   const { data: profRows } = others.length
@@ -391,6 +391,7 @@ export async function listConversations(): Promise<{ meId: string | null; conver
       .reverse()
       .map((m) => ({ id: m.id, senderId: m.sender_id, content: m.content, createdAt: m.created_at, attachments: readAttachments(m), replyTo: m.reply_to ?? null, editedAt: m.edited_at ?? null }))
     const unread = messages.filter((m) => m.senderId !== me && Date.parse(m.createdAt) > Date.parse(r.last_read_at)).length
+    if (conv.saved_for === me) return [{ id: conv.id, user: { ...LIVE_PLACEHOLDER_USER, id: me, username: "", name: "Збережене" }, messages, unread: 0, saved: true, createdBy: me }]
     if (conv.is_group) {
       return [{ id: r.conversation_id, user: memberUsers[0] ?? LIVE_PLACEHOLDER_USER, messages, unread, createdBy: conv.created_by, group: { title: conv.title ?? "Група", members: memberUsers } }]
     }
@@ -416,9 +417,16 @@ const LIVE_PLACEHOLDER_USER: User = {
 }
 
 export async function getConversationThread(key: string, list: Conversation[]): Promise<Conversation | null> {
-  const existing = list.find((c) => c.id === key || c.user.username === key.toLowerCase())
+  let existing = list.find((c) => c.id === key || Boolean(c.user.username) && c.user.username === key.toLowerCase())
   const supabase = await getSupabaseServerClient()
   if (!supabase) return null
+  if (!existing && UUID_RE.test(key)) {
+    const me = await myId(supabase)
+    if (me) {
+      const saved = await supabase.from("conversations").select("id").eq("id", key).eq("saved_for", me).maybeSingle()
+      if (saved.data) existing = { id: key, user: { ...LIVE_PLACEHOLDER_USER, id: me, username: "", name: "Збережене" }, messages: [], unread: 0, saved: true, createdBy: me }
+    }
+  }
   if (existing) {
     const { data } = await supabase
       .from("messages")

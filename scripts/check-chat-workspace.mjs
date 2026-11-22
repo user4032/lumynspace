@@ -65,50 +65,57 @@ try {
 
     const field = page.locator("[data-chat-composer] textarea")
     const send = page.locator('[data-chat-composer] button[type="submit"]')
+    const waitForRequest = async before => { const end = Date.now()+15000; while (heldRequests<=before && Date.now()<end) await new Promise(resolve=>setTimeout(resolve,100)); assert.equal(heldRequests,before+1) }
     hold = { ...Promise.withResolvers(), fail: false }
     const before = heldRequests
-    await field.fill("Перше повідомлення")
+    await field.fill("Перевірка безперервного введення")
     await field.press("Enter")
-    await page.waitForFunction(() => document.querySelector('fieldset[aria-busy="true"]'))
-    assert.ok(await field.isEnabled(), "composer stays enabled while sending")
-    assert.ok(await field.evaluate(element => element === document.activeElement), "Enter preserves typing focus")
-    await page.keyboard.type("Одразу наступне")
-    await page.keyboard.press("Enter")
-    hold.resolve()
-    await page.waitForFunction(() => document.querySelector('fieldset[aria-busy="false"]'))
-    hold = null
-    assert.equal(heldRequests - before, 1, "repeated Enter cannot duplicate the pending request")
-    assert.equal(await field.inputValue(), "Одразу наступне", "late success keeps the next draft")
+    await field.press("Enter")
+    await waitForRequest(before)
+    assert.ok(await field.isEnabled())
+    assert.equal(await field.inputValue(), "", "durable enqueue clears only committed input")
     assert.ok(await field.evaluate(element => element === document.activeElement))
+    await page.keyboard.type("Одразу наступне")
+    hold.resolve()
+    await page.waitForFunction(() => !document.querySelector('[data-chat-history]')?.textContent.includes("Надсилаємо…"))
+    hold = null
+    assert.equal(heldRequests-before,1,"empty repeated Enter does not add a second intent")
+    assert.equal(await field.inputValue(),"Одразу наступне","late confirmation leaves the next draft")
     await send.click()
-    await page.waitForFunction(() => document.querySelector('[data-chat-composer] textarea')?.value === "")
-    assert.ok(await field.evaluate(element => element === document.activeElement), "send button returns to typing without another click")
+    await page.waitForFunction(()=>document.querySelector('[data-chat-composer] textarea')?.value==="")
+    assert.ok(await field.evaluate(element=>element===document.activeElement))
+    await page.waitForFunction(()=>!document.querySelector('[data-chat-history]')?.textContent.includes("Надсилаємо…"))
 
-    hold = { ...Promise.withResolvers(), fail: false }
+    hold = { ...Promise.withResolvers(), fail:false }
+    const beforeFocus=heldRequests
     await field.fill("Запит без перехоплення фокуса")
     await field.press("Enter")
-    await page.waitForFunction(() => document.querySelector('fieldset[aria-busy="true"]'))
-    const search = page.getByPlaceholder("Пошук розмов", { exact: true })
+    await waitForRequest(beforeFocus)
+    const search=page.getByPlaceholder("Пошук розмов",{exact:true})
     await search.click()
     hold.resolve()
-    await page.waitForFunction(() => document.querySelector('fieldset[aria-busy="false"]'))
-    hold = null
-    assert.ok(await search.evaluate(element => element === document.activeElement), "late success does not steal focus from another control")
+    await page.waitForFunction(()=>!document.querySelector('[data-chat-history]')?.textContent.includes("Надсилаємо…"))
+    hold=null
+    assert.ok(await search.evaluate(element=>element===document.activeElement),"late confirmation does not steal focus")
 
-    hold = { ...Promise.withResolvers(), fail: true }
+    hold={...Promise.withResolvers(),fail:true}
+    const beforeFailure=heldRequests
     await field.fill("Невдале надсилання")
     await field.press("Enter")
-    await page.waitForFunction(() => document.querySelector('fieldset[aria-busy="true"]'))
-    await page.keyboard.type(" + новий текст")
+    await waitForRequest(beforeFailure)
+    await field.type("Нова чернетка")
     hold.resolve()
-    await page.waitForFunction(() => document.querySelector('fieldset[aria-busy="false"]'))
-    hold = null
-    assert.equal(await field.inputValue(), "Невдале надсилання + новий текст", "failure preserves the whole draft")
+    await page.getByText("Очікує з’єднання",{exact:true}).waitFor()
+    hold=null
+    assert.equal(await field.inputValue(),"Нова чернетка")
+    await page.getByText("Невдале надсилання",{exact:true}).waitFor()
+    await page.getByRole("button",{name:"Скасувати",exact:true}).click()
     await field.fill("https://media-fixture.invalid/storage/v1/object/public/post-media/photo.jpg")
     await send.click()
     await page.waitForFunction(() => document.querySelector('[data-chat-composer] textarea')?.value === "")
     const photo = page.locator('[data-chat-history] img[src^="https://media-fixture.invalid/"]')
     await photo.waitFor()
+    await page.locator('[data-chat-history] [data-message-id]:not([data-message-id^="local-"]) img[src^="https://media-fixture.invalid/"]').waitFor()
     await photo.evaluate(image => image.decode())
     await page.waitForFunction(() => {
       const scroller = document.querySelector("[data-chat-scroller]")
@@ -117,7 +124,9 @@ try {
     const media = await photo.evaluate(image => ({ image: image.getBoundingClientRect().width, bubble: image.closest(".chat-bubble").getBoundingClientRect().width }))
     assert.ok(media.bubble - media.image <= 12, "media has a narrow frame instead of broad message padding")
     const scroller = page.locator("[data-chat-scroller]")
-    await scroller.evaluate(element => { element.scrollTop = 0 })
+    await scroller.hover()
+    for(let step=0;step<5&&await scroller.evaluate(element=>element.scrollTop)>0;step++){await page.mouse.wheel(0,-5000);await page.waitForTimeout(100)}
+    await page.waitForFunction(()=>document.querySelector('[data-chat-scroller]')?.scrollTop < 5)
     await page.getByText("Давай завтра созвонимось і все обговоримо", { exact: true }).waitFor()
     assert.ok(await scroller.evaluate(element => element.scrollTop < 5), "new incoming replies do not interrupt reading older messages")
     await scroller.evaluate(element => { element.scrollTop = element.scrollHeight })
