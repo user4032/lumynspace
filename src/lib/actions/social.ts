@@ -499,6 +499,7 @@ export async function searchPeople(query: string): Promise<ActionResult<{ id: st
 }
 
 export type ProfileEmbed = {
+  profileTheme?: import("@/lib/profile-theme").ProfileTheme | null
   username: string
   name: string
   avatarUrl: string | null
@@ -550,6 +551,7 @@ export async function getProfileEmbed(rawUrl: string): Promise<ProfileEmbed | nu
     name: user.name,
     avatarUrl: user.avatarUrl ?? null,
     accentColor: user.accentColor ?? "#7c5cff",
+    profileTheme: user.profileTheme ?? null,
     verified: Boolean(user.verified),
     bio: articlePlainText(user.bio),
     followers: user.followers,

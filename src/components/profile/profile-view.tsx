@@ -35,6 +35,7 @@ import { Hint } from "@/components/ui/tooltip"
 import { RichText } from "@/components/feed/rich-text"
 import { cn } from "@/lib/utils"
 import { accentVars, DEFAULT_ACCENT } from "@/lib/accent"
+import { profileThemeVars } from "@/lib/profile-theme"
 import { remainingLabel } from "@/lib/glow"
 import { useNow } from "@/hooks/useNow"
 import { useMe, useViewer, viewerActions } from "@/lib/viewer-store"
@@ -189,7 +190,8 @@ export function ProfileView({
   const statusLive = user.status && (!user.statusExpiresAt || Date.parse(user.statusExpiresAt) > now)
 
   return (
-    <div style={accentVars(accent)} className="[--brand:var(--accent-user)]">
+    <div style={accentVars(accent)} className="[--brand:var(--accent-user)] [--brand-foreground:var(--accent-user-fg)]">
+      <section data-profile-theme={!!user.profileTheme || undefined} style={profileThemeVars(user.profileTheme)}>
       <ProfileBanner style={user.bannerStyle ?? "aurora"} coverUrl={user.coverUrl}>
         {isMe && (
           <Button
@@ -313,6 +315,7 @@ export function ProfileView({
         ) : null}
       </div>
 
+      </section>
       {isBlocked ? (
         <div className="border-t">
           <GateCard

@@ -49,6 +49,7 @@ export type User = {
   verified?: boolean
   online?: boolean
   accentColor?: string
+  profileTheme?: import("@/lib/profile-theme").ProfileTheme | null
   bannerStyle?: BannerStyle
   widgets?: ProfileWidgets
   statusExpiresAt?: string | null

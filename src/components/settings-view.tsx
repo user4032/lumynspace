@@ -3,7 +3,7 @@
 import { CalmSettings } from "@/components/calm-controls"
 import { Hint } from "@/components/ui/tooltip"
 
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useTheme } from "next-themes"
 import { motion } from "framer-motion"
 import { toast } from "sonner"
@@ -25,6 +25,8 @@ import {
 } from "@/components/status-icon"
 import { Segmented } from "@/components/settings/settings-nav"
 import { ProfilePhotos } from "@/components/settings/profile-photos"
+import { ProfileThemePicker } from "@/components/settings/profile-theme-picker"
+import { profileThemeVars } from "@/lib/profile-theme"
 import { DeleteAccountButton } from "@/components/settings/delete-account"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { currentUser, followingIds, users } from "@/lib/mock-data"
@@ -71,18 +73,32 @@ function ThemePreview({ mode }: { mode: "light" | "dark" | "system" }) {
   )
 }
 
-function useDebouncedSave() {
+function useDebouncedSave(owner: string) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const pending = useRef<Parameters<typeof updateProfile>[0]>({})
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
+  const pending = useRef<{ owner: string; patch: Parameters<typeof updateProfile>[0] } | null>(null)
+  const running = useRef(false)
+  const active = useRef(true)
+  const flush = useCallback(async () => {
+    if (running.current) return
+    running.current = true
+    try {
+      while (pending.current) {
+        const batch = pending.current
+        pending.current = null
+        const res = await updateProfile(batch.patch, batch.owner)
+        if (!res.ok && active.current) toast.error(res.error)
+      }
+    } catch { if (active.current) toast.error("Не вдалося зберегти оформлення. Повторіть зміну") }
+    finally { running.current = false }
+  }, [])
+  useEffect(() => {
+    active.current = true
+    return () => { active.current = false; if (timer.current) clearTimeout(timer.current); void flush() }
+  }, [flush])
   return (patch: Parameters<typeof updateProfile>[0]) => {
-    pending.current = { ...pending.current, ...patch }
+    pending.current = { owner, patch: { ...(pending.current?.owner === owner ? pending.current.patch : {}), ...patch } }
     if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(async () => {
-      const res = await updateProfile(pending.current)
-      pending.current = {}
-      if (!res.ok) toast.error(res.error)
-    }, 500)
+    timer.current = setTimeout(() => void flush(), 500)
   }
 }
 
@@ -100,7 +116,7 @@ function StylePreview() {
           ? t("glow.remainingMinutes", { m: Math.round(ms / 60_000) })
           : t("glow.remainingHours", { h: Math.floor(ms / 3_600_000) })
   return (
-    <div style={accentVars(me.accentColor)} className="overflow-hidden rounded-xl border bg-background">
+    <div data-profile-theme={!!me.profileTheme || undefined} style={{ ...accentVars(me.accentColor), ...profileThemeVars(me.profileTheme) }} className="overflow-hidden rounded-xl border bg-background">
       <div className="relative h-24">
         <BannerArt style={me.bannerStyle ?? "aurora"} coverUrl={isMockMode ? currentUser.coverUrl : me.coverUrl} />
       </div>
@@ -137,7 +153,7 @@ export function SettingsView() {
   const { profile, people = [] } = useViewer()
   const me = useMe()
   const now = useNow()
-  const saveLater = useDebouncedSave()
+  const saveLater = useDebouncedSave(me.id)
   const [name, setName] = useState(profile.name)
   const [bio, setBio] = useState(profile.bio)
   const [status, setStatus] = useState(profile.status)
@@ -169,7 +185,7 @@ export function SettingsView() {
     const statusExpiresAt = status.trim() && opt.ms ? new Date(now + opt.ms).toISOString() : null
     const patch = { name: name.trim() || profile.name, bio, status: status.trim(), statusExpiresAt, statusIcon: status.trim() ? statusIcon : null }
     viewerActions.updateProfile(patch)
-    const res = await updateProfile(patch)
+    const res = await updateProfile(patch, me.id)
     if (res.ok) toast.success(t("settings.profile.saved"), { description: res.mock && isMockMode ? t("settings.profile.savedDemo") : undefined })
     else toast.error(res.error)
   }
@@ -272,6 +288,7 @@ export function SettingsView() {
               </div>
             </div>
 
+            <ProfileThemePicker disabled={!isMockMode && !me.id} value={profile.profileTheme ?? null} onChange={(profileTheme, accentColor) => style({ profileTheme, ...(accentColor ? { accentColor } : {}) })} />
             <div style={accentVars(profile.accentColor)}>
               <Label className="mb-2.5">{t("settings.style.banner")}</Label>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">

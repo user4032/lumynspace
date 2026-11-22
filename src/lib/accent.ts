@@ -23,7 +23,7 @@ export function accentForeground(hex: string) {
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
   })
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  return lum > 0.33 ? "#0a0a0a" : "#ffffff"
+  return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? "#000000" : "#ffffff"
 }
 
 export function accentVars(hex: string | undefined | null): React.CSSProperties {

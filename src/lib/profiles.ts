@@ -1,6 +1,7 @@
 import type { FeedPrefs, ProfileWidgets, User } from "@/types"
 import type { ProfileRow } from "@/types/database"
 import { hiResAvatarUrl } from "@/lib/avatar"
+import { profileThemeFromWidgets } from "@/lib/profile-theme"
 
 export const PUBLIC_PROFILE_COLUMNS =
   "id, username, display_name, avatar_url, cover_url, bio, status, status_expires_at, location, website, followers_count, following_count, posts_count, accent_color, banner_style, widgets, is_private, dm_policy, created_at, verified, frame, frame_expires_at"
@@ -63,6 +64,7 @@ export function profileRowToUser(row: PublicProfileRow): User {
     following: row.following_count ?? 0,
     postsCount: row.posts_count ?? 0,
     accentColor: row.accent_color,
+    profileTheme: profileThemeFromWidgets(row.widgets),
     bannerStyle: row.banner_style,
     widgets: readWidgets(row.widgets),
     isPrivate: row.is_private,

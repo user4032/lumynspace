@@ -6,6 +6,7 @@ import type { Json, ProfileRow, ReportTarget } from "@/types/database"
 import type { ActionResult } from "./posts"
 import { isStatusIconKey } from "@/components/status-icon"
 import { validBirthYear } from "@/lib/birth-year"
+import { readProfileTheme, type ProfileTheme } from "@/lib/profile-theme"
 
 const mockDelay = (ms = 250) => new Promise((r) => setTimeout(r, ms))
 
@@ -33,20 +34,23 @@ export async function updateProfile(input: {
   statusExpiresAt?: string | null
   statusIcon?: string | null
   accentColor?: string
+  profileTheme?: ProfileTheme | null
   bannerStyle?: BannerStyle
   top4?: string[]
   nowPlaying?: { title: string; artist: string } | null
   lastfmUsername?: string
   avatarUrl?: string | null
   coverUrl?: string | null
-}): Promise<ActionResult> {
+}, expectedOwner?: string): Promise<ActionResult> {
   if (input.accentColor && !HEX_RE.test(input.accentColor)) return { ok: false, error: "Колір має бути у форматі #rrggbb" }
+  if (input.profileTheme !== undefined && input.profileTheme !== null && !readProfileTheme(input.profileTheme)) return { ok: false, error: "Кольори палітри мають бути у форматі #rrggbb" }
   if (input.top4 && input.top4.length > 4) return { ok: false, error: "Не більше 4 людей у топі" }
   for (const url of [input.avatarUrl, input.coverUrl])
     if (url && (!/^https:\/\//.test(url) || url.length > 500)) return { ok: false, error: "Некоректне посилання на фото" }
   const { supabase, me } = await session()
   if (!supabase) return mockDelay().then(() => ({ ok: true, mock: true }))
   if (!me) return { ok: false, error: "Увійдіть" }
+  if (expectedOwner !== undefined && expectedOwner !== me) return { ok: false, error: "Акаунт змінився. Налаштування не збережено" }
 
   const patch: Partial<ProfileRow> = {}
   if (input.name !== undefined) patch.display_name = input.name.slice(0, 50)
@@ -59,20 +63,32 @@ export async function updateProfile(input: {
   if (input.coverUrl !== undefined) patch.cover_url = input.coverUrl
   if (input.lastfmUsername && !/^[A-Za-z][\w-]{1,14}$/.test(input.lastfmUsername.trim()))
     return { ok: false, error: "Некоректний нік Last.fm" }
-  if (input.top4 !== undefined || input.nowPlaying !== undefined || input.lastfmUsername !== undefined) {
-    const { data } = await supabase.from("profiles").select("widgets").eq("id", me).single()
-    const widgets = { ...((data?.widgets as Record<string, Json>) ?? {}) }
-    if (input.top4 !== undefined) widgets.top4 = input.top4
-    if (input.nowPlaying !== undefined) widgets.now_playing = input.nowPlaying
-    if (input.lastfmUsername !== undefined) {
-      if (input.lastfmUsername.trim()) widgets.lastfm_username = input.lastfmUsername.trim()
-      else delete widgets.lastfm_username
+  const changesWidgets = input.top4 !== undefined || input.nowPlaying !== undefined || input.lastfmUsername !== undefined || input.profileTheme !== undefined
+  if (changesWidgets) {
+    let stored = false
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { data, error: readError } = await supabase.from("profiles").select("widgets,updated_at").eq("id", me).single()
+      if (readError || !data) return { ok: false, error: "Не вдалося прочитати налаштування профілю" }
+      const widgets = { ...((data.widgets as Record<string, Json>) ?? {}) }
+      if (input.top4 !== undefined) widgets.top4 = input.top4
+      if (input.nowPlaying !== undefined) widgets.now_playing = input.nowPlaying
+      if (input.lastfmUsername !== undefined) {
+        if (input.lastfmUsername.trim()) widgets.lastfm_username = input.lastfmUsername.trim()
+        else delete widgets.lastfm_username
+      }
+      if (input.profileTheme !== undefined) {
+        if (input.profileTheme === null) delete widgets.profile_theme
+        else widgets.profile_theme = readProfileTheme(input.profileTheme) as unknown as Json
+      }
+      delete widgets.spotify_token
+      delete widgets.spotify_refresh
+      const result = await supabase.from("profiles").update({ ...patch, widgets }).eq("id", me).eq("updated_at", data.updated_at).select("id").maybeSingle()
+      if (result.error) return { ok: false, error: "Не вдалося зберегти налаштування профілю" }
+      if (result.data) { stored = true; break }
     }
-    delete widgets.spotify_token
-    delete widgets.spotify_refresh
-    patch.widgets = widgets
+    if (!stored) return { ok: false, error: "Профіль уже змінено в іншому вікні. Повторіть збереження" }
   }
-  const { error } = Object.keys(patch).length ? await supabase.from("profiles").update(patch).eq("id", me) : { error: null }
+  const { error } = !changesWidgets && Object.keys(patch).length ? await supabase.from("profiles").update(patch).eq("id", me) : { error: null }
   if (error) return { ok: false, error: error.message }
   if (input.statusIcon !== undefined) {
     const icon = input.statusIcon && isStatusIconKey(input.statusIcon) ? input.statusIcon : null

@@ -1,6 +1,7 @@
 "use client"
 
 import { articlePlainText } from "@/lib/article-markdown"
+import { profileThemeVars } from "@/lib/profile-theme"
 
 import Link from "next/link"
 import { useEffect, useState } from "react"
@@ -59,6 +60,8 @@ function ProfileEmbedCard({ url }: { url: string }) {
   return (
     <Link
       href={`/${data.username}`}
+      data-profile-theme={!!data.profileTheme || undefined}
+      style={profileThemeVars(data.profileTheme)}
       className="mt-1 block w-full min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background transition-colors hover:bg-subtle"
     >
       <span className="block h-1 w-full" style={{ background: `linear-gradient(90deg, ${data.accentColor}, transparent)` }} />

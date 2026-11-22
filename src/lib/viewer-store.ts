@@ -19,6 +19,7 @@ export type ViewerState = {
     statusExpiresAt: string | null
     statusIcon?: string | null
     accentColor: string
+    profileTheme?: import("@/lib/profile-theme").ProfileTheme | null
     bannerStyle: BannerStyle
     top4: string[]
     nowPlaying: { title: string; artist: string } | null
@@ -225,6 +226,7 @@ export function useMe(): User {
     statusExpiresAt: profile.statusExpiresAt,
     statusIcon: profile.statusIcon ?? null,
     accentColor: profile.accentColor,
+    profileTheme: profile.profileTheme ?? null,
     bannerStyle: profile.bannerStyle,
     widgets: { top4: profile.top4, now_playing: profile.nowPlaying },
     isPrivate: privacy.isPrivate,

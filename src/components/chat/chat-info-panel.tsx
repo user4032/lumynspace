@@ -1,6 +1,7 @@
 "use client"
 
 import { RichText } from "@/components/feed/rich-text"
+import { profileThemeVars } from "@/lib/profile-theme"
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -265,7 +266,7 @@ export function ChatInfoPanel({
     )
 
   return (
-    <aside data-chat-info className={panelClassName}>
+    <aside data-chat-info data-profile-theme={!!user.profileTheme || undefined} style={profileThemeVars(user.profileTheme)} className={panelClassName}>
       <div className={embedded ? "hidden" : "flex h-14 shrink-0 items-center justify-between border-b px-4"}>
         <span className="text-sm font-semibold">{t("chat.info")}</span>
         <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label={t("common.close")}>

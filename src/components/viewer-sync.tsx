@@ -70,6 +70,7 @@ export function ViewerSync() {
           statusExpiresAt: self.statusExpiresAt ?? null,
           statusIcon: iconRes.error ? null : ((iconRes.data as { status_icon?: string | null } | null)?.status_icon ?? null),
           accentColor: row.accent_color,
+          profileTheme: self.profileTheme ?? null,
           bannerStyle: row.banner_style,
           top4: widgets.top4 ?? [],
           nowPlaying: widgets.now_playing ?? null,

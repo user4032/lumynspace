@@ -1,5 +1,15 @@
 # Sidebar, feed and chat layout
 
+## Custom profile palettes, 22 November 2026
+
+Settings → Style includes six two-color palettes, native color pickers, HEX inputs, live preview and a switch back to the default profile surface. Presets also choose a matching button accent; custom background colors can be adjusted independently. The chosen gradient appears in the profile header, direct-message profile panel and profile link cards. Theme styling stays scoped to the profile surface, keeps the existing Lumyn identity and leaves the app theme and feed surfaces separate. Colors are mixed into a dark base so even light input colors retain readable text. Accent foregrounds now choose the higher-contrast black/white option.
+
+The two validated HEX values live in the existing public `profiles.widgets.profile_theme` object; no new database objects, grants or SQL application are needed. Renderer and server sanitize the values, and disabling removes the object. Widget writes merge with the latest row using an `updated_at` comparison and bounded retries, preserving unrelated Top Four/music/other widget values. Style autosaves serialize pending changes, retain newer choices during an in-flight request, flush on navigation and verify the expected account before writing.
+
+Staging verified persistence/reload, valid and invalid custom colors, last-choice behavior with delayed requests, visibility from another account, mobile width, chat profile display, and resetting without dropping other widgets. Synthetic profile values and conversations were restored/deleted. Pure checks cover malformed/CSS-injection input and foreground contrast. The matching download-page refinement is described in `windows-download-login.md`; production release validation follows below after publication.
+
+## Earlier layout changes
+
 The desktop sidebar trigger now lives at the viewport's left edge, centered vertically. Its two SVG segments form a right arrow while closed and align into a vertical line when open. The control follows the sidebar edge during the shared 300 ms transition, remains keyboard accessible and uses the existing custom tooltip. Existing cookie/local-storage persistence, inert/ARIA handling and rapid-toggle protection are preserved. Desktop navigation starts at 1024 px; smaller screens retain a modal drawer with focus restoration and scroll unlocking.
 
 Normal content uses equal outer grid columns around a central column of at most 680 px. At desktop widths the outer columns reserve at least 248 px so the fixed 224 px sidebar and edge control cannot cover the feed. Opening/closing navigation or hiding recommendations in focus mode does not alter the feed's viewport center or width. Recommendations occupy the right outer column from 1280 px upward. Their Now in Lumyn and Communities headings have no decorative icons; the topics icon remains.
