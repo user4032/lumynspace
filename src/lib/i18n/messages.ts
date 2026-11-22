@@ -78,8 +78,8 @@ const uk = {
   "nav.footerTerms": "Умови",
   "nav.footerPrivacy": "Конфіденційність",
 
-  "feed.tab.forYou": "Потік",
-  "feed.tab.following": "Коло",
+  "feed.tab.forYou": "Для вас",
+  "feed.tab.following": "Підписки",
   "feed.aria": "Стрічка",
   "feed.newPosts.one": "{count} новий допис",
   "feed.newPosts.few": "{count} нові дописи",
@@ -741,8 +741,8 @@ const en: PartialMessages = {
   "nav.footerTerms": "Terms",
   "nav.footerPrivacy": "Privacy",
 
-  "feed.tab.forYou": "Flow",
-  "feed.tab.following": "Circle",
+  "feed.tab.forYou": "For you",
+  "feed.tab.following": "Following",
   "feed.aria": "Feed",
   "feed.newPosts.one": "{count} new post",
   "feed.newPosts.other": "{count} new posts",
@@ -1380,8 +1380,8 @@ const ru: PartialMessages = {
   "nav.footerTerms": "Условия",
   "nav.footerPrivacy": "Конфиденциальность",
 
-  "feed.tab.forYou": "Поток",
-  "feed.tab.following": "Круг",
+  "feed.tab.forYou": "Для вас",
+  "feed.tab.following": "Подписки",
   "feed.aria": "Лента",
   "feed.newPosts.one": "{count} новый пост",
   "feed.newPosts.few": "{count} новых поста",
@@ -2039,8 +2039,8 @@ const fi: PartialMessages = {
   "nav.footerTerms": "Käyttöehdot",
   "nav.footerPrivacy": "Tietosuoja",
 
-  "feed.tab.forYou": "Virta",
-  "feed.tab.following": "Piiri",
+  "feed.tab.forYou": "Sinulle",
+  "feed.tab.following": "Seuratut",
   "feed.aria": "Syöte",
   "feed.newPosts.one": "{count} uusi julkaisu",
   "feed.newPosts.other": "{count} uutta julkaisua",

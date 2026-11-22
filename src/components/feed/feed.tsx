@@ -37,7 +37,7 @@ export function FeedTabs({ value, onChange }: { value: FeedTab; onChange: (v: Fe
             aria-selected={active}
             onClick={() => onChange(tab.value)}
             className={cn(
-              "h-8 flex-1 rounded-full text-[13.5px] font-medium transition-colors",
+              "h-11 flex-1 rounded-full text-sm font-medium transition-colors sm:h-8",
               active ? "bg-card text-foreground shadow-[0_1px_3px_rgb(0_0_0/0.35)]" : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -96,7 +96,7 @@ function FeedList({ tab }: { tab: FeedTab }) {
         )}
       </AnimatePresence>
       {tab === "following" && posts.length > 0 && (
-        <p className="mx-3 my-2.5 rounded-xl bg-subtle/60 px-3 py-2 text-xs text-muted-foreground">
+        <p className="mx-3 my-2.5 hidden rounded-xl bg-subtle/60 px-3 py-2 text-xs text-muted-foreground sm:block">
           {t("feed.followingHint")}
         </p>
       )}

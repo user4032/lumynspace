@@ -20,11 +20,12 @@ import { isMinor, useMe, viewerActions } from "@/lib/viewer-store"
 import { currentUser, users as mockUsers } from "@/lib/mock-data"
 import { isMockMode } from "@/lib/env"
 import { cn } from "@/lib/utils"
+import { useCalendarYear } from "@/hooks/useCalendarYear"
+import { validBirthYear } from "@/lib/birth-year"
 
 const STEPS = ["Нік", "Вік", "Інвайт", "Акцент", "Кого читати"]
 const HANDLE_RE = /^[a-z0-9_]{3,24}$/
 const CODE_RE = /^[A-Z0-9]{4}-[A-Z0-9]{4}$/
-const THIS_YEAR = 2026
 
 type HandleState = "idle" | "checking" | "free" | "taken" | "bad"
 
@@ -37,6 +38,7 @@ const HINTS = [
 ]
 
 export function OnboardingView() {
+  const currentYear = useCalendarYear()
   const router = useRouter()
   const reduce = useReducedMotion()
   const [step, setStep] = useState(0)
@@ -76,9 +78,9 @@ export function OnboardingView() {
   }, [router])
 
   const yearNum = Number(year)
-  const yearValid = year.length === 4 && yearNum >= THIS_YEAR - 100 && yearNum <= THIS_YEAR - 16
-  const minor = yearValid && isMinor(yearNum, THIS_YEAR)
-  const tooYoung = year.length === 4 && yearNum > THIS_YEAR - 16
+  const yearValid = currentYear !== null && year.length === 4 && validBirthYear(yearNum, currentYear)
+  const minor = yearValid && isMinor(yearNum, currentYear)
+  const tooYoung = currentYear !== null && year.length === 4 && yearNum > currentYear - 16
 
   useEffect(() => {
     const h = handle.trim().toLowerCase()

@@ -6,6 +6,7 @@ import { currentUser } from "./mock-data"
 import { DEFAULT_ACCENT } from "./accent"
 import { isMockMode } from "./env"
 import { DEFAULT_CALM, readCalmPreferences, type CalmPreferences } from "./calm-preferences"
+import { calendarYear } from "./birth-year"
 
 export type ViewerState = {
   calm: CalmPreferences
@@ -167,7 +168,7 @@ export const viewerActions = {
     }),
   completeOnboarding: (p: { username: string; accentColor: string; birthYear: number }) =>
     setViewer((s) => {
-      const minor = new Date().getFullYear() - p.birthYear < 18
+      const minor = calendarYear() - p.birthYear < 18
       return {
         ...s,
         onboarded: true,
@@ -197,7 +198,7 @@ export function useViewer<T>(selector?: (s: ViewerState) => T) {
   return selector ? selector(s) : s
 }
 
-export function isMinor(birthYear: number | null | undefined, year = new Date().getFullYear()) {
+export function isMinor(birthYear: number | null | undefined, year = calendarYear()) {
   return birthYear != null && year - birthYear < 18
 }
 

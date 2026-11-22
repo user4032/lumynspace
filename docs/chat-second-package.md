@@ -34,3 +34,9 @@ Dark chat surfaces use #0a0a0a for the list/profile and #000 for messages. Verti
 Isolated Chromium checks passed dark/light themes, mobile width, pointer and keyboard selection, round check rendering, tab movement, reduced motion, both close controls and restored focus. Computed-style checks verified the dark surfaces and removed dividers. Typecheck and lint passed. The full existing workspace regression suite passed in both themes and now checks closing from Profile separately from selecting Clips.
 
 Published follow-up: `2a6edf8c2b8ffe45af4e130df5bb60394fc3e9bd`. The Linux gate passed all 93 tests, updates SQL scenarios, lint, typecheck, zero runtime vulnerabilities, optimized build, action continuity and candidate/local/public exact-release checks. Post-release verification confirmed all three services online, unchanged pinned installer bytes and private-media/deletion flags 0. Archive SHA-256: `7481f0039972e2ff36c7f076c29ef9c5ca06efc8d5e8e20e865482bca224aa53`. Rollback directory: `/home/ubuntu/lumyn.before-2a6edf8c2b8ffe45af4e130df5bb60394fc3e9bd`.
+
+## First audit fixes
+
+Onboarding and server validation now share integer birth-year bounds using the current UTC year, including the 2027 transition; the form updates after hydration, focus and minute ticks. Feed labels are For you/Following in all four locales. Mobile tabs have 44px targets and the repeated following explanation is hidden on mobile. Chat panel mode persists per account on this device, including route changes and reloads; blocked storage falls back to memory, and Saved never displays the profile tab.
+
+Local typecheck, lint, year-boundary validation and one targeted Chromium run passed. The browser run covered 2027 age boundaries, mobile labels/target size, panel reload/navigation, Saved and blocked storage. No SQL migration or feature-flag activation is included.

@@ -13,6 +13,7 @@ import { ChatToolsDialog } from "./chat-tools-dialog"
 import { MessageDelivery } from "./message-delivery"
 import { useChatReceipts } from "./use-chat-receipts"
 import { useChatDraft } from "./use-chat-draft"
+import { useChatPanel } from "./use-chat-panel"
 import { ForwardMessagesDialog } from "./forward-messages-dialog"
 import { deleteSelectedMessages, listMessagePins, loadChatHistory, loadMessageContext, saveMessageToSelf, saveSelectedMessages, setMessagePin, type ChatBatchResult } from "@/lib/actions/chat-tools"
 import { mergeChatMessages } from "@/lib/chat-history"
@@ -102,7 +103,6 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
   const [savingEdit, setSavingEdit] = useState(false)
   const [infoOpen, setInfoOpen] = useState(false)
   const wideChat = useWideChat()
-  const [sideMode, setSideMode] = useState<"profile" | "clips" | "hidden">(conversation.saved ? "clips" : "profile")
   const [toolMode, setToolMode] = useState<"search" | "pins" | null>(null)
   const [pins, setPins] = useState<Message[]>([])
   const [pinsError, setPinsError] = useState(false)
@@ -141,6 +141,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
   const router = useRouter();
   const me = useMe();
   const meId = viewerId || (isMockMode ? currentUser.id : me.id)
+  const { mode: sideMode, setMode: setSideMode } = useChatPanel(meId, Boolean(conversation.saved))
   const { text, setText, files: localFiles, setFiles: setLocalFiles, reply: replyTo, setReply: setReplyTo, ready: draftReady } = useChatDraft(meId, conversation)
   const convId = conversation.id
   const isSaved = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(convId);

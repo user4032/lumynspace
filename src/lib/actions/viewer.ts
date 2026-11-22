@@ -5,6 +5,7 @@ import type { BannerStyle, DmPolicy, FeedPrefs, ReportReason } from "@/types"
 import type { Json, ProfileRow, ReportTarget } from "@/types/database"
 import type { ActionResult } from "./posts"
 import { isStatusIconKey } from "@/components/status-icon"
+import { validBirthYear } from "@/lib/birth-year"
 
 const mockDelay = (ms = 250) => new Promise((r) => setTimeout(r, ms))
 
@@ -251,7 +252,7 @@ export async function completeOnboarding(input: {
 }): Promise<ActionResult> {
   const username = input.username.trim().toLowerCase()
   if (!HANDLE_RE.test(username)) return { ok: false, error: ONBOARDING_ERRORS["invalid username"] }
-  if (new Date().getFullYear() - input.birthYear < 16) return { ok: false, error: "Lumyn доступний з 16 років" }
+  if (!validBirthYear(input.birthYear)) return { ok: false, error: "Вкажіть коректний рік народження. Lumyn доступний з 16 років" }
   const supabase = await getSupabaseServerClient()
   if (!supabase) {
     const { DEMO_INVITE_CODES, takenHandles } = await import("@/lib/mock-data")
