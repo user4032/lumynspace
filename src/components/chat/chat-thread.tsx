@@ -666,7 +666,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
           size="icon-sm"
           aria-label={conversation.saved ? "Кліпи поруч" : t("chat.info")}
           aria-pressed={conversation.saved ? sideMode === "clips" : wideChat ? sideMode === "profile" : infoOpen}
-          onClick={() => conversation.saved ? setSideMode(mode => mode === "clips" ? "hidden" : "clips") : wideChat ? setSideMode(mode => mode === "profile" ? "clips" : "profile") : setInfoOpen(value => !value)}
+          onClick={() => conversation.saved ? setSideMode(mode => mode === "clips" ? "hidden" : "clips") : wideChat ? setSideMode(mode => mode === "profile" ? "hidden" : "profile") : setInfoOpen(value => !value)}
         >
           {conversation.saved ? <Clapperboard/> : <Info />}
         </Button>}
@@ -715,7 +715,10 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                   !grouped && i > 0 && "mt-2.5",
                 )}
               >
-                {selectionMode && <input data-message-select type="checkbox" checked={selectedIds.has(m.id)} disabled={batchBusy || Boolean(m.delivery)} onChange={() => toggleSelected(m)} aria-label={`Вибрати повідомлення ${formatTime(m.createdAt, locale)}`} className="absolute top-1/2 left-0 size-5 -translate-y-1/2 accent-foreground"/>}
+                {selectionMode && <label data-message-select className="chat-message-select absolute top-1/2 -left-1 grid size-8 -translate-y-1/2 cursor-pointer place-items-center">
+                  <input type="checkbox" checked={selectedIds.has(m.id)} disabled={batchBusy || Boolean(m.delivery)} onChange={() => toggleSelected(m)} aria-label={`Вибрати повідомлення ${formatTime(m.createdAt, locale)}`} className="absolute inset-0 m-0 size-full cursor-pointer opacity-0 disabled:cursor-default"/>
+                  <span aria-hidden="true" className="chat-selection-ring pointer-events-none grid size-5 place-items-center rounded-full border"><Check className="size-3.5"/></span>
+                </label>}
                 {!mine && (
                   <span className="w-7 shrink-0 self-end">
                     {!grouped && sender && <UserAvatar user={sender} size="sm" showOnline />}
@@ -936,6 +939,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
         </div>
       ) : (
         <form
+          data-chat-compose-shell
           hidden={selectionMode}
           onSubmit={(e) => {
             e.preventDefault();

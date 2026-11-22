@@ -22,3 +22,13 @@ No new SQL migration, dependency or Windows installer rebuild is required.
 Published source: `66189f5e1ee6d62f3bebfda82191503e05245b36`. The Linux gate passed all 93 tests, updates SQL scenarios, lint, typecheck, runtime dependency audit with zero vulnerabilities, optimized build and unchanged article Server Action continuity. Candidate, local and public checks all verified this exact revision. A separate post-release check confirmed all three services online, unchanged pinned installer bytes and private-media/deletion flags still 0. Only lumyn was restarted.
 
 Archive SHA-256: `c99cce98cd0e2eeaef802b2f3173ec1efe8f3bf5a3965c90b3d01ee49f2ace56`. Rollback directory: `/home/ubuntu/lumyn.before-66189f5e1ee6d62f3bebfda82191503e05245b36`.
+
+## Chat appearance follow-up
+
+Message selection now uses circular controls with a 32px interaction area, an animated fill/check stroke and a visible keyboard focus ring. The native checkbox remains available to assistive technology. The side-panel tab indicator moves between Profile and Clips, and incoming panel content fades with a small directional offset. Reduced-motion preferences disable these transitions. Changing tabs immediately unmounts the outgoing content, so a departing clips feed cannot continue playing during an exit animation.
+
+The panel's close control now always hides the panel and returns focus to Information. Pressing Information again while the profile is open also closes it. Switching to clips requires the Clips tab.
+
+Dark chat surfaces use #0a0a0a for the list/profile and #000 for messages. Vertical panel borders and profile section dividers are removed; remaining chat borders use white at 6% opacity. Profile sections use 24px vertical padding. The composer has a borderless 4% white background, increasing to 6% while focused. Light-theme surfaces retain their existing treatment.
+
+Isolated Chromium checks passed dark/light themes, mobile width, pointer and keyboard selection, round check rendering, tab movement, reduced motion, both close controls and restored focus. Computed-style checks verified the dark surfaces and removed dividers. Typecheck and lint passed. The full existing workspace regression suite passed in both themes and now checks closing from Profile separately from selecting Clips.

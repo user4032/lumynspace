@@ -32,19 +32,21 @@ export function ChatSidePanel({ mode, onModeChange, conversation, convId, messag
   const id = useId()
   return <aside data-chat-side-panel aria-label="Панель розмови" className="flex h-full w-80 min-w-0 shrink-0 flex-col border-l bg-background 2xl:w-[352px]">
     <div className="flex h-14 shrink-0 items-center gap-2 border-b px-3">
-      <div className={`grid flex-1 ${conversation.saved ? "grid-cols-1" : "grid-cols-2"} gap-1 rounded-xl bg-muted/60 p-1`} role="tablist" aria-label="Панель розмови">
+      <div data-side-mode={mode} data-single-tab={conversation.saved || undefined} className={`chat-side-tabs relative grid flex-1 ${conversation.saved ? "grid-cols-1" : "grid-cols-2"} gap-1 rounded-xl bg-muted/60 p-1`} role="tablist" aria-label="Панель розмови">
         {([['profile', 'Профіль', UserRound], ['clips', 'Кліпи', Clapperboard]] as const).filter(([key])=>!conversation.saved||key==="clips").map(([key, label, Icon]) => <button key={key} type="button" id={`${id}-${key}`} data-side-mode={key} role="tab" tabIndex={mode === key ? 0 : -1} aria-selected={mode === key} aria-controls={`${id}-panel`} onClick={() => onModeChange(key)} onKeyDown={event => {
           if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return
           event.preventDefault()
           const next = conversation.saved ? "clips" : event.key === "Home" ? "profile" : event.key === "End" ? "clips" : mode === "profile" ? "clips" : "profile"
           onModeChange(next)
           event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-side-mode="${next}"]`)?.focus()
-        }} className="chat-side-tab inline-flex h-8 items-center justify-center gap-2 rounded-lg text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring"><Icon className="size-4"/>{label}</button>)}
+        }} className="chat-side-tab relative inline-flex h-8 items-center justify-center gap-2 rounded-lg text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring"><Icon className="size-4"/>{label}</button>)}
       </div>
-      <Button type="button" variant="ghost" size="icon-sm" aria-label={mode === "profile" ? "Сховати профіль і показати кліпи" : "Сховати праву панель"} title={mode === "profile" ? "Сховати профіль і показати кліпи" : "Сховати праву панель"} onClick={() => onModeChange(mode === "profile" ? "clips" : "hidden")}><X/></Button>
+      <Button type="button" variant="ghost" size="icon-sm" aria-label="Сховати праву панель" title="Сховати праву панель" onClick={() => onModeChange("hidden")}><X/></Button>
     </div>
-    <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${mode}`} className="min-h-0 flex-1">
-      {mode === "profile" ? <ChatInfoPanel embedded conversation={conversation} convId={convId} messages={messages} meId={meId} blocked={blocked} onClose={() => onModeChange("clips")}/> : <ChatClipsPane/>}
+    <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${mode}`} className="min-h-0 flex-1 overflow-hidden">
+      <div key={mode} data-side-content={mode} className="chat-side-content h-full min-h-0">
+        {mode === "profile" ? <ChatInfoPanel embedded conversation={conversation} convId={convId} messages={messages} meId={meId} blocked={blocked} onClose={() => onModeChange("hidden")}/> : <ChatClipsPane/>}
+      </div>
     </div>
   </aside>
 }
