@@ -31,6 +31,7 @@ export function UpdateEditor({ article, ownerId }: { article?: UpdateArticle; ow
   const [error, setError] = useState("")
   const [needsReload, setNeedsReload] = useState(false)
   const [pending, startTransition] = useTransition()
+  const [uploading, setUploading] = useState(false)
   const draft = useDeviceDraft(ownerId, `update:${article?.id ?? "new"}`, validDraft)
   function change(patch: Partial<ArticleDraft>) {
     const value = { title, summary, content, category, ...patch }
@@ -43,11 +44,11 @@ export function UpdateEditor({ article, ownerId }: { article?: UpdateArticle; ow
   const dirty = title !== (saved?.title ?? "") || summary !== (saved?.summary ?? "") || content !== (saved?.content ?? "") || category !== (saved?.category ?? "improvement")
 
   useEffect(() => {
-    if (!dirty || draft.stored === true) return
+    if ((!dirty || draft.stored === true) && !uploading) return
     const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = "" }
     window.addEventListener("beforeunload", beforeUnload)
     return () => window.removeEventListener("beforeunload", beforeUnload)
-  }, [dirty, draft.stored])
+  }, [dirty, draft.stored, uploading])
 
   function unavailableAction() {
     const stored = draft.persist({ title, summary, content, category }, saved?.updated_at ?? null)
@@ -61,7 +62,7 @@ export function UpdateEditor({ article, ownerId }: { article?: UpdateArticle; ow
   }
 
   function submit(status: UpdateStatus) {
-    if (pending || !draft.ready || draft.recovery) return
+    if (pending || uploading || !draft.ready || draft.recovery) return
     setError("")
     setNeedsReload(false)
     startTransition(async () => {
@@ -83,7 +84,7 @@ export function UpdateEditor({ article, ownerId }: { article?: UpdateArticle; ow
   }
 
   async function back(event: React.MouseEvent<HTMLAnchorElement>) {
-    if (!dirty) return
+    if (!dirty && !uploading) return
     event.preventDefault()
     if (await confirm({ title: "Вийти з редактора?", description: "У вас є незбережені зміни. Збережіть чернетку, щоб не втратити текст.", confirmText: "Вийти без збереження" })) router.push("/admin/updates")
   }
@@ -110,16 +111,16 @@ export function UpdateEditor({ article, ownerId }: { article?: UpdateArticle; ow
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-semibold tracking-tight">{article ? "Редагування статті" : "Нова стаття"}</h1><span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">{dirty ? "Є незбережені зміни" : saved?.status === "published" ? "Опубліковано" : saved ? "Чернетку збережено" : "Чернетка"}</span></div>
     {draft.recovery && <div className="mb-5 space-y-2 rounded-lg border bg-muted/30 p-4 text-sm"><p>{draft.recovery.baseline !== (saved?.updated_at ?? null) ? "Є локальна чернетка, але статтю на сервері вже змінено. Перегляньте актуальний текст перед відновленням." : "На цьому пристрої є незбережений текст цієї статті."}</p><div className="flex gap-2"><Button type="button" size="sm" onClick={() => { const value = draft.recovery!.value; change(value); draft.dismiss() }}>Відновити текст</Button><Button type="button" variant="ghost" size="sm" onClick={draft.clear}>Відкинути чернетку</Button></div></div>}
     <form onSubmit={(event) => { event.preventDefault(); submit(saved?.status ?? "draft") }} className="space-y-5">
-      <fieldset disabled={pending || !draft.ready || !!draft.recovery} className="min-w-0 space-y-5 disabled:opacity-70">
+      <fieldset disabled={pending || uploading || !draft.ready || !!draft.recovery} className="min-w-0 space-y-5 disabled:opacity-70">
         <div className="space-y-2"><label htmlFor="update-title" className="text-sm font-medium">Заголовок <span className="text-muted-foreground">*</span></label><Input id="update-title" value={title} onChange={(e) => change({ title: e.target.value })} maxLength={160} required placeholder="Що нового в Lumyn?" className="h-12 text-base" /></div>
         <div className="space-y-2"><label htmlFor="update-category" className="block text-sm font-medium">Тип оновлення</label><select id="update-category" value={category} onChange={(e) => change({ category: e.target.value as UpdateCategory })} className="h-10 w-full rounded-md border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">{Object.entries(updateCategories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
         <div className="space-y-2"><label htmlFor="update-summary" className="text-sm font-medium">Короткий опис <span className="font-normal text-muted-foreground">· необов’язково</span></label><FormattedTextarea id="update-summary" value={summary} onValueChange={(summary) => change({ summary })} maxLength={400} rows={3} placeholder="Одне-два речення для картки статті" /><p className="text-right text-xs text-muted-foreground">{summary.length}/400</p></div>
-        <ArticleComposer content={content} onChange={(content) => change({ content })} title={title} summary={summary} categoryLabel={updateCategories[category]} disabled={pending} />
+        <ArticleComposer content={content} onChange={(content) => change({ content })} title={title} summary={summary} categoryLabel={updateCategories[category]} disabled={pending} onUploadingChange={setUploading} />
       </fieldset>
       {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
       {needsReload && <Button type="button" variant="outline" disabled={pending} onClick={reloadEditor}>Оновити редактор зі збереженням чернетки</Button>}
       {draft.stored !== null && <p role="status" className="text-xs text-muted-foreground">{draft.stored ? "Текст збережено на цьому пристрої. Для збереження на сервері натисніть «Зберегти»." : "Браузер не дозволив зберегти чернетку. Збережіть текст на сервері перед виходом."}</p>}
-      <fieldset disabled={pending || !draft.ready || !!draft.recovery} className="flex min-w-0 flex-wrap items-center gap-2 border-t pt-5">
+      <fieldset disabled={pending || uploading || !draft.ready || !!draft.recovery} className="flex min-w-0 flex-wrap items-center gap-2 border-t pt-5">
         <Button type="submit" variant={saved?.status === "published" ? "brand" : "outline"} disabled={pending || !title.trim()}>{pending ? <Loader2 className="animate-spin" /> : <Save />}{saved?.status === "published" ? "Зберегти зміни" : "Зберегти чернетку"}</Button>
         {saved?.status !== "published" && <Button type="button" variant="brand" onClick={() => submit("published")} disabled={pending || !title.trim() || !content.trim()}><Send /> Опублікувати</Button>}
         {saved?.status === "published" && <Button type="button" variant="outline" disabled={pending} onClick={async () => { if (await confirm({ title: "Зняти з публікації?", description: "Стаття стане чернеткою. Читачі більше не бачитимуть її, доки ви не опублікуєте її знову.", confirmText: "Зняти з публікації" })) submit("draft") }}>У чернетки</Button>}

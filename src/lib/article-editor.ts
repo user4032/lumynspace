@@ -4,6 +4,14 @@ export type LineFormat = "heading" | "subheading" | "quote" | "bullet" | "ordere
 export type TableAlignment = "left" | "center" | "right"
 export type ArticleTable = { headers: string[]; rows: string[][]; align: TableAlignment[] }
 export const MAX_ARTICLE_LENGTH = 50000
+
+export function articleImageMarkdown(url: string, description: string) {
+  const parsed = new URL(url, "https://lumyn.space")
+  if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || url.startsWith("//")) throw new Error("Некоректна адреса фото")
+  const source = (url.startsWith("/") ? url : parsed.href).replace(/[\s()<>]/g, char => char === "(" ? "%28" : char === ")" ? "%29" : encodeURIComponent(char))
+  const alt = description.replace(/[\r\n]+/g, " ").slice(0, 200).replace(/([\\\[\]])/g, "\\$1") || "Фото"
+  return `![${alt}](${source})`
+}
 export const MAX_TABLE_COLUMNS = 8
 export const MAX_TABLE_ROWS = 20
 

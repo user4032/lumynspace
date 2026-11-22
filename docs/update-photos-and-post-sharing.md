@@ -1,0 +1,11 @@
+# Article photos and sharing posts to chats
+
+The article editor accepts up to eight JPG/PNG/WebP files per selection, up to 5 MiB each, through the Photo button, clipboard or drag and drop. It uses existing authenticated ownership-scoped public image storage (community-media), so no database migration or new service key is needed. Markdown stores stable image URLs and escaped descriptions; preview and published articles render inline images that open at full size. Save/publish and text editing wait for uploads to finish; completed photos survive draft recovery. Unused uploaded images retain the existing storage lifecycle.
+
+The post Share menu opens a friend picker with recent direct-message contacts, followed people, username/name search, an optional comment and Saved Messages. Sending uses the existing block/privacy-checked direct-conversation and message actions with a persisted request UUID for retry deduplication. The server verifies the expected sender and readable source post. It sends a canonical link rather than a content snapshot.
+
+Chat post cards fetch the source as the receiving account through the existing RLS-protected feed. Restricted/deleted posts display an unavailable state without exposing the author, text or photo. Results are component-local and tied to the verified account; stale responses after account changes are discarded. Focus reloads current access. Code/spoilers and lookalike/credentialed/insecure URLs do not create post cards.
+
+The article copy is in `docs/updates/drafts-and-sharing-article.txt`; screenshots under `public/updates/media/drafts-and-sharing/` use synthetic data in the real staging interface. The announcement is prepared for the user to review and publish; it is not automatically published to readers.
+
+Staging validation confirmed inline photo loading, draft persistence after reload, unsupported-file rejection without text loss, sharing to a second account, identical-request replay without duplicate messages, recipient card loading with protected media, denial of private/deleted post content and mobile picker width. All temporary posts, drafts, articles, conversations, uploaded files and profile changes were cleaned up. Local formatting/URL checks passed; the standard Linux release gate is recorded below when completed.

@@ -1,7 +1,7 @@
 "use client"
 
-import { useRef, useState, type KeyboardEvent } from "react"
-import { Bold, Braces, Code2, Eye, Heading2, Heading3, HelpCircle, Italic, Link2, List, ListChecks, ListOrdered, Minus, PenLine, Quote, Strikethrough, Table2, Underline, EyeOff, type LucideIcon } from "lucide-react"
+import { useEffect, useRef, useState, type KeyboardEvent } from "react"
+import { Bold, Braces, Code2, Eye, Heading2, Heading3, HelpCircle, ImagePlus, Italic, Link2, List, ListChecks, ListOrdered, Loader2, Minus, PenLine, Quote, Strikethrough, Table2, Underline, EyeOff, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { FormattedTextarea } from "@/components/post-text-editor"
@@ -9,7 +9,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { ArticleBody } from "./article-body"
 import { RichText } from "@/components/feed/rich-text"
 import { ArticleTableBuilder } from "./article-table-builder"
-import { formatInline, formatLines, insertArticleBlock, MAX_ARTICLE_LENGTH, serializeArticleTable, tableAtSelection, type ArticleTable, type InlineFormat, type LineFormat, type TextEdit } from "@/lib/article-editor"
+import { articleImageMarkdown, formatInline, formatLines, insertArticleBlock, MAX_ARTICLE_LENGTH, serializeArticleTable, tableAtSelection, type ArticleTable, type InlineFormat, type LineFormat, type TextEdit } from "@/lib/article-editor"
+import { uploadImage } from "@/lib/storage"
 
 const inlineTools: { kind: InlineFormat; label: string; icon: LucideIcon; shortcut?: string }[] = [
   { kind: "bold", label: "Жирний", icon: Bold, shortcut: "Ctrl/⌘ B" },
@@ -29,8 +30,8 @@ function EditorTool({ label, icon: Icon, onClick, shortcut, disabled }: { label:
   return <Button type="button" variant="ghost" size="icon-sm" disabled={disabled} aria-label={label} title={shortcut ? `${label} (${shortcut})` : label} onMouseDown={(event) => event.preventDefault()} onClick={onClick}><Icon /></Button>
 }
 
-export function ArticleComposer({ content, onChange, title, summary, categoryLabel, disabled = false }: {
-  content: string; onChange: (text: string) => void; title: string; summary: string; categoryLabel: string; disabled?: boolean
+export function ArticleComposer({ content, onChange, title, summary, categoryLabel, disabled = false, onUploadingChange }: {
+  content: string; onChange: (text: string) => void; title: string; summary: string; categoryLabel: string; disabled?: boolean; onUploadingChange?: (busy: boolean) => void
 }) {
   const textRef = useRef<HTMLTextAreaElement>(null)
   const selection = useRef({ start: 0, end: 0 })
@@ -39,6 +40,30 @@ export function ArticleComposer({ content, onChange, title, summary, categoryLab
   const [error, setError] = useState("")
   const [link, setLink] = useState<{ label: string; url: string } | null>(null)
   const [table, setTable] = useState<{ initial?: ArticleTable; start: number; end: number } | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const mounted = useRef(true), uploadingRef = useRef(false)
+  const [uploading, setUploading] = useState(false)
+  const locked = disabled || uploading
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
+  async function addPhotos(files: File[]) {
+    if (disabled || uploadingRef.current || !files.length) return
+    if (files.length > 8) { setError("Можна додати до 8 фото за один раз"); return }
+    if (files.some(file => !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024)) { setError("Додайте JPG, PNG або WebP до 5 МБ кожен"); return }
+    const { end } = remember()
+    uploadingRef.current = true; setUploading(true); onUploadingChange?.(true); setError("")
+    const blocks: string[] = [], failures: string[] = []
+    try {
+      for (const file of files) {
+        const result = await uploadImage("community-media", file)
+        if (!mounted.current) return
+        if (result.ok) blocks.push(articleImageMarkdown(result.url, file.name.replace(/\.[^.]+$/, "")))
+        else failures.push(`${file.name}: ${result.error}`)
+      }
+      if (blocks.length) { setPreview(false); apply(insertArticleBlock(content, end, end, blocks.join("\n\n"))) }
+      if (failures.length) setError(failures.join(". "))
+    } catch { if (mounted.current) { if (blocks.length) apply(insertArticleBlock(content, end, end, blocks.join("\n\n"))); setError("Не всі фото вдалося додати. Перевірте з’єднання та повторіть") } }
+    finally { uploadingRef.current = false; if (mounted.current) { setUploading(false); onUploadingChange?.(false) } }
+  }
 
   function remember() {
     const field = textRef.current
@@ -80,18 +105,20 @@ export function ArticleComposer({ content, onChange, title, summary, categoryLab
   }
 
   return <>
-    <div className="overflow-hidden rounded-xl border">
+    <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" hidden aria-label="Фото до статті" onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ""; void addPhotos(files) }} />
+    <div className="overflow-hidden rounded-xl border" onDragOver={event => { if (event.dataTransfer.types.includes("Files")) event.preventDefault() }} onDrop={event => { if (event.dataTransfer.files.length) { event.preventDefault(); void addPhotos(Array.from(event.dataTransfer.files)) } }} onPaste={event => { const photos = Array.from(event.clipboardData.files).filter(file => file.type.startsWith("image/")); if (photos.length) { event.preventDefault(); void addPhotos(photos) } }}>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/30 p-2"><div className="flex gap-1"><Button type="button" variant={!preview ? "secondary" : "ghost"} size="sm" onClick={() => setPreview(false)} aria-pressed={!preview}><PenLine /> Текст</Button><Button type="button" variant={preview ? "secondary" : "ghost"} size="sm" onClick={() => setPreview(true)} aria-pressed={preview}><Eye /> Перегляд</Button></div><Button type="button" variant="ghost" size="sm" onClick={() => setHelp(!help)} aria-expanded={help}><HelpCircle /> Підказки</Button></div>
       {!preview && <div role="group" aria-label="Форматування статті" className="flex flex-wrap items-center gap-0.5 border-b bg-muted/10 p-2">
-        {inlineTools.map(({ kind, label, icon, shortcut }) => <EditorTool key={kind} label={label} icon={icon} onClick={() => inline(kind)} shortcut={shortcut} disabled={disabled} />)}<span className="mx-1 h-5 border-l" aria-hidden />
-        {lineTools.map(({ kind, label, icon }) => <EditorTool key={kind} label={label} icon={icon} onClick={() => lines(kind)} disabled={disabled} />)}<span className="mx-1 h-5 border-l" aria-hidden />
-        <EditorTool label="Додати посилання" icon={Link2} onClick={openLink} shortcut="Ctrl/⌘ K" disabled={disabled} /><EditorTool label="Блок коду" icon={Braces} onClick={codeBlock} disabled={disabled} />
-        <EditorTool label="Розділювач" icon={Minus} onClick={() => { const { start, end } = remember(); apply(insertArticleBlock(content, start, end, "---")) }} disabled={disabled} />
-        <Button type="button" variant="secondary" size="sm" className="ml-1" disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={openTable}><Table2 /> Таблиця</Button>
+        {inlineTools.map(({ kind, label, icon, shortcut }) => <EditorTool key={kind} label={label} icon={icon} onClick={() => inline(kind)} shortcut={shortcut} disabled={locked} />)}<span className="mx-1 h-5 border-l" aria-hidden />
+        {lineTools.map(({ kind, label, icon }) => <EditorTool key={kind} label={label} icon={icon} onClick={() => lines(kind)} disabled={locked} />)}<span className="mx-1 h-5 border-l" aria-hidden />
+        <EditorTool label="Додати посилання" icon={Link2} onClick={openLink} shortcut="Ctrl/⌘ K" disabled={locked} /><EditorTool label="Блок коду" icon={Braces} onClick={codeBlock} disabled={locked} />
+        <EditorTool label="Розділювач" icon={Minus} onClick={() => { const { start, end } = remember(); apply(insertArticleBlock(content, start, end, "---")) }} disabled={locked} />
+        <Button type="button" variant="secondary" size="sm" className="ml-1" disabled={locked} onMouseDown={(e) => e.preventDefault()} onClick={openTable}><Table2 /> Таблиця</Button>
+        <Button type="button" variant="secondary" size="sm" disabled={locked} onMouseDown={event => event.preventDefault()} onClick={() => { remember(); fileRef.current?.click() }}>{uploading ? <Loader2 className="animate-spin" /> : <ImagePlus />}Фото</Button>
       </div>}
       {help && <div className="border-b bg-brand/5 px-4 py-3 text-xs leading-6 text-muted-foreground"><p>Виділіть текст і натисніть кнопку. Повторне натискання знімає форматування.</p><p className="mt-1 font-mono">**жирний** · _курсив_ · ++підкреслений++ · ~~закреслений~~ · ||спойлер|| · `код`</p><p>## Заголовок · &gt; цитата · - список · 1. нумерований · - [ ] чекліст</p><p>Для зміни таблиці поставте курсор усередину її тексту й натисніть «Таблиця».</p></div>}
       {preview ? <div className="min-h-80 p-5"><p className="mb-4 text-xs text-muted-foreground">Попередній перегляд · {categoryLabel}</p><h2 className="mb-4 text-2xl font-semibold wrap-anywhere">{title || "Заголовок статті"}</h2>{summary && <p className="mb-6 text-muted-foreground wrap-anywhere"><RichText text={summary}/></p>}{content.trim() ? <ArticleBody content={content} /> : <p className="text-sm text-muted-foreground">Додайте текст, щоб побачити його тут.</p>}</div>
-        : <><label htmlFor="update-content" className="sr-only">Текст статті</label><FormattedTextarea ref={textRef} id="update-content" value={content} onValueChange={(value) => { setError(""); onChange(value) }} onSelect={remember} onKeyDown={shortcut} maxLength={MAX_ARTICLE_LENGTH} aria-describedby="update-content-hint" placeholder="Розкажіть, що змінилося. Виділіть текст, щоб додати форматування…" className="min-h-80 resize-y rounded-none border-0 bg-transparent p-5 text-[15px] leading-7 shadow-none focus-visible:ring-inset" /><div id="update-content-hint" className="flex flex-wrap justify-between gap-2 px-5 pb-3 text-xs text-muted-foreground"><span>Виділіть текст → виберіть форматування</span><span>{content.length}/50 000</span></div></>}
+        : <><label htmlFor="update-content" className="sr-only">Текст статті</label><FormattedTextarea ref={textRef} id="update-content" disabled={locked} value={content} onValueChange={(value) => { setError(""); onChange(value) }} onSelect={remember} onKeyDown={shortcut} maxLength={MAX_ARTICLE_LENGTH} aria-describedby="update-content-hint" placeholder="Розкажіть, що змінилося. Виділіть текст, щоб додати форматування…" className="min-h-80 resize-y rounded-none border-0 bg-transparent p-5 text-[15px] leading-7 shadow-none focus-visible:ring-inset" /><div id="update-content-hint" className="flex flex-wrap justify-between gap-2 px-5 pb-3 text-xs text-muted-foreground"><span>{uploading ? "Завантажуємо фото…" : "JPG, PNG, WebP до 5 МБ · можна перетягнути або вставити"}</span><span>{content.length}/50 000</span></div></>}
     </div>
     {error && !link && !table && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {table && <ArticleTableBuilder initial={table.initial} error={error} onClose={() => { setTable(null); setError("") }} onInsert={(value) => { if (apply(insertArticleBlock(content, table.start, table.end, serializeArticleTable(value)))) setTable(null) }} />}

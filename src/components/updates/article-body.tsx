@@ -1,4 +1,5 @@
 import { isValidElement, type ReactNode } from "react"
+import Image from "next/image"
 import Markdown, { defaultUrlTransform, type Components } from "react-markdown"
 import remarkGfm from "remark-gfm"
 import remarkBreaks from "remark-breaks"
@@ -19,7 +20,7 @@ const components: Components = {
   del: ({ children }) => <del className="text-muted-foreground decoration-muted-foreground/70">{children}</del>,
   mark: ({ children }) => <ArticleSpoiler>{children}</ArticleSpoiler>,
   a: ({ href, children, title }) => href ? <Hint content={title}><a href={href} target={href.startsWith("#") || href.startsWith("/") ? undefined : "_blank"} rel="noopener noreferrer" className="text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">{children}</a></Hint> : <span>{children}</span>,
-  img: ({ src, alt }) => typeof src === "string" && src ? <a href={src} target="_blank" rel="noopener noreferrer" className="text-brand underline">{alt || "Зображення"}</a> : <span>{alt}</span>,
+  img: ({ src, alt }) => typeof src === "string" && /^(?:https?:\/\/|\/(?!\/))/i.test(src) ? <a href={src} target="_blank" rel="noopener noreferrer" className="my-5 block overflow-hidden rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"><Image src={src} alt={alt || "Фото до оновлення"} width={1600} height={1000} unoptimized loading="lazy" referrerPolicy="no-referrer" className="h-auto max-h-[900px] w-full object-contain" /></a> : <span>{alt}</span>,
   blockquote: ({ children }) => <blockquote className="my-5 rounded-r-xl border-l-[3px] border-brand bg-brand/5 px-4 py-1 text-muted-foreground [&_p]:my-2">{children}</blockquote>,
   ul: ({ children, className }) => <ul className={`my-4 list-disc space-y-1.5 pl-6 marker:text-muted-foreground ${className ?? ""}`}>{children}</ul>,
   ol: ({ children, start }) => <ol start={start} className="my-4 list-decimal space-y-1.5 pl-6 marker:font-medium marker:text-muted-foreground">{children}</ol>,

@@ -5,11 +5,12 @@ import { Download, FileText, Pause, Play, Volume2, VolumeX } from "lucide-react"
 import type { ChatAttachment, ChatStorySnapshot } from "@/types"
 import { formatBytes } from "@/lib/chat-files"
 import { cn } from "@/lib/utils"
-import { firstProfileUrl } from "@/lib/link-embeds"
+import { firstPostUrl, firstProfileUrl, postIdFromUrl } from "@/lib/link-embeds"
 import { RichText } from "@/components/feed/rich-text"
 import { textForEmbeds } from "@/lib/article-markdown"
 import { splitMessageText,messageTextSummary } from "@/lib/message-text"
 import { ProfileLinkPreview } from "./profile-link-preview"
+import { PostLinkPreview } from "./post-link-preview"
 import { StoryReplyCard } from "./story-reply"
 import { useI18n } from "@/lib/i18n/context"
 import { protectedPostMediaUrl } from "@/lib/media-path"
@@ -212,6 +213,7 @@ export function MessageBody({
   const files = attachments.filter((a) => a.kind === "file" && !a.mime.startsWith("video/"))
   const voices = attachments.filter((a) => a.kind === "audio")
   const profileUrl = firstProfileUrl(textForEmbeds(text))
+  const postUrl = firstPostUrl(textForEmbeds(text))
 
   return (
     <div data-message-body className="flex min-w-0 flex-col gap-1.5">
@@ -264,6 +266,7 @@ export function MessageBody({
       ))}
       {text && <div data-message-text><RichText text={text} /></div>}
       {profileUrl && <ProfileLinkPreview url={profileUrl} />}
+      {postUrl && <PostLinkPreview key={postUrl} id={postIdFromUrl(postUrl)!} />}
     </div>
   )
 }

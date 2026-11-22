@@ -3,9 +3,19 @@ import test from "node:test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { ArticleBody } from "../src/components/updates/article-body"
 import { articlePlainText } from "../src/lib/article-markdown"
-import { formatInline, formatLines, importTableTsv, insertArticleBlock, parseArticleTable, serializeArticleTable, tableAtSelection, type ArticleTable } from "../src/lib/article-editor"
+import { articleImageMarkdown, formatInline, formatLines, importTableTsv, insertArticleBlock, parseArticleTable, serializeArticleTable, tableAtSelection, type ArticleTable } from "../src/lib/article-editor"
 
 const render = (content: string) => renderToStaticMarkup(<ArticleBody content={content} />)
+
+test("article photos render inline, escape descriptions and reject executable image addresses", () => {
+  const source = articleImageMarkdown("https://lumyn.space/updates/media/photo(1).png", "Фото ](javascript:bad) [перевірка]")
+  const html = render(source)
+  assert.match(html, /<img /)
+  assert.match(html, /src="https:\/\/lumyn.space\/updates\/media\/photo%281%29.png"/)
+  assert.doesNotMatch(html, /href="javascript:/)
+  assert.throws(() => articleImageMarkdown("javascript:alert(1)", "bad"))
+  assert.doesNotMatch(render("![bad](data:text/html,payload) ![bad](javascript:bad)"), /<img /)
+})
 
 test("Telegram-style inline formatting can nest with normal Markdown", () => {
   const html = render("**жирний** _курсив_ ++підкреслений++ ~~закреслений~~ ||**секрет** та _курсив_||")

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useOptimistic, useState, useTransition } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { BarChart3, Bookmark, Code2, Download, ImageIcon, Link2, MessageCircle, Repeat2, Share } from "lucide-react"
+import { BarChart3, Bookmark, Code2, Download, ImageIcon, Link2, MessageCircle, Repeat2, Send, Share } from "lucide-react"
 import { toast } from "sonner"
 import type { Post } from "@/types"
 import { toggleBookmark, toggleRepost } from "@/lib/actions/posts"
@@ -21,6 +21,7 @@ import {
 import { LightButton } from "./light-button"
 import { useI18n } from "@/lib/i18n/context"
 import { mediaActionStyles } from "@/components/ui/media-action-styles"
+import { SharePostDialog } from "./share-post-dialog"
 
 function AnimatedCount({ value, className }: { value: number; className?: string }) {
   const { locale } = useI18n()
@@ -76,6 +77,7 @@ function ActionButton({
 
 export function ShareMenu({ post, iconClass, children, variant = "inline" }: { post: Post; iconClass?: string; children?: React.ReactNode; variant?: "inline" | "overlay" }) {
   const { t } = useI18n()
+  const [chatOpen, setChatOpen] = useState(false)
   const copy = async () => {
     const url = `${window.location.origin}/post/${post.id}`
     await navigator.clipboard?.writeText(url).catch(() => {})
@@ -87,6 +89,7 @@ export function ShareMenu({ post, iconClass, children, variant = "inline" }: { p
     toast.success(t("post.share.embedCopied"))
   }
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t("post.share")}
@@ -104,6 +107,7 @@ export function ShareMenu({ post, iconClass, children, variant = "inline" }: { p
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60" onClick={(e) => e.stopPropagation()}>
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t("post.share")}</DropdownMenuLabel>
+        <DropdownMenuItem onSelect={() => setChatOpen(true)}><Send />Надіслати другу</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void copy()}>
           <Link2 /> {t("post.share.copyLink")}
         </DropdownMenuItem>
@@ -123,6 +127,8 @@ export function ShareMenu({ post, iconClass, children, variant = "inline" }: { p
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    {chatOpen && <SharePostDialog post={post} onClose={() => setChatOpen(false)} />}
+    </>
   )
 }
 

@@ -1,0 +1,77 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import { useRouter } from "next/navigation"
+import Link from "next/link"
+import { Bookmark, Loader2, Search, Send } from "lucide-react"
+import { toast } from "sonner"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Button } from "@/components/ui/button"
+import { UserAvatar } from "@/components/user-avatar"
+import { useMe } from "@/lib/viewer-store"
+import { postSharePeople, sharePostInChat, type SharePerson } from "@/lib/actions/post-sharing"
+import { readDeviceDraft, writeDeviceDraft, removeDeviceDraftIfUnchanged } from "@/lib/device-drafts"
+import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import type { Post } from "@/types"
+
+type Request = { id: string; comment: string }
+const validRequest = (value: unknown): value is Request => !!value && typeof value === "object" && /^[a-f0-9-]{36}$/i.test((value as Request).id) && typeof (value as Request).comment === "string"
+export function SharePostDialog({ post, onClose }: { post: Post; onClose: () => void }) {
+  const me = useMe(), router = useRouter()
+  const [owner, setOwner] = useState("")
+  const [authReady, setAuthReady] = useState(false)
+  const [query, setQuery] = useState(""), [comment, setComment] = useState("")
+  const [people, setPeople] = useState<SharePerson[]>([]), [loading, setLoading] = useState(true)
+  const [pending, setPending] = useState<string | null>(null), [error, setError] = useState("")
+  const submitting = useRef(false)
+  const activeOwner = useRef("")
+  useEffect(() => {
+    const client = getSupabaseBrowserClient()
+    if (!client) { queueMicrotask(() => setAuthReady(true)); return }
+    const subscription = client.auth.onAuthStateChange((_event, session) => { activeOwner.current = session?.user.id ?? ""; setOwner(activeOwner.current); setAuthReady(true) })
+    return () => { activeOwner.current = ""; subscription.data.subscription.unsubscribe() }
+  }, [])
+  useEffect(() => {
+    if (!owner) return
+    let alive = true
+    const timer = setTimeout(async () => {
+      setLoading(true)
+      try { const result = await postSharePeople(query, owner); if (alive) { setPeople(result.ok ? result.data ?? [] : []); if (!result.ok) setError(result.error) } }
+      catch { if (alive) setError("Не вдалося завантажити друзів. Повторіть пошук") }
+      finally { if (alive) setLoading(false) }
+    }, 200)
+    return () => { alive = false; clearTimeout(timer) }
+  }, [query, owner])
+  const send = async (recipient: string) => {
+    if (!owner || owner !== me.id || submitting.current) return
+    submitting.current = true; setPending(recipient); setError("")
+    const scope = `post-share:${post.id}:${recipient}`
+    try {
+      const previous = readDeviceDraft(localStorage, owner, scope, validRequest)
+      const request = previous?.value.comment === comment ? previous.value : { id: crypto.randomUUID(), comment }
+      if (!writeDeviceDraft(localStorage, owner, scope, request, null)) throw new Error("Браузер не дозволив підготувати повідомлення")
+      const result = await sharePostInChat(post.id, recipient, comment, request.id, owner)
+      if (activeOwner.current !== owner) return
+      if (!result.ok || !result.data) throw new Error(result.ok ? "Не вдалося підтвердити надсилання" : result.error)
+      removeDeviceDraftIfUnchanged(localStorage, owner, scope, request)
+      toast.success("Допис надіслано", { action: { label: "Відкрити чат", onClick: () => router.push(`/messages/${result.data!.conversationId}`) } })
+      onClose()
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Не вдалося надіслати. Спробуйте ще раз") }
+    finally { submitting.current = false; setPending(null) }
+  }
+  const ready = !!owner && owner === me.id && !pending
+  return <Dialog open onOpenChange={open => { if (!open && !pending) onClose() }}><DialogContent className="flex max-h-[85dvh] flex-col sm:max-w-md" showCloseButton={!pending} onClick={event => event.stopPropagation()}>
+    <DialogHeader><DialogTitle>Надіслати допис</DialogTitle><DialogDescription>Виберіть друга. Доступ до допису залежатиме від його аудиторії.</DialogDescription></DialogHeader>
+    <label className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-muted/50 px-3"><Search className="size-4 opacity-60" /><input aria-label="Знайти друга" placeholder="Ім’я або нік" value={query} disabled={!ready} onChange={event => { setQuery(event.target.value); setPeople([]); setLoading(true); setError("") }} className="min-w-0 flex-1 bg-transparent text-base outline-none sm:text-sm" /></label>
+    <textarea aria-label="Коментар до допису" placeholder="Додати повідомлення…" maxLength={1000} rows={2} disabled={!ready} value={comment} onChange={event => setComment(event.target.value)} className="shrink-0 resize-none rounded-xl bg-muted/30 p-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm" />
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    <div className="min-h-0 overflow-y-auto">
+      <Button variant="ghost" className="mb-1 h-12 w-full justify-start gap-3" disabled={!ready} onClick={() => void send("saved")}><Bookmark className="size-5" />Збережене{pending === "saved" && <Loader2 className="ml-auto size-4 animate-spin" />}</Button>
+      {authReady && !owner && <Button asChild className="my-2 w-full"><Link href="/login">Увійти, щоб надіслати</Link></Button>}
+      {owner && owner !== me.id && <p className="p-3 text-sm text-muted-foreground">Акаунт змінився. Оновіть сторінку.</p>}
+      {loading && owner === me.id && <p role="status" className="p-3 text-sm text-muted-foreground">Шукаємо друзів…</p>}
+      {!loading && !people.length && <p className="p-3 text-sm text-muted-foreground">{query ? "Нічого не знайдено" : "Знайдіть друга за ім’ям або ніком"}</p>}
+      {owner === me.id && people.map(person => <button key={person.id} type="button" disabled={!ready} onClick={() => void send(person.id)} className="flex min-h-14 w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-muted disabled:opacity-60"><UserAvatar user={person} size="md" /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{person.name}</span><span className="block truncate text-xs text-muted-foreground">@{person.username}</span></span>{pending === person.id ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4 text-muted-foreground" />}</button>)}
+    </div>
+  </DialogContent></Dialog>
+}

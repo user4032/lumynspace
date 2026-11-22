@@ -3,6 +3,21 @@ const PROFILE_HOSTS = new Set(["lumyn.space", "www.lumyn.space"])
 const HANDLE = /^[a-z0-9_]{1,24}$/i
 const URL_RE = /https?:\/\/[^\s<>"'`]+/gi
 
+export function postIdFromUrl(raw: string): string | null {
+  try {
+    const url = new URL(raw)
+    if (url.protocol !== "https:" || !PROFILE_HOSTS.has(url.hostname.toLowerCase()) || url.username || url.password || url.port) return null
+    return /^\/post\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i.exec(url.pathname)?.[1]?.toLowerCase() ?? null
+  } catch { return null }
+}
+export function firstPostUrl(text: string): string | null {
+  for (const raw of text.match(URL_RE) ?? []) {
+    const url = raw.replace(/[.,;:!?)\]}"']+$/, "")
+    if (postIdFromUrl(url)) return url
+  }
+  return null
+}
+
 export function profileHandleFromUrl(raw: string): string | null {
   try {
     const url = new URL(raw)
