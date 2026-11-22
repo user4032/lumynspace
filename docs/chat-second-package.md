@@ -15,6 +15,10 @@ No new SQL migration, dependency or Windows installer rebuild is required.
 - All 93 automated tests and updates SQL scenarios passed locally, followed by typecheck and lint. New tests cover draft isolation/expiration/stale writes, cursor validation and merge ordering, and batch authorization/private copies/partial retries.
 - A separate hosted staging run used three synthetic accounts, 520 messages and test-only photos. All 17 checks passed: first unread beyond the latest window, anchor preservation, newer pagination, latest navigation, text/reply/blob recovery after reload, separate drafts, bounded read counts, peer-message delete denial, lost-acknowledgement deduplication, copied file bytes and membership isolation, draft retention during selection, forged target/source/cursor denial, partial Save recovery, phone selection layout, independent copies after deletion, continued typing during send and account-scoped logout cleanup.
 - Staging cleanup confirmed zero conversations, three baseline synthetic users and one baseline Storage object. No production private conversation was used for these tests.
-- Browser checks use isolated Chromium with synthetic data. Headless visibility/focus was controlled explicitly for the staging read scenario. Physical iPhone/PWA behavior remains a manual check.
+- Both chat browser suites passed, including search/pins/Saved/offline retries and dark/light desktop/phone workspace checks. The workspace suite initially timed out during the cold development compilation; a diagnostic confirmed the clips pane loaded normally, and the full warm run passed. Browser checks use isolated Chromium with synthetic data. Headless visibility/focus was controlled explicitly for the staging read scenario. Physical iPhone/PWA behavior remains a manual check.
 
-Publication and exact release evidence are recorded after deployment.
+## Publication
+
+Published source: `66189f5e1ee6d62f3bebfda82191503e05245b36`. The Linux gate passed all 93 tests, updates SQL scenarios, lint, typecheck, runtime dependency audit with zero vulnerabilities, optimized build and unchanged article Server Action continuity. Candidate, local and public checks all verified this exact revision. A separate post-release check confirmed all three services online, unchanged pinned installer bytes and private-media/deletion flags still 0. Only lumyn was restarted.
+
+Archive SHA-256: `c99cce98cd0e2eeaef802b2f3173ec1efe8f3bf5a3965c90b3d01ee49f2ace56`. Rollback directory: `/home/ubuntu/lumyn.before-66189f5e1ee6d62f3bebfda82191503e05245b36`.
