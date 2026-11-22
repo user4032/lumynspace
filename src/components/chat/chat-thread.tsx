@@ -4,7 +4,7 @@ import { PostTextEditor } from "@/components/post-text-editor"
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSignedUrls, formatBytes } from "@/lib/chat-files"
 import { useChatOutbox } from "./chat-outbox-provider"
 import { emitOutboxSent, OUTBOX_SENT, updateOutbox, type OutboxFile, type OutboxSent } from "@/lib/chat-outbox"
@@ -12,7 +12,10 @@ import { useOutboxPreviews } from "./use-outbox-previews"
 import { ChatToolsDialog } from "./chat-tools-dialog"
 import { MessageDelivery } from "./message-delivery"
 import { useChatReceipts } from "./use-chat-receipts"
-import { listMessagePins, loadMessageContext, saveMessageToSelf, setMessagePin } from "@/lib/actions/chat-tools"
+import { useChatDraft } from "./use-chat-draft"
+import { ForwardMessagesDialog } from "./forward-messages-dialog"
+import { deleteSelectedMessages, listMessagePins, loadChatHistory, loadMessageContext, saveMessageToSelf, saveSelectedMessages, setMessagePin, type ChatBatchResult } from "@/lib/actions/chat-tools"
+import { mergeChatMessages } from "@/lib/chat-history"
 import { formatVoice, messageSummary, splitLegacy } from "./message-body"
 import { TypingIndicator } from "./typing-indicator"
 import { MessageBody } from "./message-body"
@@ -25,12 +28,14 @@ import { EmojiPicker } from "@/components/ui/emoji-picker"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
+  ArrowDown,
   ArrowUp,
   Bookmark,
   Check,
   Clapperboard,
   CornerUpLeft,
   FileText,
+  Forward,
   Info,
   Mic,
   Paperclip,
@@ -75,20 +80,21 @@ const MOCK_REPLIES = [
 
 const REACTIONS = ["👍", "❤️", "😂", "🔥", "😢", "🎉"] as const;
 
-export function ChatThread({ conversation, viewerId }: { conversation: Conversation; viewerId?: string }) {
+export function ChatThread({ conversation, viewerId, conversations = [] }: { conversation: Conversation; viewerId?: string; conversations?: Conversation[] }) {
   const { t, locale } = useI18n();
   const reducedMotion=useReducedMotion()
   const [initialMessageIds]=useState(()=>new Set(conversation.messages.map(message=>message.id)))
   const [messages, setMessages] = useState<Message[]>(conversation.messages);
   const now = useNow();
-  const [text, setText] = useState("");
-  const [localFiles, setLocalFiles] = useState<OutboxFile[]>([])
   const [sending, setSending] = useState(false)
   const sendingRef = useRef(false)
   const [reactions, setReactions] = useState<Record<string, MessageReaction[]>>({})
   const [pickerFor, setPickerFor] = useState<string | null>(null)
-  const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [actionMessage,setActionMessage] = useState<Message|null>(null)
+  const [selectionMode, setSelectionMode] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [batchBusy, setBatchBusy] = useState(false)
+  const [forwardIds, setForwardIds] = useState<string[]>([])
   const composerRef = useRef<HTMLDivElement>(null)
   const replyToMessage = (message:Message) => {if(message.delivery)return;setReplyTo(message);composerRef.current?.querySelector("textarea")?.focus()}
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -101,6 +107,15 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
   const [pins, setPins] = useState<Message[]>([])
   const [pinsError, setPinsError] = useState(false)
   const [historyContext, setHistoryContext] = useState(false)
+  const [hasMoreBefore, setHasMoreBefore] = useState(Boolean(conversation.hasMoreBefore))
+  const [hasMoreAfter, setHasMoreAfter] = useState(Boolean(conversation.hasMoreAfter))
+  const [loadingPage, setLoadingPage] = useState(false)
+  const [nearLatest, setNearLatest] = useState(!conversation.firstUnread && !conversation.hasMoreAfter)
+  const [unreadArrival, setUnreadArrival] = useState(0)
+  const [unreadMarker, setUnreadMarker] = useState(conversation.firstUnread?.id ?? null)
+  const historyGeneration = useRef(0), historyBusy = useRef(false), historyRetryAt = useRef(0)
+  const prependAnchor = useRef<{ id: string; top: number } | null>(null)
+  const initialPositioned = useRef(false)
   const [highlight, setHighlight] = useState<string | null>(null)
   const [loadingContext, setLoadingContext] = useState(false)
   const infoButtonRef = useRef<HTMLButtonElement>(null)
@@ -126,16 +141,34 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
   const router = useRouter();
   const me = useMe();
   const meId = viewerId || (isMockMode ? currentUser.id : me.id)
+  const { text, setText, files: localFiles, setFiles: setLocalFiles, reply: replyTo, setReply: setReplyTo, ready: draftReady } = useChatDraft(meId, conversation)
   const convId = conversation.id
   const isSaved = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(convId);
   const outbox = useChatOutbox()
   const queued = useMemo(() => (outbox?.items ?? []).filter(item => item.ownerId === meId && (item.conversationId === convId || !isSaved && item.recipientId === conversation.user.id)), [outbox?.items, meId, convId, isSaved, conversation.user.id])
   const previewFiles = useMemo(() => [...localFiles, ...queued.flatMap(item => item.files)], [localFiles, queued])
   const localUrls = useOutboxPreviews(previewFiles)
-  const timelineMessages = useMemo<Message[]>(() => [...messages, ...(!historyContext ? queued.filter(item => !messages.some(m => m.id === item.id)).map(item => ({ id: `local-${item.id}`, senderId: meId, content: item.content, createdAt: item.createdAt, replyTo: item.replyTo, delivery: item.status, deliveryError: item.error, attachments: [...item.attachments, ...item.files.map(file => ({ kind: file.type.startsWith("image/") ? "image" as const : file.type.startsWith("audio/") ? "audio" as const : "file" as const, path: file.id, name: file.name, mime: file.type, size: file.blob.size, duration: file.duration }))] })) : [])].sort((a,b) => a.createdAt.localeCompare(b.createdAt)), [messages, queued, meId, historyContext])
+  const timelineMessages = useMemo<Message[]>(() => [...messages, ...(!historyContext && !hasMoreAfter ? queued.filter(item => !messages.some(m => m.id === item.id)).map(item => ({ id: `local-${item.id}`, senderId: meId, content: item.content, createdAt: item.createdAt, replyTo: item.replyTo, delivery: item.status, deliveryError: item.error, attachments: [...item.attachments, ...item.files.map(file => ({ kind: file.type.startsWith("image/") ? "image" as const : file.type.startsWith("audio/") ? "audio" as const : "file" as const, path: file.id, name: file.name, mime: file.type, size: file.blob.size, duration: file.duration }))] })) : [])].sort((a,b) => a.createdAt.localeCompare(b.createdAt)), [messages, queued, meId, historyContext, hasMoreAfter])
   const timeline = useMemo(() => buildChatTimeline(timelineMessages, now, locale), [timelineMessages, now, locale])
   const canPin = !conversation.group || conversation.createdBy === meId
-  const peerReadAt = useChatReceipts(conversation, meId, messages, scrollerRef, isSaved)
+  const selectedMessages = useMemo(() => messages.filter(message => selectedIds.has(message.id) && !message.delivery), [messages, selectedIds])
+  const { peerReadAt, unreadCount, firstUnread } = useChatReceipts(conversation, meId, messages, scrollerRef, isSaved, unreadArrival)
+
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current
+    if (!scroller) return
+    if (prependAnchor.current) {
+      const anchor = prependAnchor.current
+      const element = [...scroller.querySelectorAll<HTMLElement>("[data-message-id]")].find(node => node.dataset.messageId === anchor.id)
+      if (element) scroller.scrollTop += element.getBoundingClientRect().top - anchor.top
+      prependAnchor.current = null
+    }
+    if (!initialPositioned.current) {
+      initialPositioned.current = true
+      const first = [...scroller.querySelectorAll<HTMLElement>("[data-message-id]")].find(node => node.dataset.messageId === conversation.firstUnread?.id)
+      if (first) { followLatest.current = false; scroller.scrollTop += first.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 40 }
+    }
+  }, [messages, conversation.firstUnread?.id])
 
   useEffect(() => {
     if (isMockMode) return
@@ -150,7 +183,7 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
     if (isMockMode || !navigator.onLine) return
     try { const result = await listMessagePins(convId); if (result.ok) { setPins(result.data); setPinsError(false) } else setPinsError(true) }
     catch { setPinsError(true) }
-  }, [convId])
+  }, [convId, setPins, setPinsError])
   useEffect(() => {
     let active = true
     if (!isMockMode && navigator.onLine) void listMessagePins(convId).then(result => { if (active) { if (result.ok) { setPins(result.data); setPinsError(false) } else setPinsError(true) } }).catch(() => { if (active) setPinsError(true) })
@@ -163,7 +196,7 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
     const sent = (event: Event) => {
       const detail = (event as CustomEvent<OutboxSent>).detail
       if (detail.ownerId !== meId || !(detail.conversationId === convId || !isSaved && detail.recipientId === conversation.user.id)) return
-      if (!historyContext) setMessages(rows => rows.some(row => row.id === detail.message.id) ? rows : [...rows, detail.message])
+      if (!historyContext && !hasMoreAfter) setMessages(rows => rows.some(row => row.id === detail.message.id) ? rows : [...rows, detail.message])
       if (!isSaved && !isMockMode) router.replace(`/messages/${detail.conversationId}`)
       if (detail.mock && !conversation.saved) {
         timers.push(setTimeout(() => setTyping(true), 700))
@@ -172,7 +205,7 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
     }
     window.addEventListener(OUTBOX_SENT, sent)
     return () => { window.removeEventListener(OUTBOX_SENT, sent); timers.forEach(clearTimeout) }
-  }, [meId, convId, isSaved, conversation.user.id, conversation.saved, historyContext, router])
+  }, [meId, convId, isSaved, conversation.user.id, conversation.saved, historyContext, hasMoreAfter, router])
 
   useEffect(() => {
     scrollToLatest()
@@ -197,7 +230,8 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
     filter: `conversation_id=eq.${convId}`,
     enabled: !isMockMode && isSaved,
     onInsert: (row) => {
-      if (historyContext) return
+      setUnreadArrival(value => value + 1)
+      if (historyContext || hasMoreAfter) return
       const incoming: Message = {
         id: row.id,
         senderId: row.sender_id,
@@ -228,6 +262,8 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
     onDelete: (old) => {
       if (!old.id) return;
       setMessages((list) => list.filter((m) => m.id !== old.id));
+      setSelectedIds(ids => new Set([...ids].filter(id => id !== old.id)))
+      setReplyTo(current => current?.id === old.id ? null : current)
       setReactions((map) => {
         if (!(old.id! in map)) return map;
         const next = { ...map };
@@ -324,6 +360,38 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
   };
   const isGroupAdmin = Boolean(conversation.group && conversation.createdBy && conversation.createdBy === meId);
   const canDelete = (m: Message) => !m.id.startsWith("local-") && (m.senderId === meId || isGroupAdmin);
+  const toggleSelected = (message: Message) => {
+    if (batchBusy || message.delivery) return
+    const next = new Set([...selectedIds].filter(id => messages.some(row => row.id === id)))
+    if (next.has(message.id)) next.delete(message.id)
+    else { if (next.size >= 20) { toast.error("Можна вибрати до 20 повідомлень"); return } next.add(message.id) }
+    setSelectedIds(next)
+  }
+  const finishBatch = (result: ChatBatchResult, verb: string) => {
+    setSelectedIds(ids => new Set([...ids].filter(id => !result.completed.includes(id))))
+    if (result.completed.length) toast.success(`${verb}: ${result.completed.length}`)
+    if (result.failed.length) toast.error(`${result.failed.length} не вдалося: ${result.failed[0].error}`)
+    else setSelectionMode(false)
+  }
+  const saveSelection = async () => {
+    if (batchBusy || !selectedMessages.length) return
+    setBatchBusy(true)
+    try { const result = await saveSelectedMessages(convId, selectedMessages.map(m => m.id), meId); if (!result.ok) toast.error(result.error); else finishBatch(result.data, "Збережено") }
+    catch { toast.error("Не вдалося зберегти вибране. Спробуйте ще раз") }
+    finally { setBatchBusy(false) }
+  }
+  const deleteSelection = async () => {
+    if (batchBusy || !selectedMessages.length || !selectedMessages.every(canDelete)) return
+    const ids = selectedMessages.map(message => message.id)
+    if (!await confirm({ title: `Видалити повідомлення: ${ids.length}?`, description: "Вони зникнуть для учасників розмови. Скасувати видалення буде неможливо.", confirmText: "Видалити", cancelText: "Скасувати", destructive: true })) return
+    setBatchBusy(true)
+    try {
+      const result = await deleteSelectedMessages(convId, ids, meId)
+      if (!result.ok) toast.error(result.error)
+      else { setMessages(rows => rows.filter(row => !result.data.completed.includes(row.id))); setReplyTo(current => current && result.data.completed.includes(current.id) ? null : current); finishBatch(result.data, "Видалено") }
+    } catch { toast.error("Не вдалося видалити вибране. Спробуйте ще раз") }
+    finally { setBatchBusy(false) }
+  }
   const beginEdit = (m: Message) => {
     setEditingId(m.id);
     setEditText(m.content);
@@ -455,13 +523,16 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
   const jumpToMessage = async (message: Message) => {
     if (loadingContext) return
     followLatest.current = false
+    setSelectionMode(false); setSelectedIds(new Set())
     setLoadingContext(true)
+    historyGeneration.current++
     try {
       if (!messages.some(row => row.id === message.id)) {
         const result = await loadMessageContext(convId, message.id)
         if (!result.ok) { toast.error(result.error); return }
         setMessages(result.data)
         setHistoryContext(true)
+        setHasMoreBefore(true); setHasMoreAfter(true)
       }
       setHighlight(message.id)
       requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -473,10 +544,29 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
     finally { setLoadingContext(false) }
   }
   const returnToLatest = async () => {
+    historyGeneration.current++
     setLoadingContext(true)
-    try { const result = await loadMessageContext(convId); if (!result.ok) toast.error(result.error); else { setHistoryContext(false); setHighlight(null); followLatest.current = true; setMessages(result.data) } }
+    try { const result = await loadMessageContext(convId); if (!result.ok) toast.error(result.error); else { setHistoryContext(false); setHighlight(null); setHasMoreBefore(result.data.length >= 200); setHasMoreAfter(false); setNearLatest(true); followLatest.current = true; setMessages(result.data) } }
     catch { toast.error("Не вдалося завантажити останні повідомлення") }
     finally { setLoadingContext(false) }
+  }
+
+  const loadHistoryPage = async (direction: "before" | "after", manual = false) => {
+    if (historyBusy.current || loadingContext || !navigator.onLine || !manual && Date.now() < historyRetryAt.current || direction === "before" && !hasMoreBefore || direction === "after" && !hasMoreAfter) return
+    const cursor = direction === "before" ? messages[0] : messages.at(-1)
+    if (!cursor) return
+    const generation = historyGeneration.current
+    historyBusy.current = true; setLoadingPage(true); followLatest.current = false
+    try {
+      const result = await loadChatHistory(convId, { id: cursor.id, at: cursor.createdAt }, direction)
+      if (generation !== historyGeneration.current) return
+      if (!result.ok) { historyRetryAt.current = Date.now() + 3000; toast.error(result.error); return }
+      const scroller = scrollerRef.current
+      if (scroller) { const top = scroller.getBoundingClientRect().top; const anchor = [...scroller.querySelectorAll<HTMLElement>("[data-message-id]")].find(element => element.getBoundingClientRect().bottom > top); if (anchor) prependAnchor.current = { id: anchor.dataset.messageId!, top: anchor.getBoundingClientRect().top } }
+      setMessages(current => mergeChatMessages(current, result.data.messages))
+      if (direction === "before") setHasMoreBefore(result.data.more); else setHasMoreAfter(result.data.more)
+    } catch { historyRetryAt.current = Date.now() + 3000; toast.error("Не вдалося завантажити історію. Спробуйте ще раз") }
+    finally { historyBusy.current = false; setLoadingPage(false) }
   }
 
   const send = async (voiceFiles?: OutboxFile[]) => {
@@ -500,6 +590,7 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
         setLocalFiles(current => current.filter(item => !files.some(sent => sent.id === item.id)))
       }
       setReplyTo(current => current?.id === reply ? null : current)
+      if (historyContext || hasMoreAfter) void returnToLatest()
     } catch (error) {
       if (voiceFiles) setLocalFiles(current => [...current, ...voiceFiles])
       toast.error(error instanceof Error ? error.message : "Не вдалося зберегти повідомлення. Текст залишився в редакторі")
@@ -584,9 +675,12 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
       {pins.length > 0 && <button type="button" className="flex h-12 shrink-0 items-center gap-3 border-b bg-subtle/50 px-4 text-left hover:bg-muted/60" onClick={() => setToolMode("pins")}><Pin className="size-4 shrink-0 text-muted-foreground"/><span className="min-w-0 flex-1"><span className="block text-[11px] font-medium text-muted-foreground">Закріплені · {pins.length}</span><span className="block truncate text-xs">{messageSummary(pins[0].content, pins[0].attachments, t("chat.story"))}</span></span></button>}
       {historyContext && <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2 text-xs text-muted-foreground"><span>Фрагмент історії</span><Button variant="ghost" size="sm" disabled={loadingContext} onClick={() => void returnToLatest()}>До останніх повідомлень</Button></div>}
       {outbox && !outbox.online && <div role="status" className="shrink-0 border-b bg-subtle/60 px-4 py-2 text-xs text-muted-foreground">Без інтернету · повідомлення збережуться на цьому пристрої</div>}
+      {selectionMode && <div role="toolbar" aria-label="Вибрані повідомлення" className="flex h-12 shrink-0 items-center gap-1 border-b px-3"><span className="min-w-0 flex-1 text-sm font-medium">Вибрано: {selectedMessages.length}</span><Button variant="ghost" size="icon-sm" title="Переслати вибране" aria-label="Переслати вибране" disabled={batchBusy || !selectedMessages.length} onClick={() => setForwardIds(selectedMessages.map(m => m.id))}><Forward/></Button><Button variant="ghost" size="icon-sm" title="Зберегти вибране" aria-label="Зберегти вибране" disabled={batchBusy || !selectedMessages.length} onClick={() => void saveSelection()}><Bookmark/></Button><Button variant="ghost" size="icon-sm" title="Видалити вибране" aria-label="Видалити вибране" disabled={batchBusy || !selectedMessages.length || !selectedMessages.every(canDelete)} onClick={() => void deleteSelection()}><Trash2/></Button><Button variant="ghost" size="icon-sm" title="Скасувати вибір" aria-label="Скасувати вибір" disabled={batchBusy} onClick={() => { setSelectionMode(false); setSelectedIds(new Set()) }}><X/></Button></div>}
+      {unreadCount > 0 && firstUnread && <button type="button" className="shrink-0 border-b px-4 py-1.5 text-center text-xs text-muted-foreground hover:bg-subtle hover:text-foreground" onClick={() => { setUnreadMarker(firstUnread.id); void jumpToMessage({ id: firstUnread.id, createdAt: firstUnread.createdAt, senderId: conversation.user.id, content: "" }) }}>До непрочитаних · {unreadCount}</button>}
 
-      <div ref={scrollerRef} data-chat-scroller onWheelCapture={event=>{userScrollUntil.current=performance.now()+1500;if(event.deltaY<0)followLatest.current=false}} onTouchMoveCapture={()=>{userScrollUntil.current=performance.now()+1500}} onPointerDownCapture={()=>{userScrollUntil.current=performance.now()+1500}} onKeyDownCapture={event=>{if(["PageUp","PageDown","Home","End","ArrowUp","ArrowDown"].includes(event.key))userScrollUntil.current=performance.now()+1500}} onScroll={event => { const element = event.currentTarget; const near=element.scrollHeight-element.clientHeight-element.scrollTop<80; if(near)followLatest.current=true;else if(performance.now()<userScrollUntil.current)followLatest.current=false }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6">
+      <div ref={scrollerRef} data-chat-scroller onWheelCapture={event=>{userScrollUntil.current=performance.now()+1500;if(event.deltaY<0)followLatest.current=false}} onTouchMoveCapture={()=>{userScrollUntil.current=performance.now()+1500}} onPointerDownCapture={()=>{userScrollUntil.current=performance.now()+1500}} onKeyDownCapture={event=>{if(["PageUp","PageDown","Home","End","ArrowUp","ArrowDown"].includes(event.key))userScrollUntil.current=performance.now()+1500}} onScroll={event => { const element = event.currentTarget; const near=element.scrollHeight-element.clientHeight-element.scrollTop<80; setNearLatest(near && !hasMoreAfter && !historyContext); if(near && !hasMoreAfter && !historyContext)followLatest.current=true;else if(performance.now()<userScrollUntil.current)followLatest.current=false; if(performance.now()<userScrollUntil.current) { if(element.scrollTop<80) void loadHistoryPage("before"); else if(near) void loadHistoryPage("after") } }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6">
         <div ref={historyRef} data-chat-history onLoadCapture={scrollToLatest} onLoadedMetadataCapture={scrollToLatest} className="flex min-h-full w-full min-w-0 flex-col justify-end gap-1">
+          {hasMoreBefore && <Button variant="ghost" size="sm" className="mx-auto shrink-0" disabled={loadingPage || loadingContext} onClick={() => void loadHistoryPage("before", true)}>{loadingPage ? "Завантаження…" : "Попередні повідомлення"}</Button>}
           {timeline.map(({ message: m, day, startsDay, grouped }, i) => {
             const mine = m.senderId === meId;
             const hasMedia = (m.attachments ?? []).some(attachment => attachment.kind === "image" || attachment.mime.startsWith("video/")) || splitLegacy(m.content).images.length > 0
@@ -598,11 +692,14 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
               {startsDay && day && <div className="my-4 flex justify-center text-[11px] font-medium text-muted-foreground">
                 <time className="rounded-full bg-muted/60 px-3 py-1" dateTime={day.key}>{day.relative === "today" ? t("chat.today") : day.relative === "yesterday" ? t("activity.yesterday") : day.label}</time>
               </div>}
+              {m.id === unreadMarker && <div data-unread-divider className="my-3 rounded-full bg-muted/70 px-3 py-1.5 text-center text-xs font-medium">Нові повідомлення</div>}
               <motion.div
                 data-message-id={m.id}
                 data-receipt-id={!mine && !m.delivery ? m.id : undefined}
                 data-receipt-at={!mine && !m.delivery ? m.createdAt : undefined}
                 data-highlighted={highlight === m.id ? "true" : undefined}
+                data-message-selected={selectionMode && selectedIds.has(m.id) ? "true" : undefined}
+                onClickCapture={event => { if (selectionMode && !(event.target as HTMLElement).closest("[data-message-select]")) { event.preventDefault(); event.stopPropagation(); toggleSelected(m) } }}
                 layout="position"
                 initial={
                   !reducedMotion && (m.id.startsWith("local-") || !mine&&!initialMessageIds.has(m.id))
@@ -613,10 +710,12 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
                 transition={{ duration: reducedMotion?0:0.24, ease: [0.22,1,0.36,1] }}
                 className={cn(
                   "flex gap-2",
+                  selectionMode && "relative pl-8",
                   mine ? "justify-end" : "justify-start",
                   !grouped && i > 0 && "mt-2.5",
                 )}
               >
+                {selectionMode && <input data-message-select type="checkbox" checked={selectedIds.has(m.id)} disabled={batchBusy || Boolean(m.delivery)} onChange={() => toggleSelected(m)} aria-label={`Вибрати повідомлення ${formatTime(m.createdAt, locale)}`} className="absolute top-1/2 left-0 size-5 -translate-y-1/2 accent-foreground"/>}
                 {!mine && (
                   <span className="w-7 shrink-0 self-end">
                     {!grouped && sender && <UserAvatar user={sender} size="sm" showOnline />}
@@ -634,7 +733,7 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
                     </span>
                   )}
                   <MessageGesture
-                    disabled={editingId===m.id}
+                    disabled={editingId===m.id || selectionMode}
                     onHold={()=>setActionMessage(m)} onReply={()=>replyToMessage(m)}
                     className={cn(
                       "chat-bubble group/msg relative min-w-0 max-w-full text-[15px] leading-normal [overflow-wrap:anywhere]",
@@ -721,6 +820,7 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
                     className={cn(
                       "message-hover-actions absolute -top-3 hidden gap-0.5 rounded-full border bg-background p-0.5 shadow-sm opacity-0 transition-opacity md:flex md:group-hover/msg:opacity-100 md:group-focus-within/msg:opacity-100",
                       mine ? "right-1" : "left-1",
+                      selectionMode && "invisible",
                     )}
                   >
                     <Hint content="Дії з повідомленням"><button type="button" aria-label="Дії з повідомленням" onClick={() => setActionMessage(m)} className="grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><MoreHorizontal className="size-3.5"/></button></Hint>
@@ -805,6 +905,7 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
               </Fragment>
             );
           })}
+          {hasMoreAfter && <Button variant="ghost" size="sm" className="mx-auto shrink-0" disabled={loadingPage || loadingContext} onClick={() => void loadHistoryPage("after", true)}>{loadingPage ? "Завантаження…" : "Новіші повідомлення"}</Button>}
           <AnimatePresence>
             {typing && (
               <motion.div
@@ -821,6 +922,8 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
         </div>
       </div>
 
+      {(!nearLatest || hasMoreAfter || historyContext) && <div className="pointer-events-none relative z-10 h-0 shrink-0"><Button variant="secondary" size="sm" aria-label="Прокрутити донизу" className="pointer-events-auto absolute right-4 bottom-3 rounded-full shadow-sm" disabled={loadingContext} onClick={() => void returnToLatest()}><ArrowDown/>{unreadCount > 0 && <span className="min-w-4 tabular-nums">{unreadCount}</span>}</Button></div>}
+
       {blocked ? (
         <div className="shrink-0 border-t p-4 text-center text-sm text-muted-foreground">
           {t("chat.blockedNotice", { username: conversation.user.username })}{" "}
@@ -833,6 +936,7 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
         </div>
       ) : (
         <form
+          hidden={selectionMode}
           onSubmit={(e) => {
             e.preventDefault();
             void send();
@@ -883,19 +987,19 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
                   size="icon-sm"
                   aria-label={t("chat.attach")}
                   className="rounded-lg"
-                  disabled={sending}
+                  disabled={sending || !draftReady || localFiles.length >= 10}
                   onClick={() => fileRef.current?.click()}
                 >
                   <Paperclip />
                 </Button>
-                <input ref={fileRef} type="file" multiple hidden onChange={onPickFile} />
+                <input ref={fileRef} type="file" multiple hidden disabled={!draftReady} onChange={onPickFile} />
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
                   aria-label={t("chat.recordVoice")}
                   className="rounded-lg"
-                  disabled={sending}
+                  disabled={sending || !draftReady || localFiles.length >= 10}
                   onClick={startRecording}
                 >
                   <Mic />
@@ -911,6 +1015,7 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
                     }
                   }}
                   rows={1}
+                  disabled={!draftReady}
                   placeholder={t("chat.messagePlaceholder")}
                   aria-label={t("chat.messageAria")}
                   className="field-sizing-content max-h-40 min-h-8 min-w-0 flex-1 resize-none self-center bg-transparent py-1.5 text-sm outline-none placeholder:text-muted-foreground"
@@ -934,8 +1039,10 @@ export function ChatThread({ conversation, viewerId }: { conversation: Conversat
       )}
     </div>
       <MessageActions message={actionMessage} canEdit={Boolean(actionMessage&&actionMessage.senderId===meId&&actionMessage.content.trim()&&!actionMessage.id.startsWith("local-"))} canDelete={Boolean(actionMessage&&canDelete(actionMessage))}
+        onSelect={() => { if (actionMessage && !actionMessage.delivery) { setSelectionMode(true); setSelectedIds(new Set([actionMessage.id])) } }} onForward={() => { if (actionMessage && !actionMessage.delivery) setForwardIds([actionMessage.id]) }}
         onClose={()=>setActionMessage(null)} onReply={()=>{if(actionMessage)replyToMessage(actionMessage)}} onEdit={()=>{if(actionMessage)beginEdit(actionMessage)}} onDelete={()=>{if(actionMessage)void removeMessage(actionMessage)}} onReact={emoji=>{if(actionMessage)toggleReaction(actionMessage,emoji)}} canPin={canPin} pinned={Boolean(actionMessage && pins.some(pin => pin.id === actionMessage.id))} onPin={()=>{if(actionMessage)void pinMessage(actionMessage,!pins.some(pin=>pin.id===actionMessage.id))}} onSave={!conversation.saved ? ()=>{if(actionMessage)void saveMessage(actionMessage)} : undefined} onRetry={()=>{if(actionMessage)void outbox?.retry(actionMessage.id.slice(6))}} onCancelPending={()=>{if(actionMessage)void outbox?.cancel(actionMessage.id.slice(6))}} />
       <ChatToolsDialog mode={toolMode} onClose={()=>setToolMode(null)} conversation={conversation} conversationId={convId} meId={meId} pins={pins} pinsError={pinsError} canPin={canPin} onJump={message=>void jumpToMessage(message)} onUnpin={message=>void pinMessage(message,false)}/>
+      <ForwardMessagesDialog ids={forwardIds} sourceId={convId} ownerId={meId} conversations={conversations} onClose={() => setForwardIds([])} onComplete={result => { finishBatch(result, "Переслано"); setForwardIds(result.failed.map(item => item.id)) }}/>
       {wideChat && sideMode !== "hidden" && <ChatSidePanel mode={sideMode} onModeChange={mode => { setSideMode(mode); if (mode === "hidden") infoButtonRef.current?.focus() }} conversation={conversation} convId={convId} messages={messages} meId={meId} blocked={blocked}/>}
       {!wideChat && infoOpen && (
         <ChatInfoPanel

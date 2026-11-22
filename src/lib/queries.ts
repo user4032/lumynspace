@@ -428,16 +428,22 @@ export async function getConversationThread(key: string, list: Conversation[]): 
     }
   }
   if (existing) {
-    const { data } = await supabase
-      .from("messages")
-      .select("*")
-      .eq("conversation_id", existing.id)
-      .order("created_at", { ascending: false })
-      .limit(MESSAGES_LIMIT)
-    const messages = ((data ?? []) as Pick<MessageRow, "id" | "sender_id" | "content" | "created_at" | "reply_to" | "edited_at">[])
-      .reverse()
+    const me = await myId(supabase), readAt = existing.lastReadAt
+    const [latest, first, count] = await Promise.all([
+      supabase.from("messages").select("*").eq("conversation_id", existing.id).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(MESSAGES_LIMIT + 1),
+      me && readAt && !existing.saved ? supabase.from("messages").select("id,created_at").eq("conversation_id", existing.id).neq("sender_id", me).gt("created_at", readAt).order("created_at").order("id").limit(1).maybeSingle() : Promise.resolve({ data: null, error: null }),
+      me && readAt && !existing.saved ? supabase.from("messages").select("id", { count: "exact", head: true }).eq("conversation_id", existing.id).neq("sender_id", me).gt("created_at", readAt) : Promise.resolve({ count: 0, error: null }),
+    ])
+    let rows = (latest.data ?? []).slice(0, MESSAGES_LIMIT).reverse(), hasMoreBefore = (latest.data?.length ?? 0) > MESSAGES_LIMIT, hasMoreAfter = false
+    const firstUnread = first.data ? { id: first.data.id, createdAt: first.data.created_at } : null
+    if (firstUnread && !rows.some(row => row.id === firstUnread.id)) {
+      const pivot = firstUnread, result = await supabase.from("messages").select("*").eq("conversation_id", existing.id)
+        .or(`created_at.gt.${pivot.createdAt},and(created_at.eq.${pivot.createdAt},id.gte.${pivot.id})`).order("created_at").order("id").limit(MESSAGES_LIMIT + 1)
+      if (!result.error) { rows = (result.data ?? []).slice(0, MESSAGES_LIMIT); hasMoreBefore = true; hasMoreAfter = (result.data?.length ?? 0) > MESSAGES_LIMIT }
+    }
+    const messages = (rows as Pick<MessageRow, "id" | "sender_id" | "content" | "created_at" | "reply_to" | "edited_at">[])
       .map((m) => ({ id: m.id, senderId: m.sender_id, content: m.content, createdAt: m.created_at, attachments: readAttachments(m), replyTo: m.reply_to ?? null, editedAt: m.edited_at ?? null }))
-    return { ...existing, messages }
+    return { ...existing, messages, hasMoreBefore, hasMoreAfter, firstUnread, unread: count.error ? existing.unread : count.count ?? 0 }
   }
   if (UUID_RE.test(key)) return null
   const user = await getProfileByUsername(key)

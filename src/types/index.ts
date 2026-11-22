@@ -202,6 +202,9 @@ export type Conversation = {
   saved?: boolean
   lastReadAt?: string
   peerReadAt?: string | null
+  firstUnread?: { id: string; createdAt: string } | null
+  hasMoreBefore?: boolean
+  hasMoreAfter?: boolean
 }
 
 export type Notification = {

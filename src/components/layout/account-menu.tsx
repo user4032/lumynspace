@@ -20,6 +20,7 @@ import { isMockMode } from "@/lib/env"
 import { viewerActions } from "@/lib/viewer-store"
 import { signOut } from "@/lib/actions/auth"
 import { clearChatOutbox, listOutbox } from "@/lib/chat-outbox"
+import { clearChatDrafts } from "@/lib/chat-drafts"
 import { confirm } from "@/components/ui/confirm-dialog"
 import { useT } from "@/lib/i18n/context"
 import { clearPrivateMediaCache } from "@/lib/media-cache"
@@ -97,6 +98,7 @@ export function AccountMenu({ user, showName = false }: { user: User; showName?:
                   if (queued.length && !await confirm({ title: "Вийти з ненадісланими повідомленнями?", description: `У черзі: ${queued.length}. Після виходу вони будуть прибрані з цього пристрою.`, confirmText: "Прибрати й вийти", cancelText: "Залишитися", destructive: true })) return
                   if(!isMockMode){try{const previous=readRecentLogin(localStorage);rememberLogin({id:user.id,name:user.name,username:user.username,avatarUrl:user.avatarUrl??null,email:previous?.id===user.id?previous.email:""},null)}catch{}}
                   await clearChatOutbox(user.id).catch(() => {})
+                  await clearChatDrafts(user.id).catch(() => {})
                   if (!isMockMode) viewerActions.reset()
                   void clearPrivateMediaCache().finally(() => signOut())
                   })()

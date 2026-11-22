@@ -1,6 +1,6 @@
 "use client"
 
-import { Bookmark, Copy, CornerUpLeft, Pencil, Pin, PinOff, RotateCw, Trash2, X } from "lucide-react"
+import { Bookmark, Copy, CornerUpLeft, Forward, ListChecks, Pencil, Pin, PinOff, RotateCw, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 import type { Message } from "@/types"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -9,7 +9,7 @@ import { EmojiPicker } from "@/components/ui/emoji-picker"
 import { formatFullDate } from "@/lib/format"
 import { useI18n } from "@/lib/i18n/context"
 
-export function MessageActions({message,canEdit,canDelete,onClose,onReply,onEdit,onDelete,onReact,canPin=false,pinned=false,onPin,onSave,onRetry,onCancelPending}:{message:Message|null;canEdit:boolean;canDelete:boolean;onClose:()=>void;onReply:()=>void;onEdit:()=>void;onDelete:()=>void;onReact:(emoji:string)=>void;canPin?:boolean;pinned?:boolean;onPin?:()=>void;onSave?:()=>void;onRetry?:()=>void;onCancelPending?:()=>void}) {
+export function MessageActions({message,canEdit,canDelete,onClose,onReply,onEdit,onDelete,onReact,canPin=false,pinned=false,onPin,onSave,onRetry,onCancelPending,onSelect,onForward}:{message:Message|null;canEdit:boolean;canDelete:boolean;onClose:()=>void;onReply:()=>void;onEdit:()=>void;onDelete:()=>void;onReact:(emoji:string)=>void;canPin?:boolean;pinned?:boolean;onPin?:()=>void;onSave?:()=>void;onRetry?:()=>void;onCancelPending?:()=>void;onSelect?:()=>void;onForward?:()=>void}) {
   const {t,locale}=useI18n()
   const run=(action:()=>void)=>{onClose();action()}
   return <Dialog open={Boolean(message)} onOpenChange={open=>{if(!open)onClose()}}>
@@ -27,6 +27,8 @@ export function MessageActions({message,canEdit,canDelete,onClose,onReply,onEdit
         {message?.content && <Button variant="ghost" className="h-11 justify-start rounded-xl" onClick={()=>{const text=message.content;onClose();if(!navigator.clipboard){toast.error("Копіювання недоступне у цьому браузері.");return}void navigator.clipboard.writeText(text).then(()=>toast.success("Текст скопійовано")).catch(()=>toast.error("Не вдалося скопіювати текст."))}}><Copy />Копіювати</Button>}
         {canEdit&&<Button variant="ghost" className="h-11 justify-start rounded-xl" onClick={()=>run(onEdit)}><Pencil />{t("chat.edit")}</Button>}
         {!message?.delivery && onSave && <Button variant="ghost" className="h-11 justify-start rounded-xl" onClick={()=>run(onSave)}><Bookmark/>Зберегти для себе</Button>}
+        {!message?.delivery && onForward && <Button variant="ghost" className="h-11 justify-start rounded-xl" onClick={()=>run(onForward)}><Forward/>Переслати</Button>}
+        {!message?.delivery && onSelect && <Button variant="ghost" className="h-11 justify-start rounded-xl" onClick={()=>run(onSelect)}><ListChecks/>Вибрати повідомлення</Button>}
         {!message?.delivery && canPin && onPin && <Button variant="ghost" className="h-11 justify-start rounded-xl" onClick={()=>run(onPin)}>{pinned ? <PinOff/> : <Pin/>}{pinned ? "Відкріпити" : "Закріпити для всіх"}</Button>}
         {canDelete&&<Button variant="ghost" className="h-11 justify-start rounded-xl text-destructive hover:text-destructive" onClick={()=>{onClose();setTimeout(onDelete,0)}}><Trash2 />{t("chat.delete")}</Button>}
       </div>

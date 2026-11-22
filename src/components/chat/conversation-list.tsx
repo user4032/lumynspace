@@ -9,6 +9,7 @@ import { Bookmark, Loader2, PenSquare, Search, Users } from "lucide-react"
 import { getSavedConversation } from "@/lib/actions/chat-tools"
 import { toast } from "sonner"
 import { ChatOutboxDialog } from "./chat-outbox-dialog"
+import { useChatDraftPreviews } from "./use-chat-draft"
 import type { Conversation } from "@/types"
 import { Button } from "@/components/ui/button"
 import { UserAvatar } from "@/components/user-avatar"
@@ -40,6 +41,9 @@ export function ConversationList({ conversations, activeId, meId = "u_me" }: { c
   const [newOpen, setNewOpen] = useState(false)
   const [query, setQuery] = useState("")
   const [openingSaved, setOpeningSaved] = useState(false)
+  const drafts = useChatDraftPreviews(meId, conversations)
+  const [activeUnread, setActiveUnread] = useState<{ id: string; count: number } | null>(null)
+  useEffect(() => { const received = (event: Event) => { const detail = (event as CustomEvent<{ owner: string; conversation: string; count: number }>).detail; if (detail?.owner === meId && detail.conversation === activeId) setActiveUnread({ id: detail.conversation, count: detail.count }) }; window.addEventListener("lumyn:chat-unread", received); return () => window.removeEventListener("lumyn:chat-unread", received) }, [meId, activeId])
   const saved = conversations.find(c => c.saved)
   const openSaved = async () => {
     if (openingSaved) return
@@ -91,6 +95,7 @@ export function ConversationList({ conversations, activeId, meId = "u_me" }: { c
         {shown.filter(c => !c.saved).map((c) => {
           const last = c.messages[c.messages.length - 1]
           const active = c.id === activeId
+          const unread = active && activeUnread?.id === c.id ? activeUnread.count : c.unread
           return (
             <li key={c.id}>
               <Link
@@ -104,19 +109,18 @@ export function ConversationList({ conversations, activeId, meId = "u_me" }: { c
                 <ConversationAvatar c={c} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className={cn("truncate text-sm", c.unread ? "font-semibold" : "font-medium")}>
+                    <span className={cn("truncate text-sm", unread ? "font-semibold" : "font-medium")}>
                       {c.group ? `${c.group.title} · ${c.group.members.length + 1}` : c.user.name}
                     </span>
                     <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{last && now ? timeAgo(last.createdAt, now, locale) : ""}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className={cn("truncate text-[13px]", c.unread ? "text-foreground" : "text-muted-foreground")}>
-                      {last?.senderId === meId && <span className="text-muted-foreground">{t("chat.youPrefix")}</span>}
-                      {!last?.content && last?.attachments?.some((a) => a.kind === "audio") ? t("chat.audioLabel") : !last?.content && last?.attachments?.length ? t("chat.attachmentsSummary") : articlePlainText(last?.content ?? "")}
+                    <span className={cn("truncate text-[13px]", unread ? "text-foreground" : "text-muted-foreground")}>
+                      {drafts[c.id] ? <><span className="font-medium text-foreground">Чернетка: </span>{articlePlainText(drafts[c.id])}</> : <>{last?.senderId === meId && <span className="text-muted-foreground">{t("chat.youPrefix")}</span>}{!last?.content && last?.attachments?.some((a) => a.kind === "audio") ? t("chat.audioLabel") : !last?.content && last?.attachments?.length ? t("chat.attachmentsSummary") : articlePlainText(last?.content ?? "")}</>}
                     </span>
-                    {c.unread > 0 && (
+                    {unread > 0 && (
                       <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 font-mono text-[10px] font-semibold text-brand-foreground">
-                        {c.unread}
+                        {unread}
                       </span>
                     )}
                   </div>
