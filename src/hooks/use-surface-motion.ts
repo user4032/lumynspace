@@ -5,8 +5,9 @@ import { useEffect, type RefObject } from "react"
 export function useSurfaceMotion(ref: RefObject<HTMLElement | null>, route: string, enabled = true) {
   useEffect(() => {
     const root = ref.current
+    if (!root || !enabled || typeof window.matchMedia !== "function" || !root.animate || !window.IntersectionObserver) return
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)")
-    if (!root || !enabled || preference.matches || !root.animate || !window.IntersectionObserver) return
+    if (preference.matches) return
     const animations = new Set<Animation>()
     const play = (element: HTMLElement, lift: boolean) => {
       const animation = element.animate(lift

@@ -177,13 +177,21 @@ test("database permission matrix: MFA, media ownership, deletion leases and writ
     await login(b)
     await db.exec("reset role; delete from lumyn_private.write_limits; set role authenticated")
     await db.exec("select set_config('request.path','/posts',false); select set_config('request.method','POST',false)")
-    for (let i=0;i<30;i++) {
+    await db.exec("begin")
+    try {
+      for (let i=0;i<30;i++) {
+        await row("select public.lumyn_request_guard()")
+        await row("insert into posts(author_id,audience) values($1,'public')",[b])
+      }
+      await db.exec("savepoint quota_boundary")
+      await denied("insert into posts(author_id,audience) values($1,'public')",[b])
+      await db.exec("rollback to savepoint quota_boundary")
+      await denied("insert into posts(author_id,audience) select $1,'public' from generate_series(1,20)",[b])
+      await db.exec("rollback to savepoint quota_boundary")
+      await db.exec("select set_config('request.method','GET',false)")
       await row("select public.lumyn_request_guard()")
-      await row("insert into posts(author_id,audience) values($1,'public')",[b])
+    } finally {
+      await db.exec("rollback")
     }
-    await denied("insert into posts(author_id,audience) values($1,'public')",[b])
-    await denied("insert into posts(author_id,audience) select $1,'public' from generate_series(1,20)",[b])
-    await db.exec("select set_config('request.method','GET',false)")
-    await row("select public.lumyn_request_guard()")
   } finally { await db.close() }
 })
