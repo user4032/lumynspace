@@ -2,6 +2,8 @@
 
 The 22 November profile/navigation refinement recaptures both 1280x800 demo screenshots with current chat organization, profile panel, display-name header and the participant avatar next to the typing indicator. Versioned image URLs refresh older cached previews. This is a web UI release; the installer byte check and pinned Windows 0.1.6 installer are unchanged.
 
+Published with `7822b2a0f653132a89d5dd96d5a5aa89871be496` after all 109 Linux tests and the complete release gate passed. Public screenshot responses match the two local WebP files exactly. Archive SHA-256: `7e891e0cee5f8fef32e80d7eb18f1c688b36a376dc7e0f23f75de37c836ab5ce`; rollback: `/home/ubuntu/lumyn.before-7822b2a0f653132a89d5dd96d5a5aa89871be496`.
+
 ## Continuous welcome atmosphere and download motion, 22 November 2026
 
 The welcome ambient gradient now lives at the page root and reaches the top edge behind the header. The header is transparent at the top and gains a readable background after scrolling, preserving logo alignment and account actions. The old clipped/animated ambient banner is removed. The download preview, feature section and installation steps reveal once when entering the viewport, with reduced-motion opt-out. Neither change rebuilds or replaces the pinned Windows 0.1.6 installer. Focused staging browser checks verified mobile width, the continuous welcome background, scrolled-header state, download animation and its reduced-motion fallback.
