@@ -1,6 +1,8 @@
 "use client"
 
 import Link from "next/link"
+import {useRef} from "react"
+import {useSurfaceMotion} from "@/hooks/use-surface-motion"
 import {ArrowDownToLine,ArrowRight,Check,Copy,ExternalLink,Monitor,RefreshCw,ShieldCheck} from "lucide-react"
 import {Button} from "@/components/ui/button"
 import {LegalShell} from "@/components/legal-shell"
@@ -11,8 +13,10 @@ import Image from "next/image"
 import {Tooltip,TooltipTrigger,TooltipContent} from "@/components/ui/tooltip"
 
 export function DownloadView(){
+  const content=useRef<HTMLDivElement>(null)
+  useSurfaceMotion(content,"download")
   const size=release.size?(release.size/1024/1024).toFixed(1)+" МБ":""
-  return <LegalShell><div className="download-page">
+  return <LegalShell><div ref={content} className="download-page">
     <section className="download-hero" aria-labelledby="download-title">
       <div className="download-intro">
         <div className="download-brand"><span className="download-icon"><LogoMark/></span><span>На вашому комп’ютері</span></div>
@@ -24,7 +28,7 @@ export function DownloadView(){
         </div>
         <p className="download-meta"><span>Windows 10 / 11 · x64</span><span>Версія {release.version}{size&&` · ${size}`}</span></p>
       </div>
-      <figure className="download-preview">
+      <figure data-surface-reveal className="download-preview">
         <div className="download-previewImage">
           <Image src="/images/desktop-chat-dark.webp" width={1280} height={800} alt="Lumyn для Windows: список розмов, повідомлення та поле введення" className="download-darkImage" unoptimized loading="eager"/>
           <Image src="/images/desktop-chat-light.webp" width={1280} height={800} alt="Світла тема Lumyn для Windows зі списком розмов і відкритим чатом" className="download-lightImage" unoptimized loading="eager"/>
@@ -32,10 +36,10 @@ export function DownloadView(){
         <figcaption>Інтерфейс Lumyn для Windows · демонстраційна розмова</figcaption>
       </figure>
     </section>
-    <section className="download-features" aria-label="Lumyn на комп’ютері">
+    <section data-surface-reveal className="download-features" aria-label="Lumyn на комп’ютері">
       {[{icon:Monitor,title:"Своє вікно на робочому столі",text:"Закріпіть Lumyn на панелі завдань і відкривайте одним натисканням."},{icon:ShieldCheck,title:"Ваш акаунт Lumyn",text:"Увійдіть через пошту, Google чи GitHub. Двофакторний захист працює і в додатку."},{icon:RefreshCw,title:"Оновлення разом із Lumyn",text:"Вебінтерфейс отримує зміни разом із сайтом. Для роботи потрібне підключення до інтернету."}].map(item=><div key={item.title} className="download-feature"><item.icon aria-hidden/><h2>{item.title}</h2><p>{item.text}</p></div>)}
     </section>
-    <section className="download-install" aria-labelledby="download-install-title">
+    <section data-surface-reveal className="download-install" aria-labelledby="download-install-title">
       <div><h2 id="download-install-title">Три кроки до запуску</h2><ol className="download-steps">{["Завантажте й відкрийте інсталятор Lumyn.","Оберіть місце встановлення й завершіть налаштування.","Запустіть Lumyn і увійдіть у свій акаунт."].map((text,index)=><li key={text}><span aria-hidden>{index+1}</span><p>{text}</p></li>)}</ol></div>
       <div className="download-requirements"><h3>Перед встановленням</h3><p>Потрібні .NET Framework 4.8 та Microsoft Edge WebView2 Runtime. Інсталятор перевіряє WebView2 і за потреби встановлює його з офіційного пакета Microsoft.</p><p>Інсталятор поки без цифрового підпису видавця. Windows може показати попередження SmartScreen.</p><p className="download-install-note"><Check aria-hidden/>Встановлюється для поточного користувача</p><a href="https://developer.microsoft.com/microsoft-edge/webview2/" target="_blank" rel="noopener noreferrer">Докладніше про WebView2 <ExternalLink aria-hidden/></a></div>
     </section>

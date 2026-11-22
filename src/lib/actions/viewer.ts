@@ -43,7 +43,7 @@ export async function updateProfile(input: {
   coverUrl?: string | null
 }, expectedOwner?: string): Promise<ActionResult> {
   if (input.accentColor && !HEX_RE.test(input.accentColor)) return { ok: false, error: "Колір має бути у форматі #rrggbb" }
-  if (input.profileTheme !== undefined && input.profileTheme !== null && !readProfileTheme(input.profileTheme)) return { ok: false, error: "Кольори палітри мають бути у форматі #rrggbb" }
+  if (input.profileTheme !== undefined && input.profileTheme !== null && !readProfileTheme(input.profileTheme)) return { ok: false, error: "Перевірте кольори палітри та напрямок градієнта (0–360°)" }
   if (input.top4 && input.top4.length > 4) return { ok: false, error: "Не більше 4 людей у топі" }
   for (const url of [input.avatarUrl, input.coverUrl])
     if (url && (!/^https:\/\//.test(url) || url.length > 500)) return { ok: false, error: "Некоректне посилання на фото" }

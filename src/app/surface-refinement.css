@@ -1,0 +1,28 @@
+.profile-hero { position: relative; isolation: isolate; }
+.profile-hero[data-themed]::before { content: ""; position: absolute; z-index: -1; pointer-events: none; top: -48px; bottom: -112px; left: 50%; width: min(calc(100vw - 24px), 864px); transform: translateX(-50%); background: var(--profile-gradient); opacity: .28; filter: blur(24px); mask-image: radial-gradient(ellipse at 50% 42%, #000 28%, transparent 72%); }
+.profile-hero[data-themed] > section { position: relative; overflow: clip; border-radius: 0 0 24px 24px; }
+.profile-theme-banner { border: 0; }
+.profile-theme-banner > :is(.profile-banner-art, .profile-banner-colors) { mask-image: linear-gradient(#000 40%, transparent); }
+.profile-banner-colors { background: linear-gradient(var(--profile-angle), color-mix(in srgb, var(--profile-primary) 72%, #080809), color-mix(in srgb, var(--profile-secondary) 60%, #080809)); }
+.lumyn-angle-range { display: block; width: 100%; height: 20px; accent-color: var(--foreground); cursor: pointer; touch-action: pan-y; }
+.lumyn-angle-range:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-radius: 8px; }
+.welcome-atmosphere { position: absolute; z-index: -1; pointer-events: none; inset: 0 0 auto; height: 640px; background: radial-gradient(ellipse 76% 74% at 50% -4%, color-mix(in srgb, var(--foreground) 36%, transparent), transparent 85%); }
+.welcome-header { background: transparent; backdrop-filter: none; transition: background-color 180ms ease-out; }
+.welcome-header[data-scrolled=true] { background: color-mix(in srgb, var(--background) 85%, transparent); backdrop-filter: blur(16px); }
+#content[data-page-family=settings] [data-slot=card]:not(#danger) { border-color: transparent; border-radius: 16px; box-shadow: none; }
+.dark #content:is([data-page-family=settings], [data-page-family=projects], [data-page-family=updates]), .dark [data-profile-page] { --border: rgb(255 255 255 / .06); }
+#content[data-page-family=settings] [data-slot=card-footer] { border-top-width: 0; }
+.lumyn-content-card { border-color: transparent; background: var(--card); transition: background-color 160ms ease-out, transform 200ms cubic-bezier(.22,1,.36,1); }
+.lumyn-content-card:focus-within { outline: 2px solid var(--ring); outline-offset: 3px; }
+[data-chat-thread] [data-chat-composer] { transition: background-color 180ms ease-out, box-shadow 180ms ease-out; }
+[data-chat-thread] [data-chat-composer]:focus-within { box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 9%, transparent); }
+@media(min-width: 768px) { .profile-hero[data-themed] { margin-top: 16px; } .profile-hero[data-themed] > section { border-radius: 24px; } }
+@media(hover: hover) and (prefers-reduced-motion: no-preference) {
+  .lumyn-content-card:hover { background: var(--raised); transform: translateY(-2px); }
+  .download-download svg { transition: transform 180ms cubic-bezier(.22,1,.36,1); }
+  .download-download:hover svg { transform: translateY(2px); }
+}
+@media(prefers-reduced-motion: reduce) {
+  .lumyn-content-card, .welcome-header, [data-chat-thread] [data-chat-composer], [data-slot=button], [data-slot=switch], [data-slot=switch-thumb] { transition: none; }
+  [data-slot=button]:active { transform: none; scale: 1; }
+}

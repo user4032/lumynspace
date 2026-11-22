@@ -72,7 +72,7 @@ export function BannerArt({ style, coverUrl, className }: { style: BannerStyle; 
   )
 }
 
-export function ProfileBanner({ style, coverUrl, children }: { style: BannerStyle; coverUrl?: string | null; children?: React.ReactNode }) {
+export function ProfileBanner({ style, coverUrl, children, themed = false }: { style: BannerStyle; coverUrl?: string | null; children?: React.ReactNode; themed?: boolean }) {
   const reduce = useReducedMotion()
   const { scrollY } = useScroll()
   const y = useTransform(scrollY, [0, 320], [0, -80])
@@ -81,12 +81,12 @@ export function ProfileBanner({ style, coverUrl, children }: { style: BannerStyl
   const blur = useTransform(scrollY, [0, 320], [0, 2])
 
   return (
-    <div className="relative z-0 h-[180px] overflow-hidden border-b sm:h-[210px]">
+    <div className={cn("relative z-0 h-[180px] overflow-hidden border-b sm:h-[210px]", themed && "profile-theme-banner")}>
       <motion.div
-        className="absolute inset-0 -bottom-16"
-        style={reduce ? { opacity, scale } : { y, scale, opacity, filter: `blur(${blur.get()}px)` }}
+        className="profile-banner-art absolute inset-0 -bottom-16"
+        style={reduce ? undefined : { y, scale, opacity, filter: `blur(${blur.get()}px)` }}
       >
-        <BannerArt style={style} coverUrl={coverUrl} />
+        {themed && !(style === "image" && coverUrl) ? <div className="profile-banner-colors absolute inset-0" /> : <BannerArt style={style} coverUrl={coverUrl} />}
       </motion.div>
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/60 via-background/10 to-transparent" />
       {children}

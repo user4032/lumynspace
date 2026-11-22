@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function UpdatesPage({ searchParams }: PageProps<"/updates">) {
   return <div className="px-4 py-8 sm:px-6">
-    <div className="mb-8 border-b pb-7">
+    <div className="mb-8 pb-3">
       <span className="mb-4 inline-flex items-center gap-2 rounded-full bg-brand/10 px-3 py-1 text-xs font-medium text-brand"><Newspaper className="size-3.5" /> Щоденник Lumyn</span>
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Стаємо кращими разом.</h1>
       <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">Нові можливості, маленькі покращення й важливі новини. Усе, що змінюється в Lumyn, — тут.</p>
@@ -39,7 +39,7 @@ async function UpdatesList({ searchParams }: Pick<PageProps<"/updates">, "search
       {admin.data === true && <Button asChild variant="outline" size="sm"><Link href="/admin/updates"><PenLine /> Керувати статтями</Link></Button>}
     </div>
     {error ? <p role="alert" className="rounded-xl border p-6 text-sm text-destructive">Не вдалося завантажити оновлення. Спробуйте ще раз пізніше.</p>
-      : articles.length ? <div className="space-y-4">{articles.map((article) => <article key={article.id} className="group rounded-2xl border bg-card transition-colors hover:border-brand/40">
+      : articles.length ? <div className="space-y-4">{articles.map((article) => <article key={article.id} data-surface-reveal className="lumyn-content-card group rounded-2xl">
         <Link href={`/updates/${article.id}`} className="block rounded-2xl p-5 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-6">
           <div className="mb-4 flex flex-wrap items-center gap-3 text-xs"><span className="rounded-full bg-brand/10 px-2.5 py-1 font-medium text-brand">{updateCategories[article.category]}</span><time dateTime={article.published_at!} className="text-muted-foreground">{updateDate(article.published_at!)}</time></div>
           <h3 className="text-xl font-semibold tracking-tight wrap-anywhere">{article.title}</h3>

@@ -4,6 +4,7 @@
 @import "./liquid-glass.css";
 @import "./download.css";
 @import "./color-picker.css";
+@import "./surface-refinement.css";
 
 @custom-variant dark (&:is(.dark *));
 

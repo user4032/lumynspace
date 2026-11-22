@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { readProfileTheme, profileThemeFromWidgets, profileThemeVars } from "../src/lib/profile-theme"
+import { DEFAULT_PROFILE_ANGLE, readProfileTheme, profileThemeFromWidgets, profileThemeVars, profileThemeAmbientVars } from "../src/lib/profile-theme"
 import { ACCENTS, accentForeground } from "../src/lib/accent"
 
 test("profile themes whitelist two hex colors, ignore malformed metadata and leave the default theme untouched", () => {
@@ -12,6 +12,18 @@ test("profile themes whitelist two hex colors, ignore malformed metadata and lea
     assert.deepEqual(profileThemeVars(value), {})
   }
   assert.equal(profileThemeVars(theme).color, "#f5f5f5")
+})
+test("gradient directions retain old palettes and reject non-finite, out-of-range or CSS input", () => {
+  const colors = { primary: "#aa22ff", secondary: "#001122" }
+  assert.ok(String(profileThemeVars(colors).background).includes(`${DEFAULT_PROFILE_ANGLE}deg`))
+  for (const angle of [0, 45, 90, 180, 270, 360]) {
+    assert.deepEqual(readProfileTheme({ ...colors, angle }), { ...colors, angle })
+    assert.ok(String(profileThemeVars({ ...colors, angle }).background).includes(`${angle}deg`))
+    assert.equal((profileThemeAmbientVars({ ...colors, angle }) as Record<string, unknown>)["--profile-angle"], `${angle}deg`)
+  }
+  assert.equal(readProfileTheme({ ...colors, angle: 42.4 })?.angle, 42)
+  for (const angle of [-1, 361, NaN, Infinity, "90", "0deg);background:red", null]) assert.equal(readProfileTheme({ ...colors, angle }), null)
+  assert.deepEqual(profileThemeAmbientVars(null), {})
 })
 test("custom accent foregrounds remain readable across the full palette and midtone colors", () => {
   const luminance = (hex: string) => {

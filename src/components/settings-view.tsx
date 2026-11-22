@@ -118,8 +118,8 @@ function StylePreview() {
           : t("glow.remainingHours", { h: Math.floor(ms / 3_600_000) })
   return (
     <div data-profile-theme={!!me.profileTheme || undefined} style={{ ...accentVars(me.accentColor), ...profileThemeVars(me.profileTheme) }} className="overflow-hidden rounded-xl border bg-background">
-      <div className="relative h-24">
-        <BannerArt style={me.bannerStyle ?? "aurora"} coverUrl={isMockMode ? currentUser.coverUrl : me.coverUrl} />
+      <div className={cn("relative h-24", me.profileTheme && "profile-theme-banner")}>
+        {me.profileTheme && !(me.bannerStyle === "image" && (isMockMode ? currentUser.coverUrl : me.coverUrl)) ? <div className="profile-banner-colors absolute inset-0" /> : <BannerArt style={me.bannerStyle ?? "aurora"} coverUrl={isMockMode ? currentUser.coverUrl : me.coverUrl} />}
       </div>
       <div className="px-4 pb-4">
         <div className="flex items-end justify-between">

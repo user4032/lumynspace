@@ -1,5 +1,9 @@
 # Windows app, downloads and recent login
 
+## Continuous welcome atmosphere and download motion, 22 November 2026
+
+The welcome ambient gradient now lives at the page root and reaches the top edge behind the header. The header is transparent at the top and gains a readable background after scrolling, preserving logo alignment and account actions. The old clipped/animated ambient banner is removed. The download preview, feature section and installation steps reveal once when entering the viewport, with reduced-motion opt-out. Neither change rebuilds or replaces the pinned Windows 0.1.6 installer. Focused staging browser checks verified mobile width, the continuous welcome background, scrolled-header state, download animation and its reduced-motion fallback.
+
 `/download` provides the real Windows x64 installer, version/size/SHA-256, requirements, installation steps and support. Links appear in Welcome, public footers and the account menu. The historical `/download` redirect was removed; `/apps` now redirects to the download page. The Windows app uses WinForms/.NET Framework 4.8 and the evergreen WebView2 Runtime; its installer adds missing WebView2 from Microsoft's signed bootstrapper, per-user shortcuts and an uninstall entry. Application files are removable through Windows settings. Existing WebView2 profile data is retained during uninstall, as disclosed in Privacy.
 
 The installer is unsigned. The download page discloses the possible Windows SmartScreen publisher warning. No paid signing certificate, native updater, offline chat or background-notification guarantee is implied. Web content updates with the site; updated native installers require a new version and file. The initial build targets Windows 10/11 x64. Physical-device testing of older Windows versions remains pending.

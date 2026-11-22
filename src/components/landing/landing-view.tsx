@@ -10,7 +10,6 @@ import { Input } from "@/components/ui/input"
 import { SparkIcon } from "@/components/icons"
 import { LightButton } from "@/components/feed/light-button"
 import { Slider } from "@/components/ui/slider"
-import { BannerArt } from "@/components/profile/profile-banner"
 import { checkHandle, reserveHandle } from "@/lib/actions/viewer"
 import { cn } from "@/lib/utils"
 import { GLOW } from "@/lib/glow"
@@ -252,10 +251,18 @@ export function LandingView() {
 export function LandingContent() {
   const reduce = useReducedMotion()
   const account = usePublicAccount()
+  const header = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const update = () => { if (header.current) header.current.dataset.scrolled = String(window.scrollY > 16) }
+    update()
+    window.addEventListener("scroll", update, { passive: true })
+    return () => window.removeEventListener("scroll", update)
+  }, [])
 
   return (
-    <div className="relative min-h-dvh">
-        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b bg-background/70 px-4 py-3 backdrop-blur-xl sm:px-6">
+    <div className="welcome-page relative isolate min-h-dvh">
+        <div aria-hidden className="welcome-atmosphere" />
+        <header ref={header} className="welcome-header sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2"><Link href="/" aria-label="Lumyn — на головну" className="inline-flex h-8 shrink-0 items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"><Logo /></Link><ReturnToApp /></div>
         <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" className="hidden rounded-full sm:inline-flex" asChild><Link href="/download">Завантажити</Link></Button>
@@ -272,12 +279,9 @@ export function LandingContent() {
       </header>
 
       <section className="relative overflow-hidden px-5 pt-20 pb-16 sm:px-8 sm:pt-28">
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-32 -z-10 h-[480px] opacity-70">
-          <BannerArt style="aurora" className="bg-transparent [mask-image:radial-gradient(ellipse_at_50%_30%,black_20%,transparent_70%)]" />
-        </div>
         <motion.div initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="mx-auto max-w-3xl text-center">
           <p className="inline-flex items-center gap-2 rounded-full border bg-background/60 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
-            <span className="breathe size-1.5 rounded-full bg-glow" /> за запрошеннями · з 16 років
+            <span className="size-1.5 rounded-full bg-glow" /> за запрошеннями · з 16 років
           </p>
           <h1 className="mt-6 bg-gradient-to-b from-foreground via-foreground to-foreground/55 bg-clip-text pb-1 text-5xl leading-[1.02] font-semibold tracking-[-0.045em] text-transparent sm:text-7xl">
             Соцмережа,

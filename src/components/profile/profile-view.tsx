@@ -35,7 +35,7 @@ import { Hint } from "@/components/ui/tooltip"
 import { RichText } from "@/components/feed/rich-text"
 import { cn } from "@/lib/utils"
 import { accentVars, DEFAULT_ACCENT } from "@/lib/accent"
-import { profileThemeVars } from "@/lib/profile-theme"
+import { profileThemeAmbientVars, profileThemeVars } from "@/lib/profile-theme"
 import { remainingLabel } from "@/lib/glow"
 import { useNow } from "@/hooks/useNow"
 import { useMe, useViewer, viewerActions } from "@/lib/viewer-store"
@@ -190,9 +190,10 @@ export function ProfileView({
   const statusLive = user.status && (!user.statusExpiresAt || Date.parse(user.statusExpiresAt) > now)
 
   return (
-    <div style={accentVars(accent)} className="[--brand:var(--accent-user)] [--brand-foreground:var(--accent-user-fg)]">
+    <div data-profile-page style={{ ...accentVars(accent), ...profileThemeAmbientVars(user.profileTheme) }} className="[--brand:var(--accent-user)] [--brand-foreground:var(--accent-user-fg)]">
+      <div className="profile-hero" data-themed={!!user.profileTheme || undefined}>
       <section data-profile-theme={!!user.profileTheme || undefined} style={profileThemeVars(user.profileTheme)}>
-      <ProfileBanner style={user.bannerStyle ?? "aurora"} coverUrl={user.coverUrl}>
+      <ProfileBanner style={user.bannerStyle ?? "aurora"} coverUrl={user.coverUrl} themed={!!user.profileTheme}>
         {isMe && (
           <Button
             variant="secondary"
@@ -316,6 +317,7 @@ export function ProfileView({
       </div>
 
       </section>
+      </div>
       {isBlocked ? (
         <div className="border-t">
           <GateCard
