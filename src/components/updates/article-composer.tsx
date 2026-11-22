@@ -42,27 +42,34 @@ export function ArticleComposer({ content, onChange, title, summary, categoryLab
   const [table, setTable] = useState<{ initial?: ArticleTable; start: number; end: number } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const mounted = useRef(true), uploadingRef = useRef(false)
+  const uploadEpoch = useRef(0)
   const [uploading, setUploading] = useState(false)
   const locked = disabled || uploading
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
+  useEffect(() => {
+    mounted.current = true
+    const epoch = uploadEpoch.current
+    queueMicrotask(() => { if (mounted.current && uploadEpoch.current === epoch) { setUploading(false); onUploadingChange?.(false) } })
+    return () => { mounted.current = false; uploadEpoch.current = epoch + 1; uploadingRef.current = false; onUploadingChange?.(false) }
+  }, [onUploadingChange])
   async function addPhotos(files: File[]) {
     if (disabled || uploadingRef.current || !files.length) return
     if (files.length > 8) { setError("Можна додати до 8 фото за один раз"); return }
     if (files.some(file => !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024)) { setError("Додайте JPG, PNG або WebP до 5 МБ кожен"); return }
     const { end } = remember()
+    const epoch = uploadEpoch.current
     uploadingRef.current = true; setUploading(true); onUploadingChange?.(true); setError("")
     const blocks: string[] = [], failures: string[] = []
     try {
       for (const file of files) {
         const result = await uploadImage("community-media", file)
-        if (!mounted.current) return
+        if (!mounted.current || epoch !== uploadEpoch.current) return
         if (result.ok) blocks.push(articleImageMarkdown(result.url, file.name.replace(/\.[^.]+$/, "")))
         else failures.push(`${file.name}: ${result.error}`)
       }
       if (blocks.length) { setPreview(false); apply(insertArticleBlock(content, end, end, blocks.join("\n\n"))) }
       if (failures.length) setError(failures.join(". "))
-    } catch { if (mounted.current) { if (blocks.length) apply(insertArticleBlock(content, end, end, blocks.join("\n\n"))); setError("Не всі фото вдалося додати. Перевірте з’єднання та повторіть") } }
-    finally { uploadingRef.current = false; if (mounted.current) { setUploading(false); onUploadingChange?.(false) } }
+    } catch { if (mounted.current && epoch === uploadEpoch.current) { if (blocks.length) apply(insertArticleBlock(content, end, end, blocks.join("\n\n"))); setError("Не всі фото вдалося додати. Перевірте з’єднання та повторіть") } }
+    finally { if (epoch === uploadEpoch.current) { uploadingRef.current = false; if (mounted.current) { setUploading(false); onUploadingChange?.(false) } } }
   }
 
   function remember() {
