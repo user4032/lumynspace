@@ -15,7 +15,7 @@ import {useDesktopNavigationTrigger} from "./sidebar-controls"
 
 const groups = [
   { title: "Спілкування", paths: ["/", "/messages", "/notifications", "/bookmarks"] },
-  { title: "Створюй і відкривай", paths: ["/projects", "/communities", "/explore", "/clips"] },
+  { title: "Створюй і відкривай", paths: ["/projects", "/projects/drafts", "/communities", "/explore", "/clips"] },
   { title: "Твій простір", paths: ["profile", "/settings", "/updates", "/contact#support"] },
 ]
 

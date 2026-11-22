@@ -1,5 +1,7 @@
 const PREFIX = "lumyn:draft:v1:"
 const MAX_AGE = 30 * 24 * 60 * 60 * 1000
+export const DEVICE_DRAFTS_CHANGED = "lumyn:device-drafts-changed"
+function changed() { if (typeof window !== "undefined") window.dispatchEvent(new Event(DEVICE_DRAFTS_CHANGED)) }
 
 export type DeviceDraft<T> = { version: 1; savedAt: number; baseline: string | null; value: T }
 type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">
@@ -22,12 +24,13 @@ export function writeDeviceDraft<T>(storage: DraftStorage, owner: string, scope:
   if (!owner) return false
   try {
     storage.setItem(draftKey(owner, scope), JSON.stringify({ version: 1, savedAt: Date.now(), baseline, value }))
+    changed()
     return true
   } catch { return false }
 }
 
 export function removeDeviceDraft(storage: DraftStorage, owner: string, scope: string) {
-  try { storage.removeItem(draftKey(owner, scope)) } catch {}
+  try { storage.removeItem(draftKey(owner, scope)); changed() } catch {}
 }
 
 export function removeDeviceDraftIfUnchanged<T>(storage: DraftStorage, owner: string, scope: string, expected: T): boolean {
@@ -37,6 +40,7 @@ export function removeDeviceDraftIfUnchanged<T>(storage: DraftStorage, owner: st
     const current = JSON.parse(raw)
     if (JSON.stringify(current.value) !== JSON.stringify(expected)) return false
     storage.removeItem(draftKey(owner, scope))
+    changed()
     return true
   } catch { return false }
 }
@@ -45,5 +49,6 @@ export function clearDeviceDrafts(storage: Storage) {
   try {
     const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter((key): key is string => !!key?.startsWith(PREFIX))
     keys.forEach(key => storage.removeItem(key))
+    changed()
   } catch {}
 }

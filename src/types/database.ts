@@ -336,6 +336,7 @@ export type Database = {
       message_pins: Table<{ conversation_id: string; message_id: string; pinned_by: string; created_at: string }, "conversation_id" | "message_id" | "pinned_by">
       conversation_members: Table<ConversationMemberRow, "conversation_id" | "user_id">
       conversation_preferences: Table<{ user_id: string; conversation_id: string; pinned_at: string | null; archived: boolean; unread_marked_at: string | null }, "user_id" | "conversation_id">
+      publication_drafts: Table<{ id: string; author_id: string; value: Json; status: string; publish_at: string | null; timezone: string; revision: number; approved_aal: string; post_id: string | null; error_code: string | null; updated_at: string; created_at: string }, "id" | "author_id" | "value">
       messages: Table<MessageRow, "conversation_id" | "sender_id" | "content">
       notifications: Table<NotificationRow, "recipient_id" | "actor_id" | "type">
       close_friends: Table<CloseFriendRow, "owner_id" | "friend_id">
@@ -352,6 +353,10 @@ export type Database = {
       feed_posts: { Row: FeedPostRow; Relationships: [] }
     }
     Functions: {
+      save_publication_draft: { Args: { p_id: string; p_revision: number; p_value: Json; p_publish_at?: string | null; p_timezone?: string }; Returns: Json }
+      publish_publication_draft: { Args: { p_id: string; p_revision: number; p_value: Json }; Returns: string }
+      change_publication_draft: { Args: { p_id: string; p_revision: number; p_action: string }; Returns: undefined }
+      publish_due_publications: { Args: { p_limit?: number }; Returns: Json }
       acknowledge_chat_read: { Args: { p_conversation: string; p_message?: string | null }; Returns: undefined }
       set_conversation_preference: { Args: { p_conversation: string; p_action: string; p_expected_unread?: string | null }; Returns: Json }
       search_chat_library: { Args: { p_conversation: string; p_kind: string; p_query?: string; p_before_at?: string | null; p_before_id?: string | null }; Returns: MessageRow[] }

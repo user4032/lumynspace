@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 
 export function ContentShell({ children, rail, guest = false }: { children: ReactNode; rail: ReactNode; guest?: boolean }) {
   const pathname = usePathname()
-  const wide = ["settings", "notifications", "messages"].includes(pathname.split("/")[1])
+  const wide = ["settings", "notifications", "messages"].includes(pathname.split("/")[1]) || pathname.startsWith("/projects/drafts")
   const immersive = pathname === "/clips"
   const messenger = pathname === "/messages" || pathname.startsWith("/messages/")
   return (

@@ -1,5 +1,5 @@
 import {
-  Bell, Bookmark, Clapperboard, Compass, FolderKanban, House, LifeBuoy, MessageSquare, Newspaper, Settings, User, Users, type LucideIcon,
+  Bell, Bookmark, Clapperboard, Compass, FilePenLine, FolderKanban, House, LifeBuoy, MessageSquare, Newspaper, Settings, User, Users, type LucideIcon,
 } from "lucide-react"
 import { isMockMode } from "@/lib/env"
 import type { MessageKey } from "@/lib/i18n/messages"
@@ -16,6 +16,7 @@ export type NavItem = {
 export const navItems: NavItem[] = [
   { href: "/", labelKey: "nav.home", icon: House, shortcut: "G H" },
   { href: "/projects", labelKey: "nav.projects", icon: FolderKanban },
+  { href: "/projects/drafts", labelKey: "nav.drafts", icon: FilePenLine },
   { href: "/messages", labelKey: "nav.messages", icon: MessageSquare, badge: isMockMode ? 3 : undefined, shortcut: "G M" },
   { href: "/communities", labelKey: "nav.communities", icon: Users, shortcut: "G C" },
   { href: "/explore", labelKey: "nav.explore", icon: Compass, shortcut: "G E" },
@@ -44,6 +45,7 @@ export function withBadges(items: NavItem[], counts: { messages: number; notific
 }
 
 export function isActive(pathname: string, href: string) {
+  if (href === "/projects" && pathname.startsWith("/projects/drafts")) return false
   if (href === "/") return pathname === "/"
   return pathname === href || pathname.startsWith(`${href}/`)
 }

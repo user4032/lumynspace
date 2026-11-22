@@ -100,7 +100,7 @@ export function ProjectUpdateForm({ id,owner }: { id:string;owner:string }) {
     if (draft.ready && !draft.recovery && (value.content || value.question)) draft.persist(value,null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[value,draft.ready,draft.recovery])
-  return <form className="space-y-3 rounded-xl border p-4" onSubmit={e=>{ e.preventDefault();start(async()=>{
+  return <form id="project-update" className="space-y-3 rounded-xl border p-4" onSubmit={e=>{ e.preventDefault();start(async()=>{
     const fingerprint=JSON.stringify([value.content.trim(),value.kind,value.question.trim()])
     if (request.current?.fingerprint!==fingerprint) request.current={ fingerprint,id:value.requestId ?? crypto.randomUUID() }
     const sent={ ...value,requestId:request.current.id }

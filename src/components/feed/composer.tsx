@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
-import { BarChart3, Check, ChevronDown, Code2, Globe2, ImageIcon, Loader2, Plus, Users2, X } from "lucide-react"
+import { BarChart3, CalendarClock, Check, ChevronDown, Code2, Globe2, ImageIcon, Loader2, Plus, Save, Users2, X } from "lucide-react"
 import { toast } from "sonner"
 import type { Post, PostAudience, PostMedia, PostMode } from "@/types"
 import { Button } from "@/components/ui/button"
@@ -34,6 +34,10 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { useI18n } from "@/lib/i18n/context"
 import { useDeviceDraft } from "@/hooks/useDeviceDraft"
 import { requestFingerprint, validPostDraft } from "@/lib/post-request"
+import { savePublicationDraft, publishPublicationDraft } from "@/lib/actions/publication-drafts"
+import type { PublicationDraft } from "@/lib/publication-drafts"
+import { DRAFTS_PATH } from "@/lib/publication-device-drafts"
+import { ScheduleDialog } from "@/components/publications/schedule-dialog"
 
 const MAX = 500
 const TEXT_MAX = 2000
@@ -224,6 +228,8 @@ export function Composer({
   submitLabel,
   focusSignal = 0,
   surface = "flat",
+  storedDraft,
+  deviceScope,
 }: {
   onPublish?: (post: Post) => void
   onSettled?: (localId: string, post: Post | null) => void
@@ -236,6 +242,8 @@ export function Composer({
   submitLabel?: string
   focusSignal?: number
   surface?: "flat" | "card"
+  storedDraft?: PublicationDraft
+  deviceScope?: string
 }) {
   const me = useMe()
   const focus = useViewer(s => s.calm.focus)
@@ -243,22 +251,26 @@ export function Composer({
   const { t } = useI18n()
   const placeholderText = placeholder ?? t("composer.placeholder")
   const submitText = submitLabel ?? t("composer.publish")
-  const [text, setText] = useState("")
-  const [image, setImage] = useState<string | null>(null)
-  const [code, setCode] = useState<{ lang: string; code: string } | null>(null)
-  const [poll, setPoll] = useState<string[] | null>(null)
-  const [mode, setMode] = useState<PostMode>("permanent")
-  const [audience, setAudience] = useState<PostAudience>("public")
-  const [circleId, setCircleId] = useState<string | null>(null)
-  const [imageMeta, setImageMeta] = useState<{ width: number; height: number; video?: boolean; mime?: string } | null>(null)
+  const [text, setText] = useState(storedDraft?.value.text ?? "")
+  const [image, setImage] = useState<string | null>(storedDraft?.value.image ?? null)
+  const [code, setCode] = useState<{ lang: string; code: string } | null>(storedDraft?.value.code ?? null)
+  const [poll, setPoll] = useState<string[] | null>(storedDraft?.value.poll ?? null)
+  const [mode, setMode] = useState<PostMode>(storedDraft?.value.mode ?? "permanent")
+  const [audience, setAudience] = useState<PostAudience>(storedDraft?.value.audience ?? "public")
+  const [circleId, setCircleId] = useState<string | null>(storedDraft?.value.circleId ?? null)
+  const [imageMeta, setImageMeta] = useState<{ width: number; height: number; video?: boolean; mime?: string } | null>(storedDraft?.value.imageMeta ?? null)
+  const cloudDraft = useRef<PublicationDraft | undefined>(storedDraft)
+  const cloudId = useRef<string | null>(storedDraft?.id ?? null)
+  const [cloudBusy, setCloudBusy] = useState(false)
+  const [scheduleOpen, setScheduleOpen] = useState(false)
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
-  const [open, setOpen] = useState(compact)
+  const [open, setOpen] = useState(compact || !!storedDraft || !!deviceScope)
   const [pending, startTransition] = useTransition()
   const ref = useRef<HTMLTextAreaElement>(null)
   const shellRef = useRef<HTMLDivElement>(null)
   const topLevel = !replyTo && !quote
-  const [draftOwner, setDraftOwner] = useState(isMockMode ? me.id : "")
+  const [draftOwner, setDraftOwner] = useState(storedDraft?.author_id ?? (isMockMode ? me.id : ""))
   useEffect(() => {
     const client = getSupabaseBrowserClient()
     if (!client) return
@@ -266,7 +278,7 @@ export function Composer({
     const subscription = client.auth.onAuthStateChange((_event, session) => { if (alive) setDraftOwner(session?.user.id ?? "") })
     return () => { alive = false; subscription.data.subscription.unsubscribe() }
   }, [])
-  const draft = useDeviceDraft(draftOwner, `post:${communityId ?? "home"}:${replyTo ?? ""}:${quote?.id ?? ""}`, validPostDraft)
+  const draft = useDeviceDraft(draftOwner, deviceScope ?? (storedDraft ? `post:stored:${storedDraft.id}` : `post:${communityId ?? "home"}:${replyTo ?? ""}:${quote?.id ?? ""}`), validPostDraft)
   const submitting = useRef(false)
   const request = useRef<{ id: string; signature: string } | null>(null)
   const latestText = useRef("")
@@ -274,18 +286,21 @@ export function Composer({
 
   const dirty = text.length > 0 || !!image || !!code || !!poll
   const previousOwner = useRef(draftOwner)
+  const initialValue = storedDraft?.value
+  const locallyChanged = !initialValue || requestFingerprint({ text, image, code, poll, mode, audience, circleId, imageMeta }) !== requestFingerprint({ text: initialValue.text, image: initialValue.image, code: initialValue.code, poll: initialValue.poll, mode: initialValue.mode, audience: initialValue.audience, circleId: initialValue.circleId, imageMeta: initialValue.imageMeta })
   useLayoutEffect(() => {
     if (previousOwner.current === draftOwner) return
     previousOwner.current = draftOwner
     setText(""); setImage(null); setCode(null); setPoll(null); setMode("permanent"); setAudience("public"); setCircleId(null); setImageMeta(null)
     request.current = null
+    cloudDraft.current = undefined; cloudId.current = null; setScheduleOpen(false)
   }, [draftOwner])
   useLayoutEffect(() => {
-    if (!draft.ready || draft.recovery) return
+    if (!draft.ready || draft.recovery || !locallyChanged) return
     if (dirty) draft.persist({ text, image, code, poll, mode, audience, circleId, imageMeta, request: request.current }, null)
     else draft.clear()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, image, code, poll, mode, audience, circleId, imageMeta, dirty, draft.ready, draft.recovery])
+  }, [text, image, code, poll, mode, audience, circleId, imageMeta, dirty, locallyChanged, draft.ready, draft.recovery])
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("compose") !== "1") return
@@ -316,7 +331,8 @@ export function Composer({
   const pollValid = !poll || poll.filter((o) => o.trim()).length >= 2
   const limit = !image && !poll && !code ? TEXT_MAX : MAX
 
-  const canPost = (text.trim().length > 0 || image || code?.code.trim() || poll) && text.length <= limit && pollValid && !pending && !uploading && draft.ready && !draft.recovery
+  const canSave = dirty && !pending && !cloudBusy && !uploading && draft.ready && !draft.recovery
+  const canPost = canSave && (text.trim().length > 0 || image || code?.code.trim() || poll) && text.length <= limit && pollValid
   const showTools = !compact || text.length > 0 || image || code || poll || open
 
   const reset = () => {
@@ -329,6 +345,26 @@ export function Composer({
     setMode("permanent")
     setAudience("public")
     onCancelQuote?.()
+  }
+
+  const saveToCloud = async (publishAt: string | null, timezone: string) => {
+    if (!canSave || submitting.current) return false
+    const owner = draftOwner, value = { text, image, code, poll, mode, audience, circleId, imageMeta, request: request.current }
+    const fingerprint = requestFingerprint({ text, image, code, poll, mode, audience, circleId, imageMeta })
+    cloudId.current ??= crypto.randomUUID()
+    submitting.current = true; setCloudBusy(true)
+    try {
+      const result = await savePublicationDraft(cloudId.current, cloudDraft.current?.revision ?? 0, value, publishAt, timezone, owner)
+      if (previousOwner.current !== owner) return false
+      if (!result.ok || !result.data) { toast.error(result.ok ? "Не вдалося підтвердити збереження" : result.error); return false }
+      cloudDraft.current = result.data
+      draft.clearIfUnchanged(value)
+      if (!storedDraft && latestText.current === fingerprint) { reset(); cloudDraft.current = undefined; cloudId.current = null }
+      toast.success(publishAt ? "Допис заплановано" : "Чернетку збережено", { action: { label: "Відкрити", onClick: () => router.push(DRAFTS_PATH) } })
+      router.refresh()
+      return true
+    } catch { toast.error("Не вдалося зберегти. Текст залишився у формі"); return false }
+    finally { submitting.current = false; setCloudBusy(false) }
   }
 
   const handleFile = useCallback(async (file: File) => {
@@ -386,6 +422,23 @@ export function Composer({
 
   const submit = () => {
     if (!canPost || submitting.current) return
+    if (cloudDraft.current) {
+      const saved = cloudDraft.current, owner = draftOwner
+      const value = { text, image, code, poll, mode, audience, circleId, imageMeta, request: request.current }
+      submitting.current = true
+      startTransition(async () => {
+        try {
+          const result = await publishPublicationDraft(saved.id, saved.revision, value, owner)
+          if (previousOwner.current !== owner) return
+          if (!result.ok) { toast.error(result.error); return }
+          draft.clearIfUnchanged(value)
+          toast.success("Допис опубліковано")
+          router.push(DRAFTS_PATH); router.refresh()
+        } catch { toast.error("Не вдалося підтвердити публікацію. Спробуйте ще раз") }
+        finally { submitting.current = false }
+      })
+      return
+    }
     const media: PostMedia[] = []
     if (image && imageMeta?.video) media.push({ type: "video", url: image, mime: imageMeta.mime, width: imageMeta.width, height: imageMeta.height })
     else if (image) media.push({ type: "image", url: image, width: imageMeta?.width ?? 1200, height: imageMeta?.height ?? 800 })
@@ -476,7 +529,7 @@ export function Composer({
         request.current = value.request ?? null
         setOpen(true); draft.dismiss()
       }}>Відновити</Button><Button size="sm" variant="ghost" onClick={draft.clear}>Відкинути</Button></div></div>}
-      <fieldset disabled={pending || !draft.ready || !!draft.recovery} className="min-w-0">
+      <fieldset disabled={pending || cloudBusy || !draft.ready || !!draft.recovery} className="min-w-0">
       <input ref={fileRef} type="file" accept={POST_MEDIA_ACCEPT} hidden onChange={onPickImage} />
       <motion.div
         ref={shellRef}
@@ -692,6 +745,11 @@ export function Composer({
         )}
       </motion.div>
       </fieldset>
+      {topLevel && !communityId && dirty && <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="ghost" disabled={!canSave} onClick={() => void saveToCloud(cloudDraft.current?.status === "scheduled" ? cloudDraft.current.publish_at : null, cloudDraft.current?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone)}><Save className="size-4" />Зберегти чернетку</Button>
+        <Button size="sm" variant="ghost" disabled={!canPost} onClick={() => setScheduleOpen(true)}><CalendarClock className="size-4" />{storedDraft?.status === "scheduled" ? "Змінити час" : "Запланувати"}</Button>
+      </div>}
+      {scheduleOpen && <ScheduleDialog open onOpenChange={setScheduleOpen} pending={cloudBusy} initial={storedDraft?.publish_at} onSchedule={saveToCloud} />}
       {dirty && draft.stored !== null && <p role="status" className="mt-2 text-xs text-muted-foreground">{draft.stored ? "Чернетку збережено на цьому пристрої" : "Не вдалося зберегти чернетку в браузері"}</p>}
     </div>
   )

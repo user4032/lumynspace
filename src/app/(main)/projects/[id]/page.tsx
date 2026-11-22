@@ -45,7 +45,7 @@ async function Project({ params,searchParams }: { params:Promise<{id:string}>;se
       <div className="flex flex-wrap gap-3 text-sm">{project.demo_url && <a href={project.demo_url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Відкрити демо ↗</a>}{project.repository_url && <a href={project.repository_url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Репозиторій ↗</a>}</div>
       <ProjectControls id={id} following={!!following.data} owner={owner} invited={members.some(row=>row.user_id===me && !row.accepted)}/>
     </header>
-    {editable.data && <details className="rounded-xl border p-4"><summary className="cursor-pointer font-medium">Редагувати проєкт</summary><div className="mt-4"><ProjectForm owner={me} project={project}/></div></details>}
+    {editable.data && <details id="project-editor" open={search.edit === "1"} className="rounded-xl border p-4"><summary className="cursor-pointer font-medium">Редагувати проєкт</summary><div className="mt-4"><ProjectForm owner={me} project={project}/></div></details>}
     {owner && <details className="rounded-xl border p-4"><summary className="cursor-pointer font-medium">Співавтори</summary><div className="mt-4"><ProjectAuthors id={id} authors={members.map(row=>({id:row.user_id,username:profileById.get(row.user_id)?.username ?? "користувач",accepted:row.accepted}))}/></div></details>}
     {editable.data && <ProjectUpdateForm id={id} owner={me}/>}
     <section aria-label="Журнал оновлень" className="space-y-3"><h2 className="text-lg font-semibold">Журнал оновлень</h2>

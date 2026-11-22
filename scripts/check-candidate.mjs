@@ -20,6 +20,9 @@ assert.ok(!chatOrganizationProbe.error,"Chat organization migration required bef
 const chatReadProbe=await deviceAdmin.from("notifications").select("message_id").limit(0)
 assert.ok(!chatReadProbe.error,"Chat read-notifications migration required before publication")
 console.log(JSON.stringify({event:"chat_organization_schema_verified"}))
+const publicationProbe=await deviceAdmin.from("publication_drafts").select("id").limit(0)
+assert.ok(!publicationProbe.error,"Publication drafts migration required before publication")
+console.log(JSON.stringify({event:"publication_drafts_schema_verified"}))
 
 const port = 39073
 const probe = net.createServer()
