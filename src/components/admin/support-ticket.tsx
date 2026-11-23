@@ -28,9 +28,10 @@ export function SupportAttachmentButton({ ticketId, index, file }: { ticketId: s
   })}>{busy ? <Loader2 className="animate-spin" /> : <Paperclip />}<span className="min-w-0 truncate">{file.filename}</span><span className="shrink-0 text-xs text-muted-foreground">{formatSupportBytes(file.size)}</span></Button>
 }
 
-export function SupportReplyForm({ ticket, pending }: {
+export function SupportReplyForm({ ticket, pending, threadUrl }: {
   ticket: Pick<SupportTicket, "id" | "email" | "subject" | "message" | "status">
   pending?: { id: string; message: string; createdAt: string }
+  threadUrl?: string
 }) {
   const [message, setMessage] = useState(pending?.message ?? ""), [preview, setPreview] = useState(false), [error, setError] = useState("")
   const [busy, start] = useTransition(), router = useRouter()
@@ -61,8 +62,8 @@ export function SupportReplyForm({ ticket, pending }: {
     <p className="mb-4 text-xs text-muted-foreground wrap-anywhere">Одержувач: {ticket.email}</p>
     {pending && <p role="status" className="mb-4 rounded-xl bg-muted p-3 text-sm leading-6 text-muted-foreground">{expired ? "Час безпечної повторної спроби минув. Перевірте статус листа в Resend перед новим надсиланням." : "Ця відповідь уже збережена, але надсилання ще не підтверджено. Повторна спроба використовує той самий лист."}</p>}
     <Textarea id="support-reply-body" className={preview ? "sr-only" : "min-h-48 rounded-xl"} value={message} maxLength={10000} disabled={busy || Boolean(pending)} onChange={event => { setMessage(event.target.value); setError("") }} placeholder="Напишіть відповідь — користувач отримає оформлений лист Lumyn." aria-invalid={Boolean(error)} aria-describedby={error ? "support-reply-error" : "support-reply-help"} />
-    {preview && <iframe title="Попередній перегляд листа Lumyn" sandbox="" referrerPolicy="no-referrer" className="h-[520px] w-full rounded-xl border bg-white" srcDoc={renderSupportReplyEmail({ requestId: ticket.id, subject: ticket.subject, message: ticket.message }, message || "Тут буде ваша відповідь.")} />}
+    {preview && <iframe title="Попередній перегляд листа Lumyn" sandbox="" referrerPolicy="no-referrer" className="h-[520px] w-full rounded-xl border bg-white" srcDoc={renderSupportReplyEmail({ requestId: ticket.id, subject: ticket.subject, message: ticket.message, threadUrl }, message || "Тут буде ваша відповідь.")} />}
     {error && <p id="support-reply-error" role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-4"><p id="support-reply-help" className="max-w-sm text-xs leading-5 text-muted-foreground">Логотип і посилання додадуться автоматично. Відповіді користувача на лист надходитимуть на пошту підтримки.</p><Button type="submit" disabled={busy || Boolean(expired)} className="rounded-full">{busy ? <Loader2 className="animate-spin" /> : <Send />}{busy ? "Надсилаємо…" : pending ? "Повторити надсилання" : "Надіслати відповідь"}</Button></div>
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-4"><p id="support-reply-help" className="max-w-sm text-xs leading-5 text-muted-foreground">У листі буде кнопка чату з цим зверненням — користувач зможе відповісти без входу в акаунт. Відповідь з’явиться тут і сповістить поштою.</p><Button type="submit" disabled={busy || Boolean(expired)} className="rounded-full">{busy ? <Loader2 className="animate-spin" /> : <Send />}{busy ? "Надсилаємо…" : pending ? "Повторити надсилання" : "Надіслати відповідь"}</Button></div>
   </form>
 }

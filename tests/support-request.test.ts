@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { createSupportEmail, createSupportHandler, parseSupportRequest } from "../src/lib/support-request"
 import type { SupportRequest } from "../src/lib/support-request"
 import { SUPPORT_MEDIA } from "../src/lib/support-media"
+import { getSupportAccessKey, verifySupportToken } from "../src/lib/support-access"
 import nodemailer from "nodemailer"
 
 const input = { email: "person@example.com", name: "Іван", subject: "Не працює відео", message: "Відео не завантажується після відкриття кліпів.", requestId: "12345678-1234-4123-8123-123456789abc" }
@@ -102,6 +103,18 @@ test("support rejects disguised files and media limits before sending; JSON cann
   assert.equal(delivered.length, 0)
   assert.equal((await handler(request({ ...input, attachments: [{ path: "/etc/passwd" }] }))).status, 200)
   assert.equal(delivered[0].attachments, undefined)
+})
+
+test("support success returns a signed chat capability tied to the ticket and requester", async () => {
+  const handler = createSupportHandler({ origin: "https://lumyn.test", configured: () => true, send: async () => true })
+  const response = await handler(request(input))
+  const body = await response.json() as { ticketId: string; token: string; reference: string }
+  assert.equal(body.reference, input.requestId.slice(0, 8).toUpperCase())
+  assert.equal(body.ticketId, input.requestId)
+  assert.equal(verifySupportToken(body.token, input.requestId, input.email, getSupportAccessKey()), true)
+  assert.equal(verifySupportToken(body.token, input.requestId, "other@example.com", getSupportAccessKey()), false)
+  assert.equal(verifySupportToken(body.token, "22345678-1234-4123-8123-123456789abc", input.email, getSupportAccessKey()), false)
+  assert.equal(verifySupportToken(body.token.replace(/.$/, body.token.endsWith("A") ? "B" : "A"), input.requestId, input.email, getSupportAccessKey()), false)
 })
 
 test("support email has Lumyn branding, useful links and safe HTML alongside a text alternative", async () => {

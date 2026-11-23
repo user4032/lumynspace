@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { inspectSupportMedia, SUPPORT_MEDIA, supportFileError } from "./support-media"
 import { validateSupportFields } from "./support-validation"
 import { renderSupportEmail, supportEmailOrigin } from "./support-email"
+import { createSupportToken, getSupportAccessKey } from "./support-access"
 export { validSupportEmail } from "./support-validation"
 
 export type SupportAttachment = { filename: string; content: Buffer; contentType: string; contentDisposition: "attachment" }
@@ -107,6 +108,6 @@ export function createSupportHandler({ send, store, configured, origin, now = Da
       }).catch(() => false) })
     }
     if (!await deliveries.get(key)!.result) { deliveries.delete(key); return json(503, { error: "Не вдалося надіслати звернення. Спробуйте ще раз — ваш текст залишається у формі." }) }
-    return json(200, { ok: true, reference: data.requestId.slice(0, 8).toUpperCase() })
+    return json(200, { ok: true, reference: data.requestId.slice(0, 8).toUpperCase(), ticketId: data.requestId, token: createSupportToken(data.requestId, data.email, getSupportAccessKey()) })
   }
 }

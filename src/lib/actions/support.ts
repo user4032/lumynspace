@@ -1,15 +1,30 @@
 "use server"
 
+import { cookies } from "next/headers"
 import { revalidatePath } from "next/cache"
 import { requireAdmin } from "@/lib/admin"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { SUPPORT_ID, supportFiles } from "@/lib/support-inbox"
-import { createSupportReplyPayload, sendSupportReplyMail, supportReplyRetryAllowed, type SupportMailPayload } from "@/lib/support-reply"
+import { SUPPORT_COOKIE, createSupportToken, getSupportAccessKey, supportCookieOptions, verifySupportToken, withSupportAccessEntry } from "@/lib/support-access"
+import { supportEmailOrigin } from "@/lib/support-email"
+import { createSupportReplyPayload, createSupportUserReplyNotification, sendSupportReplyMail, sendSupportUserReplyMail, supportReplyRetryAllowed, type SupportMailPayload } from "@/lib/support-reply"
 import { validSupportEmail } from "@/lib/support-validation"
 import type { Json } from "@/types/database"
 
 type Result = { ok: true } | { ok: false; error: string }
 const refresh = (id: string) => { revalidatePath("/admin/support"); revalidatePath(`/admin/support/${id}`) }
+const refreshUser = (id: string) => { refresh(id); revalidatePath("/support"); revalidatePath(`/support/${id}`) }
+
+function threadUrl(ticketId: string, email: string) {
+  const origin = supportEmailOrigin(process.env.NEXT_PUBLIC_SITE_URL || "https://lumyn.space")
+  try { return `${origin}/support/${ticketId}?t=${encodeURIComponent(createSupportToken(ticketId, email, getSupportAccessKey()))}` }
+  catch { return `${origin}/support` }
+}
+
+function tokenMatches(token: string, ticketId: string, email: string) {
+  try { return verifySupportToken(token, ticketId, email, getSupportAccessKey()) }
+  catch { return false }
+}
 
 export async function replyToSupport(ticketId: string, requestId: string, body: string): Promise<Result> {
   const { supabase, userId } = await requireAdmin()
@@ -27,7 +42,7 @@ export async function replyToSupport(ticketId: string, requestId: string, body: 
   const error = existingReply.error
   if (error) return { ok: false, error: "Не вдалося завантажити історію відповідей." }
   if (!reply) {
-    const payload = createSupportReplyPayload(ticket, message, process.env.MAIL_FROM?.trim() || "Lumyn <hello@lumyn.space>", replyTo, process.env.NEXT_PUBLIC_SITE_URL || "https://lumyn.space")
+    const payload = createSupportReplyPayload(ticket, message, process.env.MAIL_FROM?.trim() || "Lumyn <hello@lumyn.space>", replyTo, process.env.NEXT_PUBLIC_SITE_URL || "https://lumyn.space", threadUrl(ticketId, ticket.email))
     const inserted = await admin.from("support_replies").insert({ id: requestId, ticket_id: ticketId, admin_id: userId, message, mail_payload: payload as unknown as Json }).select("*").single()
     if (inserted.error) {
       if (inserted.error.code !== "23505") return { ok: false, error: "Не вдалося зберегти відповідь. Текст залишається в редакторі." }
@@ -46,6 +61,49 @@ export async function replyToSupport(ticketId: string, requestId: string, body: 
   if (savedError) return { ok: false, error: "Лист прийнято поштовим сервісом, але не вдалося оновити історію. Повторіть цю саму спробу." }
   await admin.from("support_tickets").update({ status: "replied", last_reply_at: sentAt }).eq("id", ticketId).neq("status", "closed")
   refresh(ticketId)
+  return { ok: true }
+}
+
+export async function replyToSupportAsUser(token: string, ticketId: string, replyId: string, body: string): Promise<Result> {
+  if (typeof token !== "string" || !SUPPORT_ID.test(ticketId) || !SUPPORT_ID.test(replyId) || typeof body !== "string") return { ok: false, error: "Некоректна відповідь." }
+  const message = body.trim()
+  if (message.length < 2 || message.length > 5000 || message.includes("\0")) return { ok: false, error: "Напишіть відповідь від 2 до 5000 символів." }
+  const admin = getSupabaseAdminClient()
+  if (!admin) return { ok: false, error: "Чат підтримки тимчасово недоступний." }
+  const { data: ticket, error: ticketError } = await admin.from("support_tickets").select("id,email,subject,message,status").eq("id", ticketId).eq("ready", true).maybeSingle()
+  if (ticketError || !ticket || !tokenMatches(token, ticketId, ticket.email)) return { ok: false, error: "Посилання на звернення не дійсне. Відкрийте його з листа підтримки." }
+  if (ticket.status === "closed") return { ok: false, error: "Це звернення закрите. Напишіть нове через форму підтримки." }
+  const sentAt = new Date().toISOString()
+  const inserted = await admin.from("support_replies").insert({ id: replyId, ticket_id: ticketId, admin_id: null, message, mail_payload: {} as Json, state: "sent", provider_id: "user", sent_at: sentAt }).select("id").single()
+  if (inserted.error) {
+    if (inserted.error.code !== "23505") return { ok: false, error: "Не вдалося зберегти відповідь. Текст залишається у чаті." }
+    const existing = await admin.from("support_replies").select("ticket_id,message,admin_id").eq("id", replyId).maybeSingle()
+    if (existing.error || !existing.data || existing.data.ticket_id !== ticketId || existing.data.message !== message || existing.data.admin_id !== null) {
+      refreshUser(ticketId)
+      return { ok: false, error: "Цю відповідь уже надіслано. Оновіть чат." }
+    }
+  }
+  await admin.from("support_tickets").update({ status: "open", last_reply_at: sentAt }).eq("id", ticketId).neq("status", "closed")
+  const key = process.env.RESEND_API_KEY?.trim() || (process.env.SMTP_HOST === "smtp.resend.com" ? process.env.SMTP_PASS : undefined)
+  const to = process.env.SUPPORT_TO?.trim() ?? ""
+  if (key && validSupportEmail(to)) {
+    const site = process.env.NEXT_PUBLIC_SITE_URL || "https://lumyn.space"
+    const payload = createSupportUserReplyNotification(ticket, message, process.env.MAIL_FROM?.trim() || "Lumyn <hello@lumyn.space>", to, `${supportEmailOrigin(site)}/admin/support/${ticketId}`, site)
+    const notified = await sendSupportUserReplyMail(payload, replyId, key)
+    if (!notified) console.error("support_user_reply_notification_failed")
+  }
+  refreshUser(ticketId)
+  return { ok: true }
+}
+
+export async function rememberSupportTicket(token: string, ticketId: string): Promise<Result> {
+  if (typeof token !== "string" || !SUPPORT_ID.test(ticketId)) return { ok: false, error: "Некоректне звернення." }
+  const admin = getSupabaseAdminClient()
+  if (!admin) return { ok: false, error: "Не вдалося зберегти звернення." }
+  const { data: ticket, error } = await admin.from("support_tickets").select("email,ready").eq("id", ticketId).maybeSingle()
+  if (error || !ticket?.ready || !tokenMatches(token, ticketId, ticket.email)) return { ok: false, error: "Посилання на звернення не дійсне." }
+  const store = await cookies()
+  store.set(SUPPORT_COOKIE, withSupportAccessEntry(store.get(SUPPORT_COOKIE)?.value, { id: ticketId, token }), supportCookieOptions())
   return { ok: true }
 }
 

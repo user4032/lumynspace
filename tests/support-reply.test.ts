@@ -1,19 +1,23 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { createSupportReplyPayload, sendSupportReplyMail, supportReplyRetryAllowed } from "../src/lib/support-reply"
+import { createSupportReplyPayload, createSupportUserReplyNotification, sendSupportReplyMail, sendSupportUserReplyMail, supportReplyRetryAllowed } from "../src/lib/support-reply"
 import { createSupportHandler } from "../src/lib/support-request"
 
 const id = "12345678-1234-4123-8123-123456789abc"
 const ticket = { id, email: "requester@example.com", subject: "Потрібна допомога <img src=x>", message: "Опис <script>injection</script>" }
+const threadUrl = `https://lumyn.space/support/${id}?t=token.value`
 
 test("support replies use the stored requester, branded safe HTML and the exact same idempotent provider payload on retry", async () => {
-  const payload = createSupportReplyPayload(ticket, "Вітаю!\nСпробуйте ще раз. <script>alert(1)</script>", "Lumyn <hello@lumyn.space>", "support@example.com")
+  const payload = createSupportReplyPayload(ticket, "Вітаю!\nСпробуйте ще раз. <script>alert(1)</script>", "Lumyn <hello@lumyn.space>", "support@example.com", "https://lumyn.space", threadUrl)
   assert.deepEqual(payload.to, [ticket.email])
   assert.equal(payload.reply_to, "support@example.com")
   assert.ok(payload.html.includes('https://lumyn.space/icon-192.png'))
   assert.ok(payload.html.includes("Відповідь команди Lumyn"))
   assert.ok(payload.html.includes('href="https://lumyn.space/privacy"'))
-  assert.ok(payload.html.includes('href="https://lumyn.space/contact#support"'))
+  assert.ok(payload.html.includes(`href="${threadUrl}"`))
+  assert.ok(payload.html.includes("Відповісти в чаті підтримки"))
+  assert.ok(!payload.html.includes("Відкрити Lumyn ↗"))
+  assert.ok(payload.text.includes(`Відповісти в чаті: ${threadUrl}`))
   assert.ok(payload.html.includes("Вітаю!<br>Спробуйте ще раз."))
   assert.ok(!payload.html.includes("<script>") && !payload.html.includes("<img src=x>"))
   assert.ok(payload.html.includes("&lt;script&gt;"))
@@ -56,4 +60,19 @@ test("support reports success only after durable storage and deduplicates across
   assert.equal((await handler()(request())).status,200)
   assert.equal(saved.size,1)
   assert.equal(notifications,1)
+})
+
+test("user chat replies notify admins with a branded email and a separate idempotency key", async () => {
+  const payload = createSupportUserReplyNotification(ticket, "Додам ще деталі <script>bad()</script>", "Lumyn <hello@lumyn.space>", "support@lumyn.space", `https://lumyn.space/admin/support/${id}`)
+  assert.deepEqual(payload.to, ["support@lumyn.space"])
+  assert.equal(payload.reply_to, ticket.email)
+  assert.ok(payload.html.includes("Користувач написав у чаті звернення"))
+  assert.ok(payload.html.includes(`/admin/support/${id}`))
+  assert.ok(!payload.html.includes("<script>"))
+  assert.ok(payload.text.includes("Додам ще деталі"))
+  const calls: RequestInit[] = []
+  const fakeFetch: typeof fetch = async (_url, options) => { calls.push(options!); return Response.json({ id: "notification-id" }) }
+  assert.equal(await sendSupportUserReplyMail(payload, id, "fake-key", fakeFetch), "notification-id")
+  assert.equal((calls[0].headers as Record<string, string>)["Idempotency-Key"], `support-user-reply/${id}`)
+  assert.equal(JSON.parse(String(calls[0].body)).reply_to, ticket.email)
 })

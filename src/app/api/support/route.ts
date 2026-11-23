@@ -1,8 +1,10 @@
+import { NextResponse, type NextRequest } from "next/server"
 import nodemailer from "nodemailer"
 import { createSupportEmail, createSupportHandler, validSupportEmail } from "@/lib/support-request"
 import { storeSupportRequest } from "@/lib/support-storage"
+import { SUPPORT_COOKIE, supportCookieOptions, withSupportAccessEntry } from "@/lib/support-access"
 
-export const POST = createSupportHandler({
+const handle = createSupportHandler({
   origin: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://lumyn.space").origin,
   store: storeSupportRequest,
   configured: () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS && validSupportEmail(process.env.SUPPORT_TO?.trim() ?? "")),
@@ -14,3 +16,14 @@ export const POST = createSupportHandler({
     return result.accepted.some(address => String(address).toLowerCase() === to.toLowerCase())
   },
 })
+
+export async function POST(request: NextRequest) {
+  const response = await handle(request)
+  if (response.status !== 200) return response
+  const body: unknown = await response.clone().json().catch(() => null)
+  if (!body || typeof body !== "object" || typeof (body as { ticketId?: unknown }).ticketId !== "string" || typeof (body as { token?: unknown }).token !== "string") return response
+  const { ticketId, token } = body as { ticketId: string; token: string }
+  const next = NextResponse.json(body, { headers: { "Cache-Control": "no-store" } })
+  next.cookies.set(SUPPORT_COOKIE, withSupportAccessEntry(request.cookies.get(SUPPORT_COOKIE)?.value, { id: ticketId, token }), supportCookieOptions())
+  return next
+}

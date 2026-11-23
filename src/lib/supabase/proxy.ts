@@ -5,7 +5,7 @@ import { isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env
 import { sessionRevoked } from "@/lib/device-sessions"
 import { notFoundDocument } from "@/lib/not-found"
 
-const PUBLIC_PATHS = ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/login", "/auth", "/welcome", "/download", "/api", "/design", "/post", "/embed", "/terms", "/privacy", "/about", "/contact", "/guidelines", "/updates", "/demo"]
+const PUBLIC_PATHS = ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/login", "/auth", "/welcome", "/download", "/api", "/design", "/post", "/embed", "/terms", "/privacy", "/about", "/contact", "/support", "/guidelines", "/updates", "/demo"]
 
 function adminNotFound(response: NextResponse) {
   const missing = new NextResponse(notFoundDocument(), { status: 404, headers: { "Content-Type": "text/html; charset=utf-8" } })

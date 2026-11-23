@@ -14,6 +14,7 @@ const PAGES = [
   { href: "/terms", label: "Умови" },
   { href: "/privacy", label: "Приватність" },
   { href: "/contact", label: "Контакти" },
+  { href: "/support", label: "Мої звернення" },
 ]
 
 const FOOTER = [
@@ -39,6 +40,7 @@ const FOOTER = [
     links: [
       { href: "/contact", label: "Контакти" },
       { href: "/contact#support", label: "Підтримка" },
+      { href: "/support", label: "Мої звернення" },
       { href: "mailto:privacy@lumyn.space", label: "Приватність" },
     ],
   },

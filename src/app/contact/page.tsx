@@ -20,6 +20,7 @@ export default function ContactPage() {
   return <LegalShell>
     <div className="mx-auto max-w-5xl px-5 py-12 sm:py-16">
       <header className="max-w-2xl"><p className="text-sm font-medium text-brand">Ми на зв’язку</p><h1 className="mt-3 text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Чим можемо допомогти?</h1><p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">Проблема з акаунтом, помилка чи ідея для Lumyn — напишіть нам. Відповідь отримаєте на вказану адресу.</p></header>
+      <Button asChild variant="outline" className="mt-6 rounded-full"><Link href="/support">Мої звернення</Link></Button>
       <Suspense fallback={null}><SupportAdminLink /></Suspense>
       <SupportForm />
       <div className="mt-8 flex flex-wrap items-center gap-3 rounded-2xl border bg-background p-5">

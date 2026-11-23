@@ -2,9 +2,10 @@
 
 import { useId, useRef, useState } from "react"
 import Link from "next/link"
-import { CheckCircle2, CircleHelp, LifeBuoy, Loader2, Send } from "lucide-react"
+import { CheckCircle2, CircleHelp, LifeBuoy, Loader2, MessageCircle, Send } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { SUPPORT_MEDIA, SUPPORT_MEDIA_HELP, supportFileError } from "@/lib/support-media"
+import { SupportChat } from "./support-chat"
 import { usePublicAccount } from "./public-account"
 import { Button } from "./ui/button"
 import { Input } from "./ui/input"
@@ -25,6 +26,7 @@ export function SupportForm() {
   const [email, setEmail] = useState<string | null>(null), [name, setName] = useState("")
   const [subject, setSubject] = useState(""), [message, setMessage] = useState(""), [company, setCompany] = useState("")
   const [pending, setPending] = useState(false), [error, setError] = useState(""), [reference, setReference] = useState("")
+  const [thread, setThread] = useState<{ id: string; token: string; subject: string; message: string } | null>(null)
   const attempt = useRef<{ fingerprint: string; id: string } | null>(null)
   const busy = useRef(false)
   const transition = { duration: reduce ? 0 : 0.2, ease: "easeOut" as const }
@@ -48,7 +50,15 @@ export function SupportForm() {
     }
     currentMedia.current = next; setMedia(next); setMediaError([...new Set(errors)].join(" "))
   }
-  if (reference) return <motion.section id="support" initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={transition} className="mt-10 scroll-mt-28 rounded-3xl border bg-card p-6 sm:p-8" aria-live="polite"><motion.div initial={reduce ? false : { scale: 0.6 }} animate={{ scale: 1 }} transition={transition}><CheckCircle2 className="size-10 text-brand" /></motion.div><h2 className="mt-4 text-xl font-semibold">Звернення надіслано</h2><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Номер звернення: <strong>{reference}</strong>. Відповідь прийде на {sentEmail}.</p><Button type="button" variant="outline" className="mt-5 rounded-full" onClick={() => { setReference(""); setSubject(""); setMessage(""); attempt.current = null }}>Написати ще</Button></motion.section>
+  if (reference) return <motion.section id="support" initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={transition} className="mt-10 scroll-mt-28 rounded-3xl border bg-card p-6 sm:p-8" aria-live="polite">
+    <div className="flex items-start gap-4"><motion.div initial={reduce ? false : { scale: 0.6 }} animate={{ scale: 1 }} transition={transition}><CheckCircle2 className="size-10 text-brand" /></motion.div><div className="min-w-0"><h2 className="text-xl font-semibold">Звернення надіслано</h2><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Номер звернення: <strong>{reference}</strong>. Відповідь прийде на {sentEmail} — або просто продовжте діалог нижче.</p></div></div>
+    {thread && <div className="mt-6 overflow-hidden rounded-3xl border bg-background shadow-sm">
+      <div className="flex items-center gap-3 border-b bg-muted/30 px-5 py-4"><span className="grid size-9 shrink-0 place-items-center rounded-2xl bg-brand/10 text-brand"><MessageCircle className="size-4" /></span><div className="min-w-0 flex-1"><p className="text-sm font-medium">Чат підтримки · #{reference}</p><p className="truncate text-xs text-muted-foreground">Ваше звернення «{thread.subject}»</p></div><span className="hidden rounded-full bg-brand/10 px-3 py-1 text-[11px] text-brand sm:inline">Без входу в акаунт</span></div>
+      <div className="px-5 py-5"><div className="max-w-[85%] rounded-2xl rounded-bl-md border bg-muted/40 px-4 py-3"><p className="mb-1 text-[11px] font-medium text-muted-foreground">Ви</p><p className="text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">{thread.message}</p></div></div>
+      <SupportChat ticketId={thread.id} token={thread.token} compact />
+    </div>}
+    <div className="mt-5 flex flex-wrap gap-3"><Button asChild variant="outline" className="rounded-full"><Link href="/support">Мої звернення</Link></Button><Button type="button" variant="ghost" className="rounded-full" onClick={() => { setReference(""); setThread(null); setSubject(""); setMessage(""); attempt.current = null }}>Написати ще</Button></div>
+  </motion.section>
   return <motion.section id="support" initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={transition} className="mt-10 scroll-mt-28 rounded-3xl border bg-card p-6 shadow-sm transition-[border-color,box-shadow] duration-200 focus-within:border-brand/25 focus-within:shadow-md motion-reduce:transition-none sm:p-8">
     <div className="flex items-center gap-3"><motion.span whileHover={reduce ? undefined : { rotate: 15 }} transition={transition} className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand/10 text-brand"><LifeBuoy className="size-6" /></motion.span><div className="min-w-0 flex-1"><h2 className="text-xl font-semibold">Написати в підтримку</h2><p className="mt-1 text-sm text-muted-foreground">Опишіть питання — відповімо вам на email.</p></div><Popover><PopoverTrigger asChild><Button type="button" variant="ghost" size="icon-sm" className="shrink-0 rounded-full text-muted-foreground" aria-label="Поради для звернення" title="Що допоможе швидше розібратися?"><CircleHelp className="size-4" /></Button></PopoverTrigger><PopoverContent align="end" className="w-72 p-4"><h3 className="font-medium">Як допомогти нам розібратися</h3><p className="text-xs leading-relaxed text-muted-foreground">Опишіть кроки, пристрій і браузер. Додайте скриншот або короткий запис екрана.</p><p className="text-xs leading-relaxed text-muted-foreground">{SUPPORT_MEDIA_HELP} Не додавайте паролі чи коди входу.</p></PopoverContent></Popover></div>
     <form noValidate className="mt-7 space-y-5" onKeyDown={event => { if (event.key === "Escape" && activeField && fieldErrors[activeField]) { event.preventDefault(); event.stopPropagation(); setActiveField(null) } }} onSubmit={async event => {
@@ -72,7 +82,9 @@ export function SupportForm() {
         const response = await fetch("/api/support", { method: "POST", body })
         const result = await response.json().catch(() => null)
         if (!response.ok || !result?.ok || !result?.reference) throw new Error(result?.error || "Не вдалося надіслати звернення. Спробуйте ще раз.")
-        setSentEmail(payload.email); setReference(result.reference); currentMedia.current = []; setMedia([])
+        setSentEmail(payload.email); setReference(result.reference)
+        setThread(result.ticketId && result.token ? { id: result.ticketId, token: result.token, subject: payload.subject, message: payload.message } : null)
+        currentMedia.current = []; setMedia([])
       } catch (failure) { setError(failure instanceof TypeError ? "Не вдалося з’єднатися із сервером. Текст і вкладення залишилися у формі." : failure instanceof Error ? failure.message : "Не вдалося надіслати звернення.") }
       finally { busy.current = false; setPending(false) }
     }}>
