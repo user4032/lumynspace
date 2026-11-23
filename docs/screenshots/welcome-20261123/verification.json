@@ -1,0 +1,30 @@
+{
+  "url": "https://lumyn.space/welcome",
+  "capturedAt": "2026-11-23T20:01:36.142Z",
+  "results": [
+    {
+      "name": "desktop",
+      "status": 200,
+      "overflow": false,
+      "browserErrors": [],
+      "keyboardLightToggle": true,
+      "reservationAnchor": true
+    },
+    {
+      "name": "mobile",
+      "status": 200,
+      "overflow": false,
+      "browserErrors": [],
+      "keyboardLightToggle": true,
+      "reservationAnchor": true
+    },
+    {
+      "name": "desktop-light",
+      "status": 200,
+      "overflow": false,
+      "browserErrors": [],
+      "keyboardLightToggle": true,
+      "reservationAnchor": true
+    }
+  ]
+}
