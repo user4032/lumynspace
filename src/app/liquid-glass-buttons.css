@@ -1,0 +1,217 @@
+/* === Apple Liquid Glass ("Мокре скло") для кнопок Lumyn === */
+.public-glass-button,
+.welcome-secondary {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease !important;
+}
+
+/* Основні CTA-кнопки ("Забронювати нік", "Забронювати") */
+.public-glass-button[data-variant="default"] {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.08) 55%,
+    rgba(255, 255, 255, 0.14) 100%
+  ) !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.15),
+    inset 0 0 16px rgba(255, 255, 255, 0.1),
+    0 10px 28px -6px rgba(0, 0, 0, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.3) !important;
+}
+
+/* Вторинні скляні кнопки ("Завантажити", "Увійти з кодом") */
+.public-glass-button[data-variant="outline"],
+.welcome-secondary {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.03) 60%,
+    rgba(255, 255, 255, 0.06) 100%
+  ) !important;
+  color: var(--foreground) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.07),
+    inset 0 0 12px rgba(255, 255, 255, 0.04),
+    0 6px 20px -6px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Внутрішній мокрий блік (реагує на курсор через --mx / --my) */
+.public-glass-button::before,
+.welcome-secondary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(
+    110px circle at var(--mx, 50%) var(--my, 0%),
+    rgba(255, 255, 255, 0.42),
+    rgba(255, 255, 255, 0.08) 45%,
+    transparent 75%
+  ) !important;
+  opacity: 0.75;
+  transition: opacity 0.25s ease;
+}
+
+/* Градієнтна скляна фаска по контуру */
+.public-glass-button::after,
+.welcome-secondary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0.08) 45%,
+    rgba(255, 255, 255, 0.25) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+/* Hover та натискання */
+.public-glass-button:not(:disabled):hover,
+.welcome-secondary:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.34) !important;
+}
+
+.public-glass-button[data-variant="default"]:not(:disabled):hover {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.32) 0%,
+    rgba(255, 255, 255, 0.12) 55%,
+    rgba(255, 255, 255, 0.2) 100%
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.7),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.2),
+    inset 0 0 20px rgba(255, 255, 255, 0.16),
+    0 12px 32px -6px rgba(0, 0, 0, 0.6) !important;
+}
+
+.public-glass-button[data-variant="outline"]:hover,
+.welcome-secondary:hover {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.05) 60%,
+    rgba(255, 255, 255, 0.1) 100%
+  ) !important;
+}
+
+.public-glass-button:not(:disabled):hover::before,
+.welcome-secondary:hover::before {
+  opacity: 1;
+}
+
+.public-glass-button:not(:disabled):active,
+.welcome-secondary:active {
+  transform: scale(0.97) !important;
+}
+
+/* Адаптація під світлу тему */
+html:not(.dark) .public-glass-button[data-variant="default"] {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.85) 0%,
+    rgba(240, 242, 246, 0.58) 100%
+  ) !important;
+  color: #0b0b0f !important;
+  border-color: rgba(0, 0, 0, 0.12) !important;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.06),
+    0 8px 22px -6px rgba(0, 0, 0, 0.16) !important;
+}
+
+html:not(.dark) .public-glass-button[data-variant="outline"],
+html:not(.dark) .welcome-secondary {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.65) 0%,
+    rgba(255, 255, 255, 0.35) 100%
+  ) !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
+    0 6px 18px -6px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Не ламаємо доступні режими, які перевизначаються !important вище */
+@media (prefers-reduced-motion: reduce) {
+  .public-glass-button,
+  .welcome-secondary,
+  .public-glass-button:not(:disabled):hover,
+  .welcome-secondary:hover,
+  .public-glass-button:not(:disabled):active,
+  .welcome-secondary:active {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :is(
+    html .public-glass-button,
+    html .welcome-secondary,
+    html:not(.dark) .public-glass-button[data-variant="default"],
+    html:not(.dark) .public-glass-button[data-variant="outline"],
+    html:not(.dark) .welcome-secondary
+  ) {
+    background: var(--background) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+  .public-glass-button::before,
+  .public-glass-button::after,
+  .welcome-secondary::before,
+  .welcome-secondary::after {
+    display: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :is(
+    html .public-glass-button,
+    html .welcome-secondary,
+    html:not(.dark) .public-glass-button[data-variant="default"],
+    html:not(.dark) .public-glass-button[data-variant="outline"],
+    html:not(.dark) .welcome-secondary
+  ) {
+    background: ButtonFace !important;
+    color: ButtonText !important;
+    border-color: ButtonText !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+  .public-glass-button::before,
+  .public-glass-button::after,
+  .welcome-secondary::before,
+  .welcome-secondary::after {
+    display: none !important;
+  }
+}
