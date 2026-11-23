@@ -99,6 +99,7 @@ const HERO = [
 
 function HeroPreview() {
   const [lit, setLit] = useState<string[]>([])
+  const [permanent, setPermanent] = useState<string[]>(HERO.filter(post => post.lights >= GLOW.permanentAt).map(post => post.handle))
   return (
     <figure data-surface-reveal className="welcome-preview" aria-label="Приклад стрічки Lumyn">
       <div className="welcome-preview-frame"><div className="welcome-preview-window">
@@ -111,9 +112,13 @@ function HeroPreview() {
           <div className="welcome-preview-feed">
             <div className="welcome-preview-feed-heading"><span>Підписки</span><span>Ваше коло, у вашому темпі</span></div>
             {HERO.map(c => <article key={c.handle} className="welcome-preview-post">
-              <div className="welcome-preview-author"><span className="welcome-preview-avatar" style={{background:c.hue}} aria-hidden>{c.name[0]}</span><div><h3>{c.name}</h3><span>@{c.handle}</span></div><span className="welcome-preview-time">{c.hours}</span></div>
+              <div className="welcome-preview-author"><span className="welcome-preview-avatar" style={{background:c.hue}} aria-hidden>{c.name[0]}</span><div><h3>{c.name}</h3><span>@{c.handle}</span></div><span className="welcome-preview-time">{permanent.includes(c.handle) ? "Постійний допис" : c.hours}</span></div>
               <p>{c.text}</p>
-              <LightButton lit={lit.includes(c.handle)} count={c.lights + Number(lit.includes(c.handle))} onToggle={() => setLit(list => list.includes(c.handle) ? list.filter(handle => handle !== c.handle) : [...list,c.handle])}/>
+              <LightButton lit={lit.includes(c.handle)} count={c.lights + Number(lit.includes(c.handle))} onToggle={() => {
+                const adding = !lit.includes(c.handle)
+                setLit(list => list.includes(c.handle) ? list.filter(handle => handle !== c.handle) : [...list,c.handle])
+                if (adding && c.lights + 1 >= GLOW.permanentAt) setPermanent(list => list.includes(c.handle) ? list : [...list,c.handle])
+              }}/>
             </article>)}
           </div>
         </div>
