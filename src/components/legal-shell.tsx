@@ -52,34 +52,18 @@ export function LegalShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const mounted = useMounted()
   const account = usePublicAccount()
+  const about = pathname === "/about"
+  const navigation = <nav aria-label="Інформаційні сторінки" className="max-w-full overflow-x-auto">
+    <div className="mx-auto flex w-max items-center gap-1">
+      {PAGES.map(page => <Link key={page.href} href={page.href} aria-current={pathname === page.href ? "page" : undefined} className={cn("shrink-0 rounded-full px-3 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors", pathname === page.href ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>{page.label}</Link>)}
+    </div>
+  </nav>
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <PublicHeader/>
+    <div className="relative isolate flex min-h-dvh flex-col bg-background text-foreground">
+      {about && <div aria-hidden="true" className="welcome-atmosphere"/>}
+      <PublicHeader navigation={navigation} returnAction={<ReturnToApp/>}/>
       <main className="flex-1">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 pt-5">
-          <nav aria-label="Інформаційні сторінки" className="max-w-full overflow-x-auto">
-            <div className="flex w-max items-center gap-1">
-            {PAGES.map((p) => {
-              const active = pathname === p.href
-              return (
-                <Link
-                  key={p.href}
-                  href={p.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "shrink-0 rounded-full px-3 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors",
-                    active ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                  )}
-                >
-                  {p.label}
-                </Link>
-              )
-            })}
-            </div>
-          </nav>
-          <ReturnToApp/>
-        </div>
         {children}
       </main>
 

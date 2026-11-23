@@ -8,7 +8,7 @@ import { I18nProvider } from "../src/lib/i18n/context"
 import Module, { createRequire } from "node:module"
 import type { PublicAccount } from "../src/lib/public-account"
 
-test("welcome and informational pages share account controls and keep their return action in the page body", async () => {
+test("welcome keeps its return action in the body; informational pages retain header navigation and return controls", async () => {
   const require = createRequire(import.meta.url), guard = require.resolve("server-only"), previous = require.cache[guard]
   const serverEnvironment = new Module(guard)
   serverEnvironment.exports = {}; serverEnvironment.loaded = true; require.cache[guard] = serverEnvironment
@@ -33,8 +33,11 @@ test("welcome and informational pages share account controls and keep their retu
   const legal = render(signed, true)
   const header = legal.slice(legal.indexOf("<header"), legal.indexOf("</header>"))
   const main = legal.slice(legal.indexOf("<main"), legal.indexOf("</main>"))
-  assert.doesNotMatch(header, /Повернутися в програму/)
-  assert.match(main, /Повернутися в програму/)
+  assert.match(header, /Повернутися в програму/)
+  assert.doesNotMatch(main, /Повернутися в програму/)
+  assert.match(header, /Інформаційні сторінки/)
+  assert.doesNotMatch(main, /Інформаційні сторінки/)
+  assert.match(legal, /welcome-atmosphere/)
   assert.match(header, /data-public-header/)
   assert.match(header, /Меню акаунта/)
   assert.match(header, /Завантажити/)

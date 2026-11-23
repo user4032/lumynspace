@@ -34,12 +34,7 @@ const PRINCIPLES = [
 export default function AboutPage() {
   return (
     <LegalShell>
-      <section className="relative overflow-hidden border-b border-border/60">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute top-[-40%] left-1/2 h-[480px] w-[820px] -translate-x-1/2 rounded-full opacity-25 blur-3xl"
-          style={{ background: "radial-gradient(closest-side, var(--brand), transparent)" }}
-        />
+      <section className="relative overflow-hidden">
         <div className="relative mx-auto max-w-3xl px-5 py-20 text-center sm:py-28">
           <span className="inline-flex items-center gap-1.5 rounded-full border bg-subtle/60 px-3 py-1 text-xs font-medium">
             <SparkIcon filled className="size-3.5" />
