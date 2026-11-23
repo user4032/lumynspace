@@ -223,7 +223,7 @@ function Waitlist() {
         {state === "bad" && "3–24 символи: латиниця, цифри, _"}
       </p>
       {error && <p className="text-sm text-destructive">{error}</p>}
-      <Button type="submit" size="lg" disabled={busy || state !== "free"} className="mt-2 w-full rounded-full sm:w-auto">
+      <Button type="submit" size="lg" disabled={busy || state !== "free"} className="public-glass-button mt-2 w-full rounded-full sm:w-auto">
         Забронювати {busy ? <Loader2 className="animate-spin" /> : <ArrowRight />}
       </Button>
     </form>
@@ -277,7 +277,7 @@ export function LandingContent() {
           <div className="welcome-actions">
             {account.status === "signed-in" && <Button asChild size="lg" className="group/enter rounded-full px-6"><Link href="/">Повернутися в програму <ArrowRight className="transition-transform group-hover/enter:translate-x-1 motion-reduce:transition-none" /></Link></Button>}
             {account.status === "guest" && <>
-            <Button size="lg" className="rounded-full px-6" asChild>
+            <Button size="lg" className="public-glass-button rounded-full px-6" asChild>
               <a href="#waitlist">
                 Забронювати нік <ArrowRight />
               </a>

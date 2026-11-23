@@ -18,9 +18,9 @@ export function PublicHeader({ reservationHref = "/welcome#waitlist", navigation
     {navigation && <div className="order-last w-full min-w-0 lg:order-none">{navigation}</div>}
     <div className="ml-auto flex items-center gap-2">
       <LanguageSwitcher/><ThemeSwitcher/>
-      <Button variant="outline" size="sm" className="hidden rounded-full sm:inline-flex" asChild><Link href="/download">Завантажити</Link></Button>
+      <Button variant="outline" size="sm" className="public-glass-button hidden rounded-full sm:inline-flex" asChild><Link href="/download">Завантажити</Link></Button>
       <PublicAccountMenu/>
-      {account.status === "guest" && <><Button variant="ghost" size="sm" asChild><Link href="/login">Увійти</Link></Button><Button size="sm" className="hidden rounded-full min-[640px]:inline-flex" asChild><a href={reservationHref}>Забронювати нік</a></Button></>}
+      {account.status === "guest" && <><Button variant="ghost" size="sm" asChild><Link href="/login">Увійти</Link></Button><Button size="sm" className="public-glass-button hidden rounded-full min-[640px]:inline-flex" asChild><a href={reservationHref}>Забронювати нік</a></Button></>}
     </div>
   </header>
 }

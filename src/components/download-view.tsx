@@ -23,7 +23,7 @@ export function DownloadView(){
         <h1 id="download-title">Ваш Lumyn.<br/>Тепер на комп’ютері.</h1>
         <p className="download-description">Спілкуйтеся, діліться дописами й повертайтеся до своїх проєктів — прямо з робочого столу.</p>
         <div className="download-actions">
-          <Button asChild size="lg" className="download-download"><a href={`/api/download/windows?v=${release.version}`}><ArrowDownToLine/>Завантажити для Windows</a></Button>
+          <Button asChild size="lg" className="public-glass-button download-download"><a href={`/api/download/windows?v=${release.version}`}><ArrowDownToLine/>Завантажити для Windows</a></Button>
           <Link href="/" className="download-browser">Відкрити у браузері <ArrowRight aria-hidden/></Link>
         </div>
         <p className="download-meta"><span>Windows 10 / 11 · x64</span><span>Версія {release.version}{size&&` · ${size}`}</span></p>
