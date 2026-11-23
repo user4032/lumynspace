@@ -41,6 +41,7 @@ const uk = {
 
   "nav.home": "Головна",
   "nav.messages": "Повідомлення",
+  "nav.chats": "Чати",
   "nav.communities": "Спільноти",
   "nav.explore": "Огляд",
   "nav.clips": "Кліпи",
@@ -705,6 +706,7 @@ const en: PartialMessages = {
 
   "nav.home": "Home",
   "nav.messages": "Messages",
+  "nav.chats": "Chats",
   "nav.communities": "Communities",
   "nav.explore": "Explore",
   "nav.clips": "Clips",
@@ -1345,6 +1347,7 @@ const ru: PartialMessages = {
 
   "nav.home": "Главная",
   "nav.messages": "Сообщения",
+  "nav.chats": "Чаты",
   "nav.communities": "Сообщества",
   "nav.explore": "Обзор",
   "nav.clips": "Клипы",
@@ -2005,6 +2008,7 @@ const fi: PartialMessages = {
 
   "nav.home": "Koti",
   "nav.messages": "Viestit",
+  "nav.chats": "Chatit",
   "nav.communities": "Yhteisöt",
   "nav.explore": "Tutki",
   "nav.clips": "Klippejä",

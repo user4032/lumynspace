@@ -655,8 +655,8 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
 
   return (
     <div data-chat-thread className="relative flex h-full min-h-0 min-w-0">
-    <div className="flex h-full min-w-0 flex-1 flex-col">
-      <div className="flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:gap-3 sm:px-4">
+    <div data-chat-column className="flex h-full min-w-0 flex-1 flex-col">
+      <div data-chat-topbar className="flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:gap-3 sm:px-4">
         <Button
           variant="ghost"
           size="icon-sm"

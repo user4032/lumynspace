@@ -8,7 +8,7 @@ import { I18nProvider } from "../src/lib/i18n/context"
 import Module, { createRequire } from "node:module"
 import type { PublicAccount } from "../src/lib/public-account"
 
-test("welcome hides signup actions for signed-in visitors and legal return action belongs to its header", async () => {
+test("welcome and informational pages share account controls and keep their return action in the page body", async () => {
   const require = createRequire(import.meta.url), guard = require.resolve("server-only"), previous = require.cache[guard]
   const serverEnvironment = new Module(guard)
   serverEnvironment.exports = {}; serverEnvironment.loaded = true; require.cache[guard] = serverEnvironment
@@ -33,7 +33,10 @@ test("welcome hides signup actions for signed-in visitors and legal return actio
   const legal = render(signed, true)
   const header = legal.slice(legal.indexOf("<header"), legal.indexOf("</header>"))
   const main = legal.slice(legal.indexOf("<main"), legal.indexOf("</main>"))
-  assert.match(header, /Повернутися в програму/)
-  assert.doesNotMatch(main, /Повернутися в програму/)
+  assert.doesNotMatch(header, /Повернутися в програму/)
+  assert.match(main, /Повернутися в програму/)
+  assert.match(header, /data-public-header/)
+  assert.match(header, /Меню акаунта/)
+  assert.match(header, /Завантажити/)
   assert.doesNotMatch(render({ status: "guest", user: null, email: "" }, true), /Повернутися в програму/)
 })

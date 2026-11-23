@@ -23,6 +23,6 @@ export async function GET(request: NextRequest) {
 
   return new ImageResponse(
     card ? <ShareCardView card={card} /> : profile ? <ProfileShareCardView card={profile} /> : <BrandCard />,
-    { width: 1200, height: 630, fonts },
+    { width: 1200, height: 630, fonts, headers: { "Cache-Control": "private, no-store", "Vary": "Cookie" } },
   )
 }

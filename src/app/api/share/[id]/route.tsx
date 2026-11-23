@@ -17,6 +17,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const res = new ImageResponse(<ShareCardView card={card} story />, {
     width: 1080,
     height: 1350,
+    headers: { "Cache-Control": "private, no-store", "Vary": "Cookie" },
     fonts: [
       { name: "Geist", data: regular, weight: 400, style: "normal" },
       { name: "Geist", data: semibold, weight: 600, style: "normal" },

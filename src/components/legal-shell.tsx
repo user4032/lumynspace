@@ -3,10 +3,10 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Logo } from "@/components/logo"
-import { ThemeSwitcher, useMounted } from "@/components/theme-toggle"
-import { PublicAccountProvider, PublicAccountMenu, ReturnToApp, usePublicAccount } from "@/components/public-account"
+import { useMounted } from "@/components/theme-toggle"
+import { PublicAccountProvider, ReturnToApp, usePublicAccount } from "@/components/public-account"
+import { PublicHeader } from "@/components/public-header"
 import { cn } from "@/lib/utils"
-import { useScrolledHeader } from "@/hooks/use-scrolled-header"
 
 const PAGES = [
   { href: "/about", label: "Про нас" },
@@ -49,23 +49,17 @@ export function LegalShell({ children }: { children: React.ReactNode }) {
 }
 
 export function LegalShellContent({ children }: { children: React.ReactNode }) {
-  const header = useScrolledHeader()
   const pathname = usePathname()
   const mounted = useMounted()
   const account = usePublicAccount()
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <header ref={header} className="welcome-header sticky top-0 z-20">
-        <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-          <div className="flex shrink-0 items-center gap-2">
-          <Link href="/" aria-label="Lumyn — на головну" className="inline-flex shrink-0 items-center">
-            <Logo />
-          </Link>
-          <ReturnToApp />
-          </div>
-          <nav aria-label="Інформаційні сторінки" className="order-last w-full overflow-x-auto lg:order-none lg:w-auto lg:justify-self-center">
-            <div className="mx-auto flex w-max items-center gap-1">
+      <PublicHeader/>
+      <main className="flex-1">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 pt-5">
+          <nav aria-label="Інформаційні сторінки" className="max-w-full overflow-x-auto">
+            <div className="flex w-max items-center gap-1">
             {PAGES.map((p) => {
               const active = pathname === p.href
               return (
@@ -84,11 +78,8 @@ export function LegalShellContent({ children }: { children: React.ReactNode }) {
             })}
             </div>
           </nav>
-          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2"><ThemeSwitcher /><PublicAccountMenu /></div>
+          <ReturnToApp/>
         </div>
-      </header>
-
-      <main className="flex-1">
         {children}
       </main>
 

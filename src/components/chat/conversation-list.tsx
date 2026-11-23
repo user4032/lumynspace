@@ -95,14 +95,14 @@ export function ConversationList({ conversations, activeId, meId = "u_me" }: { c
   })
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-14 shrink-0 items-center justify-between border-b px-4">
+      <div data-chat-list-header className="flex h-14 shrink-0 items-center justify-between border-b px-4">
         <h1 className="text-[17px] font-semibold tracking-tight">{t("chat.conversations")}</h1>
         <Button variant="ghost" size="icon-sm" aria-label={t("chat.newMessage")} onClick={() => !isMockMode && setNewOpen(true)}>
           <PenSquare />
         </Button>
       </div>
       <div className="p-3">
-        <label className="flex h-9 items-center gap-2 rounded-md border bg-subtle px-3 text-sm focus-within:border-ring">
+        <label data-chat-list-search className="flex h-9 items-center gap-2 rounded-md border bg-subtle px-3 text-sm focus-within:border-ring">
           <Search className="size-4 text-muted-foreground" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("chat.searchConversations")} className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground sm:text-sm" />
         </label>

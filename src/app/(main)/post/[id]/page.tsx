@@ -30,8 +30,8 @@ export async function generateMetadata({ params }: PageProps<"/post/[id]">): Pro
   return {
     title,
     description: plain.slice(0, 160),
-    openGraph: { title, description: plain.slice(0, 160), images: [`/api/og?id=${post.id}`] },
-    twitter: { card: "summary_large_image", images: [`/api/og?id=${post.id}`] },
+    openGraph: { title, description: plain.slice(0, 160), images: [`/api/og?id=${post.id}&v=2`] },
+    twitter: { card: "summary_large_image", images: [`/api/og?id=${post.id}&v=2`] },
   }
 }
 

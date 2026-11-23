@@ -44,13 +44,14 @@ function MobileNavInner({ pathname }: { pathname: string | null }) {
       aria-label={t("nav.mobileAria")}
       className="mobile-nav-dock fixed inset-x-0 z-40 px-3 md:hidden"
     >
-      <ul className="mobile-nav-glass mx-auto grid h-16 max-w-md grid-cols-5 items-center p-1.5" style={{ "--active-index": Math.max(0, activeIndex) } as CSSProperties}>
+      <ul className="mobile-nav-glass mx-auto grid h-[72px] max-w-md grid-cols-5 items-center p-1.5" style={{ "--active-index": Math.max(0, activeIndex) } as CSSProperties}>
         <li aria-hidden="true" className="mobile-nav-selection" data-visible={activeIndex >= 0} />
         {items.map((item, index) => {
           const active = activeIndex === index
           const contents = <>
-            {item.profile && me.username ? <UserAvatar user={me} size="sm" borderless /> : <item.icon className="size-6" strokeWidth={1.8} />}
+            {item.profile && me.username ? <UserAvatar user={me} size="sm" className="size-6" borderless /> : <item.icon className="size-6" strokeWidth={1.8} />}
             {item.badge ? <span className="mobile-nav-badge" aria-hidden="true">{item.badge > 99 ? "99+" : item.badge}</span> : null}
+            <span aria-hidden="true" className="mobile-nav-label">{item.href === "/messages" ? t("nav.chats") : item.label}</span>
           </>
           const className = cn("mobile-nav-item", active && "mobile-nav-item-active")
           return (

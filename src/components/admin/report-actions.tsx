@@ -1,6 +1,6 @@
 "use client"
 
-import { useTransition } from "react"
+import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -9,9 +9,13 @@ import { confirm } from "@/components/ui/confirm-dialog"
 
 export function ReportActions({ reportId, postId }: { reportId: string; postId: string | null }) {
   const router = useRouter()
-  const [busy, start] = useTransition()
-  const run = (fn: () => Promise<AdminResult>, done: string, ask?: string) => {
-    start(async () => {
+  const [busy, setBusy] = useState(false)
+  const running = useRef(false)
+  const run = async (fn: () => Promise<AdminResult>, done: string, ask?: string) => {
+    if (running.current) return
+    running.current = true
+    setBusy(true)
+    try {
       if (ask && !(await confirm({ title: "Підтвердити дію", description: ask, confirmText: "Видалити", cancelText: "Скасувати", destructive: true }))) return
       const res = await fn()
       if (!res.ok) toast.error(res.error)
@@ -19,7 +23,12 @@ export function ReportActions({ reportId, postId }: { reportId: string; postId: 
         toast.success(done)
         router.refresh()
       }
-    })
+    } catch {
+      toast.error("Не вдалося виконати дію. Перевірте з’єднання та спробуйте ще раз")
+    } finally {
+      running.current = false
+      setBusy(false)
+    }
   }
   return (
     <div className="flex flex-wrap gap-2">

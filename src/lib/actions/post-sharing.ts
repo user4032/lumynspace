@@ -5,12 +5,15 @@ import { searchPeople, sendMessage, startDirectConversation } from "./social"
 import { getSavedConversation } from "./chat-tools"
 import { mapFeedRow } from "@/lib/feed-map"
 import { articlePlainText } from "@/lib/article-markdown"
+import { postPreviewMedia } from "@/lib/post-preview-media"
+import { protectedPostMediaUrl } from "@/lib/media-path"
+import { SUPABASE_URL } from "@/lib/env"
 import type { FeedPostRow } from "@/types/database"
 import type { ActionResult } from "./posts"
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export type SharePerson = { id: string; name: string; username: string; avatarUrl: string | null }
-export type SharedPostPreview = { id: string; owner: string; author: SharePerson; text: string; image: string | null }
+export type SharedPostPreview = { id: string; owner: string; author: SharePerson; text: string; image: string | null; media?: ReturnType<typeof postPreviewMedia> }
 async function identity(owner: string) {
   const client = await getSupabaseServerClient()
   return client && (await client.auth.getClaims()).data?.claims?.sub === owner ? client : null
@@ -54,6 +57,7 @@ export async function sharedPostPreview(postId: string, owner: string): Promise<
   const result = await client.from("feed_posts").select("*").eq("id", postId).maybeSingle()
   if (result.error || !result.data) return null
   const post = mapFeedRow(result.data as FeedPostRow)
-  const photo = post.media.find(media => media.type === "image")
-  return { id: post.id, owner, author: { id: post.author.id, name: post.author.name, username: post.author.username, avatarUrl: post.author.avatarUrl ?? null }, text: articlePlainText(post.content).slice(0, 350), image: photo?.type === "image" ? photo.url : null }
+  const preview = postPreviewMedia(post.media)
+  const media = preview ? { ...preview, url: protectedPostMediaUrl(preview.url, SUPABASE_URL), poster: preview.poster ? protectedPostMediaUrl(preview.poster, SUPABASE_URL) : null } : null
+  return { id: post.id, owner, author: { id: post.author.id, name: post.author.name, username: post.author.username, avatarUrl: post.author.avatarUrl ?? null }, text: articlePlainText(post.content).slice(0, 350), image: media?.poster ?? null, media }
 }

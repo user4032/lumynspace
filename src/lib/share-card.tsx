@@ -1,6 +1,9 @@
 import "server-only"
 import { articlePlainText } from "@/lib/article-markdown"
-import type { Post } from "@/types"
+import type { Post, PostMedia } from "@/types"
+import { postPreviewMedia } from "@/lib/post-preview-media"
+import { shareMediaImage } from "@/lib/share-media"
+import { ShareMediaCard } from "@/components/share-media-card"
 import type { FeedPostRow } from "@/types/database"
 import { getPost } from "@/lib/mock-data"
 import { isMockMode } from "@/lib/env"
@@ -20,6 +23,7 @@ const MARK =
 const strip = (s: string) => articlePlainText(s).replace(/[\u2600-\u27BF]|[\u{1F000}-\u{1FFFF}]/gu, "").replace(/\s+/g, " ").trim()
 
 export type ShareCard = {
+  media?: { image: string | null; kind: "image" | "video"; count: number } | null
   name: string
   handle: string
   text: string
@@ -39,6 +43,7 @@ export type ShareCard = {
 }
 
 type CardPost = Pick<Post, "content" | "mode" | "expiresAt" | "lights" | "replies" | "reposts" | "views"> & {
+  media: PostMedia[]
   hasVideo?: boolean
   author: Pick<Post["author"], "name" | "username" | "accentColor" | "avatarUrl" | "verified">
 }
@@ -53,6 +58,7 @@ async function loadPost(id: string): Promise<CardPost | null> {
   const { data: views } = await (supabase.rpc as unknown as (fn: string, args: object) => PromiseLike<{ data: number | null }>)("post_view_count", { p_post: id })
   return {
     content: row.content,
+    media: Array.isArray(row.media) ? row.media as PostMedia[] : [],
     hasVideo: Array.isArray(row.media) && (row.media as { type?: string }[]).some((m) => m?.type === "video"),
     mode: row.mode,
     expiresAt: row.expires_at,
@@ -89,6 +95,8 @@ export async function shareCardFor(id: string): Promise<ShareCard | null> {
   const now = isMockMode ? MOCK_NOW : Date.now()
   const accent = isHexColor(post.author.accentColor ?? "") ? (post.author.accentColor as string) : DEFAULT_ACCENT
   const clean = strip(post.content)
+  const preview = postPreviewMedia(post.media)
+  const [avatar, image] = await Promise.all([avatarDataUrl(post.author.avatarUrl), shareMediaImage(preview?.poster ?? null)])
   const glow = post.mode === "glow"
   const permanent = glow && !post.expiresAt
   const ms = post.expiresAt ? Date.parse(post.expiresAt) - now : Infinity
@@ -107,7 +115,8 @@ export async function shareCardFor(id: string): Promise<ShareCard | null> {
     replies: formatCount(post.replies),
     reposts: formatCount(post.reposts ?? 0),
     views: formatCount(post.views ?? 0),
-    avatar: await avatarDataUrl(post.author.avatarUrl),
+    avatar,
+    media: preview ? { image, kind: preview.kind, count: preview.count } : null,
     verified: Boolean(post.author.verified),
     site: "lumyn.space",
   }
@@ -156,7 +165,7 @@ export async function shareCardForProfile(username: string): Promise<ProfileShar
     if (clean || imageUrl) {
       latest = {
         text: clean.length > 200 ? `${clean.slice(0, 200)}…` : clean || "Допис із фото",
-        image: await avatarDataUrl(imageUrl),
+        image: await shareMediaImage(imageUrl),
       }
     }
   }
@@ -178,6 +187,7 @@ export async function shareCardForProfile(username: string): Promise<ProfileShar
 }
 
 export function ShareCardView({ card, story = false }: { card: ShareCard; story?: boolean }) {
+  if (card.media) return <ShareMediaCard card={card} story={story}/>
   const pad = story ? 96 : 72
   return (
     <div
