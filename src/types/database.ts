@@ -173,6 +173,8 @@ export type PollVoteRow = Timestamps & {
 export type FollowRow = Timestamps & { follower_id: string; following_id: string; status: FollowStatus }
 
 export type ConversationRow = Timestamps & {
+  description?: string
+  avatar_url?: string | null
   id: string
   created_by: string
   is_group: boolean
@@ -190,6 +192,8 @@ export type ConversationMemberRow = {
 }
 
 export type MessageRow = Timestamps & {
+  system_event?: Json | null
+  forwarded_from?: Json | null
   id: string
   conversation_id: string
   sender_id: string

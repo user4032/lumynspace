@@ -191,6 +191,8 @@ export type Message = {
   editedAt?: string | null
   delivery?: "queued" | "sending" | "failed"
   deliveryError?: string
+  systemEvent?: { kind: "joined" | "left" | "removed"; userId: string; name: string; actorId: string } | null
+  forwardedFrom?: { userId: string; username: string; name: string } | null
 }
 
 export type Conversation = {
@@ -199,7 +201,7 @@ export type Conversation = {
   user: User
   messages: Message[]
   unread: number
-  group?: { title: string; members: User[] }
+  group?: { title: string; members: User[]; description?: string; avatarUrl?: string | null }
   createdBy?: string | null
   saved?: boolean
   lastReadAt?: string

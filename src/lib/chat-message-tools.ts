@@ -7,7 +7,7 @@ export const chatUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 export const chatIsoDate = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/
 
 export function mapChatMessage(row: Record<string, unknown>): Message {
-  return { id: String(row.id), senderId: String(row.sender_id), content: String(row.content ?? ""), createdAt: String(row.created_at), replyTo: typeof row.reply_to === "string" ? row.reply_to : null, editedAt: typeof row.edited_at === "string" ? row.edited_at : null, attachments: Array.isArray(row.attachments) ? row.attachments as ChatAttachment[] : [] }
+  return { id: String(row.id), senderId: String(row.sender_id), content: String(row.content ?? ""), createdAt: String(row.created_at), replyTo: typeof row.reply_to === "string" ? row.reply_to : null, editedAt: typeof row.edited_at === "string" ? row.edited_at : null, attachments: Array.isArray(row.attachments) ? row.attachments as ChatAttachment[] : [], systemEvent: row.system_event as Message["systemEvent"], forwardedFrom: row.forwarded_from as Message["forwardedFrom"] }
 }
 
 export function validChatSearch(value: ChatSearch) {

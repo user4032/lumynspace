@@ -229,7 +229,8 @@ export async function sendMessage(
   replyTo?: string | null,
   storyId?: string | null,
   requestId?: string,
-  expectedSenderId?: string
+  expectedSenderId?: string,
+  forwardedSourceId?: string
 ): Promise<ActionResult<string> & { createdAt?: string }> {
   const text = content.trim()
   if (requestId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId)) return { ok: false, error: "Некоректний ідентифікатор повідомлення" }
@@ -305,6 +306,10 @@ export async function sendMessage(
   }
 
   const row0: Record<string, unknown> = { conversation_id: conversationId, sender_id: me, content: text }
+  if (forwardedSourceId) {
+    if (!UUID_RE.test(forwardedSourceId)) return { ok: false, error: "Некоректний оригінал" }
+    row0.forwarded_from = { messageId: forwardedSourceId }
+  }
   if (all.length) row0.attachments = all
   if (replyTo && /^[0-9a-f-]{36}$/i.test(replyTo)) {
     const { data: target } = await supabase.from("messages").select("conversation_id").eq("id", replyTo).maybeSingle()

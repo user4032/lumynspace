@@ -1,0 +1,18 @@
+.mobile-session-logo { position: absolute; top: 50%; left: 50%; width: 24px; height: 24px; transform: translate(-50%, -50%); pointer-events: none; color: var(--foreground); }
+.mobile-session-logo-track { position: absolute; left: 50%; display: flex; width: max-content; height: 24px; align-items: center; gap: 8px; transform: translateX(-12px); }
+.mobile-session-logo-mark { width: 24px; height: 24px; flex: none; }
+.mobile-session-logo-word { display: inline-flex; font-size: 17px; font-weight: 600; line-height: 1; letter-spacing: -.03em; }
+.mobile-session-logo-word > span { display: inline-block; }
+.mobile-session-logo[data-phase=pending] { visibility: hidden; }
+.mobile-session-logo[data-phase=compact] .mobile-session-logo-word { display: none; }
+.mobile-session-logo[data-phase=intro] .mobile-session-logo-track { animation: lumyn-mobile-logo-center 500ms 1040ms cubic-bezier(.22,1,.36,1) both; }
+.mobile-session-logo[data-phase=intro] .mobile-session-logo-word > span { animation: lumyn-mobile-logo-letter 280ms calc(800ms + var(--letter-index) * 45ms) ease-out both; }
+@keyframes lumyn-mobile-logo-center { from { transform: translateX(-50%); } to { transform: translateX(-12px); } }
+@keyframes lumyn-mobile-logo-letter { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-4px); } }
+@media (min-width: 768px) { .mobile-session-logo { display: none; } }
+html[data-lumyn-desktop] .mobile-session-logo { display: none; }
+html[data-lumyn-desktop] [data-header-actions] { display: flex; }
+@media (prefers-reduced-motion: reduce) {
+  .mobile-session-logo[data-phase=intro] .mobile-session-logo-track { animation: none; transform: translateX(-12px); }
+  .mobile-session-logo[data-phase=intro] .mobile-session-logo-word { display: none; }
+}

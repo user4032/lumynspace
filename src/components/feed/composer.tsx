@@ -321,7 +321,7 @@ export function Composer({
     if (compact || !open) return
     const onDown = (e: PointerEvent) => {
       const t = e.target as Node
-      if (shellRef.current?.contains(t) || (t as HTMLElement).closest?.("[data-radix-popper-content-wrapper]")) return
+      if (shellRef.current?.contains(t) || (t as HTMLElement).closest?.("[data-radix-popper-content-wrapper], [role=dialog]")) return
       if (!dirty) setOpen(false)
     }
     document.addEventListener("pointerdown", onDown)
@@ -572,7 +572,7 @@ export function Composer({
                 )}
               />
 
-              {topLevel && <div className="mt-2 space-y-2"><BuilderFormats text={text} onChange={setText} disabled={pending}/><p className="px-1 text-xs text-muted-foreground">{mode==="permanent" ? "Допис зберігається постійно, незалежно від реакцій." : "Ви обрали тимчасовий формат Glow."}</p></div>}
+              {topLevel && <div className="mt-2 space-y-2"><BuilderFormats key={me.id} text={text} onChange={setText} disabled={pending}/><p className="px-1 text-xs text-muted-foreground">{mode==="permanent" ? "Допис зберігається постійно, незалежно від реакцій." : "Ви обрали тимчасовий формат Glow."}</p></div>}
               <AnimatePresence initial={false}>
                 {image && (
                   <motion.div

@@ -18,8 +18,16 @@ export function getSupabaseBrowserClient(): SupabaseClient<Database> | null {
       auth: { detectSessionInUrl: typeof window !== "undefined" && window.location.pathname === "/auth/desktop" ? false : true },
     })
     let sessionOwner: string | undefined
+    let sessionKey: string | null | undefined
     client.auth.onAuthStateChange((event, session) => {
-      invalidateChatUrlCache()
+      let nextKey: string | null = null
+      if (session) {
+        let sessionId = session.access_token
+        try { sessionId = JSON.parse(atob(session.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).session_id || sessionId } catch {}
+        nextKey = `${session.user.id}:${sessionId}`
+      }
+      if (event === "SIGNED_OUT" || sessionKey !== undefined && sessionKey !== nextKey) invalidateChatUrlCache()
+      sessionKey = nextKey
       if (session?.user.id) sessionOwner = session.user.id
       if (event === "SIGNED_OUT") {
         try { clearDeviceDrafts(window.localStorage) } catch {}

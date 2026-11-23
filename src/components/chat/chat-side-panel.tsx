@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic"
 import { useEffect, useId, useState, useSyncExternalStore } from "react"
-import { Clapperboard, Loader2, RotateCw, UserRound, X } from "lucide-react"
+import { Clapperboard, Loader2, RotateCw, UserRound, Users, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ChatInfoPanel } from "./chat-info-panel"
 import { loadChatClips } from "@/lib/actions/chat-clips"
@@ -33,7 +33,7 @@ export function ChatSidePanel({ mode, onModeChange, conversation, convId, messag
   return <aside data-chat-side-panel aria-label="Панель розмови" className="flex h-full w-80 min-w-0 shrink-0 flex-col border-l bg-background 2xl:w-[352px]">
     <div className="flex h-14 shrink-0 items-center gap-2 border-b px-3">
       <div data-side-mode={mode} data-single-tab={conversation.saved || undefined} className={`chat-side-tabs relative grid flex-1 ${conversation.saved ? "grid-cols-1" : "grid-cols-2"} gap-1 rounded-xl bg-muted/60 p-1`} role="tablist" aria-label="Панель розмови">
-        {([['profile', 'Профіль', UserRound], ['clips', 'Кліпи', Clapperboard]] as const).filter(([key])=>!conversation.saved||key==="clips").map(([key, label, Icon]) => <button key={key} type="button" id={`${id}-${key}`} data-side-mode={key} role="tab" tabIndex={mode === key ? 0 : -1} aria-selected={mode === key} aria-controls={`${id}-panel`} onClick={() => onModeChange(key)} onKeyDown={event => {
+        {([['profile', conversation.group ? 'Група' : 'Профіль', conversation.group ? Users : UserRound], ['clips', 'Кліпи', Clapperboard]] as const).filter(([key])=>!conversation.saved||key==="clips").map(([key, label, Icon]) => <button key={key} type="button" id={`${id}-${key}`} data-side-mode={key} role="tab" tabIndex={mode === key ? 0 : -1} aria-selected={mode === key} aria-controls={`${id}-panel`} onClick={() => onModeChange(key)} onKeyDown={event => {
           if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return
           event.preventDefault()
           const next = conversation.saved ? "clips" : event.key === "Home" ? "profile" : event.key === "End" ? "clips" : mode === "profile" ? "clips" : "profile"

@@ -1,6 +1,10 @@
 "use client";
 
 import { PostTextEditor } from "@/components/post-text-editor"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { useGroupMentions } from "./use-group-mentions"
+import { mapChatMessage } from "@/lib/chat-message-tools"
+import { ChatPoll, CreateChatPoll, useChatPolls } from "./chat-polls"
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -42,6 +46,7 @@ import {
   Forward,
   Info,
   Mic,
+  ListChecks,
   Paperclip,
   MoreHorizontal,
   Pin,
@@ -93,12 +98,30 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
   const [sending, setSending] = useState(false)
   const sendingRef = useRef(false)
   const [reactions, setReactions] = useState<Record<string, MessageReaction[]>>({})
+  const [reactionPulses, setReactionPulses] = useState<Record<string, number>>({})
+  const reactionReady = useRef(false)
+  const pulseSequence = useRef(0)
+  const pulseTimers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set())
+  useEffect(() => { const timers = pulseTimers.current; return () => timers.forEach(clearTimeout) }, [])
+  const refreshReactions = useRef<(() => void) | null>(null)
+  const pulseReaction = (id: string, emoji: string) => {
+    const root = scrollerRef.current, node = root?.querySelector(`[data-message-id="${id}"]`)
+    if (!root || !node || document.visibilityState !== "visible") return
+    const bounds = node.getBoundingClientRect(), viewport = root.getBoundingClientRect()
+    if (bounds.bottom < viewport.top || bounds.top > viewport.bottom) return
+    const key = `${id}:${emoji}`
+    const stamp = ++pulseSequence.current
+    setReactionPulses(values => ({ ...values, [key]: stamp }))
+    const timer = setTimeout(() => { pulseTimers.current.delete(timer); setReactionPulses(values => { if (values[key] !== stamp) return values; const next = { ...values }; delete next[key]; return next }) }, 350)
+    pulseTimers.current.add(timer)
+  }
   const [pickerFor, setPickerFor] = useState<string | null>(null)
   const [actionMessage,setActionMessage] = useState<Message|null>(null)
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [batchBusy, setBatchBusy] = useState(false)
   const [forwardIds, setForwardIds] = useState<string[]>([])
+  const [pollOpen, setPollOpen] = useState(false)
   const composerRef = useRef<HTMLDivElement>(null)
   const replyToMessage = (message:Message) => {if(message.delivery)return;setReplyTo(message);composerRef.current?.querySelector("textarea")?.focus()}
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -160,6 +183,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
     return () => { active=false; clearTimeout(timer); window.removeEventListener("focus",clear); window.removeEventListener("online",clear); document.removeEventListener("visibilitychange",clear) }
   },[conversation.id,conversation.saved,meId,reminder])
   const { text, setText, files: localFiles, setFiles: setLocalFiles, reply: replyTo, setReply: setReplyTo, ready: draftReady } = useChatDraft(meId, conversation)
+  const mentions = useGroupMentions(text, setText, conversation.group?.members, composerRef)
   const convId = conversation.id
   const isSaved = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(convId);
   const outbox = useChatOutbox()
@@ -169,6 +193,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
   const timelineMessages = useMemo<Message[]>(() => [...messages, ...(!historyContext && !hasMoreAfter ? queued.filter(item => !messages.some(m => m.id === item.id)).map(item => ({ id: `local-${item.id}`, senderId: meId, content: item.content, createdAt: item.createdAt, replyTo: item.replyTo, delivery: item.status, deliveryError: item.error, attachments: [...item.attachments, ...item.files.map(file => ({ kind: file.type.startsWith("image/") ? "image" as const : file.type.startsWith("audio/") ? "audio" as const : "file" as const, path: file.id, name: file.name, mime: file.type, size: file.blob.size, duration: file.duration }))] })) : [])].sort((a,b) => a.createdAt.localeCompare(b.createdAt)), [messages, queued, meId, historyContext, hasMoreAfter])
   const timeline = useMemo(() => buildChatTimeline(timelineMessages, now, locale), [timelineMessages, now, locale])
   const canPin = !conversation.group || conversation.createdBy === meId
+  const chatPolls = useChatPolls(convId, messages.map(message => message.id), !isMockMode && isSaved)
   const selectedMessages = useMemo(() => messages.filter(message => selectedIds.has(message.id) && !message.delivery), [messages, selectedIds])
   const { peerReadAt, unreadCount, firstUnread } = useChatReceipts(conversation, meId, messages, scrollerRef, isSaved, unreadArrival)
 
@@ -178,13 +203,13 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
     if (prependAnchor.current) {
       const anchor = prependAnchor.current
       const element = [...scroller.querySelectorAll<HTMLElement>("[data-message-id]")].find(node => node.dataset.messageId === anchor.id)
-      if (element) scroller.scrollTop += element.getBoundingClientRect().top - anchor.top
+      if (element) scroller.scrollTo({ top: scroller.scrollTop + element.getBoundingClientRect().top - anchor.top, behavior: "instant" })
       prependAnchor.current = null
     }
     if (!initialPositioned.current) {
       initialPositioned.current = true
       const first = [...scroller.querySelectorAll<HTMLElement>("[data-message-id]")].find(node => node.dataset.messageId === conversation.firstUnread?.id)
-      if (first) { followLatest.current = false; scroller.scrollTop += first.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 40 }
+      if (first) { followLatest.current = false; scroller.scrollTo({ top: scroller.scrollTop + first.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 40, behavior: "instant" }) }
     }
   }, [messages, conversation.firstUnread?.id])
 
@@ -243,6 +268,8 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
     created_at: string;
     edited_at?: string | null;
     attachments?: ChatAttachment[];
+    system_event?: Message["systemEvent"];
+    forwarded_from?: Message["forwardedFrom"];
   }>({
     table: "messages",
     filter: `conversation_id=eq.${convId}`,
@@ -250,14 +277,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
     onInsert: (row) => {
       setUnreadArrival(value => value + 1)
       if (historyContext || hasMoreAfter) return
-      const incoming: Message = {
-        id: row.id,
-        senderId: row.sender_id,
-        content: row.content,
-        createdAt: row.created_at,
-        editedAt: row.edited_at ?? null,
-        attachments: row.attachments ?? [],
-      };
+      const incoming: Message = mapChatMessage(row);
       setMessages((m) => {
         if (m.some((x) => x.id === row.id)) return m.map(message => message.id === row.id ? { ...message, createdAt: row.created_at } : message);
         const localIdx = m.findIndex((x) => x.id.startsWith("local-") && x.senderId === row.sender_id && x.content === row.content && (x.attachments?.length ?? 0) === (row.attachments?.length ?? 0));
@@ -272,7 +292,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
       setMessages((list) =>
         list.map((m) =>
           m.id === row.id
-            ? { ...m, content: row.content, editedAt: row.edited_at ?? null }
+            ? { ...m, ...mapChatMessage(row) }
             : m,
         ),
       );
@@ -303,6 +323,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
   });
   const onType = (value: string) => {
     setText(value);
+    mentions.update(value)
     if (isMockMode || !isSaved || !value) return;
     const t = performance.now();
     if (t - lastTypingSent.current > 2000) {
@@ -327,14 +348,15 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
     const ids = messages.slice(-100).map((m) => m.id).filter((id) => !id.startsWith("local-"));
     if (!ids.length) return;
     let cancelled = false;
-    void supabase
+    let request = 0
+    const refresh = () => { const current = ++request; void supabase
       .from("message_reactions")
       .select("message_id, user_id, emoji")
       .in("message_id", ids)
       .limit(1000)
       .then((res: { data: unknown }) => {
         const rows = (res.data as { message_id: string; user_id: string; emoji: string }[] | null) ?? [];
-        if (cancelled) return;
+        if (cancelled || current !== request) return;
         const grouped = new Map<string, Map<string, { count: number; mine: boolean }>>();
         for (const r of rows) {
           const byEmoji = grouped.get(r.message_id) ?? new Map();
@@ -346,18 +368,30 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
         for (const [mid, byEmoji] of grouped)
           map[mid] = [...byEmoji.entries()].map(([emoji, v]) => ({ emoji, count: v.count, mine: v.mine }));
         setReactions(map);
-      });
+        reactionReady.current = true
+      }); }
+    refreshReactions.current = refresh
+    refresh()
     return () => {
       cancelled = true;
+      refreshReactions.current = null
+      reactionReady.current = false
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- вантажимо при зміні кількості повідомлень
   }, [messages.length, convId, meId]);
+
+  useRealtime<{ message_id: string; user_id: string; emoji: string }>({
+    table: "message_reactions", enabled: !isMockMode && isSaved,
+    onInsert: row => { if (!messages.some(message => message.id === row.message_id)) return; if (reactionReady.current && row.user_id !== meId) pulseReaction(row.message_id, row.emoji); refreshReactions.current?.() },
+    onUpdate: () => refreshReactions.current?.(), onDelete: () => refreshReactions.current?.(),
+  })
 
   const toggleReaction = (m: Message, emoji: string) => {
     if (m.delivery) return
     const list = reactions[m.id] ?? [];
     const existing = list.find((r) => r.emoji === emoji);
     const on = !existing?.mine;
+    if (on) pulseReaction(m.id, emoji)
     setPickerFor(null);
     setReactions((map) => {
       const next = [...(map[m.id] ?? [])];
@@ -414,6 +448,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
     finally { setBatchBusy(false) }
   }
   const beginEdit = (m: Message) => {
+    if (chatPolls.polls.has(m.id)) return
     setEditingId(m.id);
     setEditText(m.content);
     setPickerFor(null);
@@ -638,9 +673,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
             onClick={() => setInfoOpen((v) => !v)}
             className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-0.5 text-left transition-colors hover:bg-subtle/60"
           >
-            <span className="grid size-8 shrink-0 place-items-center rounded-full border bg-subtle">
-              <Users2 className="size-4 text-muted-foreground" />
-            </span>
+            {conversation.group.avatarUrl ? <UserAvatar user={{ username: conversation.group.title, name: conversation.group.title, avatarUrl: conversation.group.avatarUrl }} size="md"/> : <span className="grid size-8 shrink-0 place-items-center rounded-full bg-subtle"><Users2 className="size-4 text-muted-foreground"/></span>}
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold">{conversation.group.title}</span>
               <span className="block text-xs text-muted-foreground">
@@ -705,6 +738,8 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
           {hasMoreBefore && <Button variant="ghost" size="sm" className="mx-auto shrink-0" disabled={loadingPage || loadingContext} onClick={() => void loadHistoryPage("before", true)}>{loadingPage ? "Завантаження…" : "Попередні повідомлення"}</Button>}
           {timeline.map(({ message: m, day, startsDay, grouped }, i) => {
             const mine = m.senderId === meId;
+            const voiceOnly = !m.content.trim() && !!m.attachments?.length && m.attachments.every(attachment => attachment.kind === "audio")
+            const pollMessage = chatPolls.polls.has(m.id)
             const hasMedia = (m.attachments ?? []).some(attachment => attachment.kind === "image" || attachment.mime.startsWith("video/")) || splitLegacy(m.content).images.length > 0
             const sender = mine
               ? null
@@ -715,6 +750,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                 <time className="rounded-full bg-muted/60 px-3 py-1" dateTime={day.key}>{day.relative === "today" ? t("chat.today") : day.relative === "yesterday" ? t("activity.yesterday") : day.label}</time>
               </div>}
               {m.id === unreadMarker && <div data-unread-divider className="my-3 rounded-full bg-muted/70 px-3 py-1.5 text-center text-xs font-medium">Нові повідомлення</div>}
+              {m.systemEvent ? <div data-message-id={m.id} data-receipt-id={!mine ? m.id : undefined} data-receipt-at={!mine ? m.createdAt : undefined} className="my-3 px-8 text-center text-xs text-muted-foreground">{m.content}</div> : <>
               <motion.div
                 data-message-id={m.id}
                 data-receipt-id={!mine && !m.delivery ? m.id : undefined}
@@ -743,7 +779,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                 </label>}
                 {!mine && (
                   <span className="w-7 shrink-0 self-end">
-                    {!grouped && sender && <UserAvatar user={sender} size="sm" showOnline />}
+                    {!grouped && sender && <Link href={`/${sender.username}`} aria-label={`Профіль ${sender.name}`} className="block rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"><UserAvatar user={sender} size="sm" showOnline /></Link>}
                   </span>
                 )}
                 <div
@@ -762,13 +798,14 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                     onHold={()=>setActionMessage(m)} onReply={()=>replyToMessage(m)}
                     className={cn(
                       "chat-bubble group/msg relative min-w-0 max-w-full text-[15px] leading-normal [overflow-wrap:anywhere]",
-                      hasMedia ? "chat-bubble-media p-1" : "px-3 py-2",
-                      mine ? "bubble-me bubble-out" : "bubble-in",
+                      voiceOnly ? "chat-voice-shell" : pollMessage ? "chat-poll-shell px-3 py-2" : hasMedia ? "chat-bubble-media p-1" : "px-3 py-2",
+                      !voiceOnly && !pollMessage && (mine ? "bubble-me bubble-out" : "bubble-in"),
                       highlight === m.id && "ring-2 ring-ring ring-offset-2 ring-offset-background",
                       mine && grouped && "rounded-tr-md",
                       !mine && grouped && "rounded-tl-md",
                     )}
                   >
+                  {m.forwardedFrom && <Link href={`/${m.forwardedFrom.username}`} className="mb-1.5 flex items-center gap-1 text-xs text-muted-foreground hover:underline"><Forward className="size-3"/>Переслано від {m.forwardedFrom.name}</Link>}
                   {m.replyTo &&
                     (() => {
                       const parent = messages.find((x) => x.id === m.replyTo);
@@ -826,7 +863,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                         </button>
                       </div>
                     </div>
-                  ) : (
+                  ) : chatPolls.polls.has(m.id) ? <ChatPoll id={m.id} meId={meId} revision={chatPolls.revision}/> : (
                     <MessageBody
                       content={m.content}
                       attachments={m.attachments}
@@ -865,7 +902,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                     >
                       <CornerUpLeft className="size-3.5" />
                     </button>
-                    {m.senderId === meId && m.content.trim() && !m.id.startsWith("local-") && (
+                    {m.senderId === meId && !pollMessage && m.content.trim() && !m.id.startsWith("local-") && (
                       <button
                         type="button"
                         aria-label={t("chat.edit")}
@@ -911,13 +948,14 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                   <div className={cn("mt-1 flex flex-wrap gap-1", mine && "justify-end")}>
                     {reactions[m.id].map((r) => (
                       <button
-                        key={r.emoji}
+                        key={`${r.emoji}:${reactionPulses[`${m.id}:${r.emoji}`] ?? 0}`}
                         type="button"
                         onClick={() => toggleReaction(m, r.emoji)}
                         aria-pressed={r.mine}
                         className={cn(
                           "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] tabular transition-colors",
                           r.mine ? "border-brand/60 bg-brand/10" : "bg-background hover:bg-subtle",
+                          reactionPulses[`${m.id}:${r.emoji}`] && "chat-reaction-live",
                         )}
                       >
                         {r.emoji} {r.count}
@@ -927,6 +965,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                 )}
                 </div>
               </motion.div>
+              </>}
               </Fragment>
             );
           })}
@@ -988,7 +1027,8 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
               {localFiles.map(file => <span key={file.id} className="relative inline-flex max-w-56 items-center gap-2 rounded-lg border bg-subtle py-1 pr-7 pl-2 text-xs"><FileText className="size-4 shrink-0"/><span className="min-w-0"><span className="block truncate">{file.name}</span><span className="text-muted-foreground">{formatBytes(file.blob.size)}</span></span><button type="button" aria-label={t("chat.removeAttachment")} onClick={() => setLocalFiles(rows => rows.filter(row => row.id !== file.id))} className="absolute top-1 right-1 rounded p-0.5 hover:bg-muted"><X className="size-3"/></button></span>)}
             </div>
           )}
-          <div ref={composerRef} data-chat-composer className="flex w-full min-w-0 items-end gap-2 rounded-xl border bg-subtle p-1.5 pl-2 transition-colors focus-within:border-ring">
+          <div ref={composerRef} data-chat-composer className="relative flex w-full min-w-0 items-end gap-2 rounded-xl border bg-subtle p-1.5 pl-2 transition-colors focus-within:border-ring">
+            {!recording && mentions.menu}
             {recording ? (
               <div className="flex min-h-8 flex-1 items-center gap-3 py-1 text-sm">
                 <span className="relative flex size-2.5">
@@ -1008,7 +1048,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
               </div>
             ) : (
               <>
-                <Button
+                {conversation.group ? <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon-sm" aria-label={t("chat.attach")} className="rounded-lg" disabled={sending || !draftReady}><Paperclip/></Button></DropdownMenuTrigger><DropdownMenuContent side="top" align="start"><DropdownMenuItem disabled={localFiles.length >= 10} onSelect={() => fileRef.current?.click()}><Paperclip/>Файл або фото</DropdownMenuItem><DropdownMenuItem disabled={isMockMode} onSelect={() => setPollOpen(true)}><ListChecks/>Створити опитування</DropdownMenuItem></DropdownMenuContent></DropdownMenu> : <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
@@ -1018,7 +1058,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                   onClick={() => fileRef.current?.click()}
                 >
                   <Paperclip />
-                </Button>
+                </Button>}
                 <input ref={fileRef} type="file" multiple hidden disabled={!draftReady} onChange={onPickFile} />
                 <Button
                   type="button"
@@ -1035,7 +1075,9 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                   value={text}
                   onValueChange={onType}
                   maxLength={4000}
+                  onSelect={() => mentions.update(text)}
                   onKeyDown={(e) => {
+                    if (mentions.onKeyDown(e)) return
                     if (!e.nativeEvent.isComposing && e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
                       void send();
@@ -1065,7 +1107,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
         </form>
       )}
     </div>
-      <MessageActions message={actionMessage} canEdit={Boolean(actionMessage&&actionMessage.senderId===meId&&actionMessage.content.trim()&&!actionMessage.id.startsWith("local-"))} canDelete={Boolean(actionMessage&&canDelete(actionMessage))}
+      <MessageActions message={actionMessage} canEdit={Boolean(actionMessage&&!chatPolls.polls.has(actionMessage.id)&&actionMessage.senderId===meId&&actionMessage.content.trim()&&!actionMessage.id.startsWith("local-"))} canDelete={Boolean(actionMessage&&canDelete(actionMessage))}
         onSelect={() => { if (actionMessage && !actionMessage.delivery) { setSelectionMode(true); setSelectedIds(new Set([actionMessage.id])) } }} onForward={() => { if (actionMessage && !actionMessage.delivery) setForwardIds([actionMessage.id]) }}
         onClose={()=>setActionMessage(null)} onReply={()=>{if(actionMessage)replyToMessage(actionMessage)}} onEdit={()=>{if(actionMessage)beginEdit(actionMessage)}} onDelete={()=>{if(actionMessage)void removeMessage(actionMessage)}} onReact={emoji=>{if(actionMessage)toggleReaction(actionMessage,emoji)}} canPin={canPin} pinned={Boolean(actionMessage && pins.some(pin => pin.id === actionMessage.id))} onPin={()=>{if(actionMessage)void pinMessage(actionMessage,!pins.some(pin=>pin.id===actionMessage.id))}} onSave={!conversation.saved ? ()=>{if(actionMessage)void saveMessage(actionMessage)} : undefined} onRetry={()=>{if(actionMessage)void outbox?.retry(actionMessage.id.slice(6))}} onCancelPending={()=>{if(actionMessage)void outbox?.cancel(actionMessage.id.slice(6))}} />
       <ChatToolsDialog mode={toolMode} onClose={()=>setToolMode(null)} conversation={conversation} conversationId={convId} meId={meId} pins={pins} pinsError={pinsError} canPin={canPin} onJump={message=>void jumpToMessage(message)} onUnpin={message=>void pinMessage(message,false)}/>
@@ -1081,6 +1123,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
           onClose={() => { setInfoOpen(false); infoButtonRef.current?.focus() }}
         />
       )}
+      {pollOpen && <CreateChatPoll open onClose={() => setPollOpen(false)} conversationId={convId} onCreated={() => { chatPolls.refresh(); void returnToLatest() }}/>}
       {storyPeek &&
         (storyPeek.group ? (
           <StoryViewer

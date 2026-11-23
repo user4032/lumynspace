@@ -12,6 +12,7 @@ import { isActive, navItems, withBadges, withMyProfile } from "./nav-items"
 import { useUnreadCounts } from "@/hooks/useUnreadCounts"
 import { useT } from "@/lib/i18n/context"
 import { SidebarPanel } from "./sidebar-controls"
+import { AccountMenu } from "./account-menu"
 
 function ActiveNav() {
   const pathname = usePathname()
@@ -67,9 +68,10 @@ export function Sidebar() {
         </Link>
       </Button>
 
+      <div className="mt-auto md:hidden"><AccountMenu user={me} sidebar /></div>
       <Link
         href={me.username ? `/${me.username}` : "#"}
-        className="mt-auto flex shrink-0 items-center gap-3 rounded-xl p-2 transition-colors hover:bg-subtle"
+        className="mt-auto hidden shrink-0 items-center gap-3 rounded-xl p-2 transition-colors hover:bg-subtle md:flex"
       >
         <UserAvatar user={me} size="md" showOnline />
         <span className="min-w-0 flex-1">

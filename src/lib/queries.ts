@@ -1,5 +1,6 @@
 import "server-only"
 import { articlePlainText } from "@/lib/article-markdown"
+import { mapChatMessage } from "@/lib/chat-message-tools"
 
 import type { ChatAttachment, Community, CommunityRole, Conversation, Notification, Post, Trend, User } from "@/types"
 import type { CommunityMemberRow, CommunityRow, ConversationMemberRow, FeedPostRow, MessageRow, NotificationRow } from "@/types/database"
@@ -363,7 +364,7 @@ export async function listConversations(): Promise<{ meId: string | null; conver
   if (!myRows.length) return { meId: me, conversations: [] }
   const ids = myRows.map((r) => r.conversation_id)
   const [convRes, membersRes, messagesRes, preferencesRes] = await Promise.all([
-    supabase.from("conversations").select("id, is_group, title, created_by, saved_for").in("id", ids),
+    supabase.from("conversations").select("id, is_group, title, created_by, saved_for, description, avatar_url").in("id", ids),
     supabase.from("conversation_members").select("conversation_id, user_id, last_read_at").in("conversation_id", ids).neq("user_id", me),
     supabase
       .from("messages")
@@ -373,7 +374,7 @@ export async function listConversations(): Promise<{ meId: string | null; conver
       .limit(MESSAGES_LIMIT),
     supabase.from("conversation_preferences").select("*").eq("user_id", me).in("conversation_id", ids),
   ])
-  const convs = (convRes.data ?? []) as { id: string; is_group: boolean; title: string | null; created_by: string; saved_for: string | null }[]
+  const convs = (convRes.data ?? []) as { id: string; is_group: boolean; title: string | null; created_by: string; saved_for: string | null; description: string; avatar_url: string | null }[]
   const convById = new Map(convs.map((c) => [c.id, c]))
   const others = (membersRes.data ?? []) as Pick<ConversationMemberRow, "conversation_id" | "user_id" | "last_read_at">[]
   const { data: profRows } = others.length
@@ -390,11 +391,11 @@ export async function listConversations(): Promise<{ meId: string | null; conver
     const messages = msgs
       .filter((m) => m.conversation_id === r.conversation_id)
       .reverse()
-      .map((m) => ({ id: m.id, senderId: m.sender_id, content: m.content, createdAt: m.created_at, attachments: readAttachments(m), replyTo: m.reply_to ?? null, editedAt: m.edited_at ?? null }))
+      .map((m) => ({ ...mapChatMessage(m), attachments: readAttachments(m) }))
     const unread = messages.filter((m) => m.senderId !== me && Date.parse(m.createdAt) > Date.parse(r.last_read_at)).length
     if (conv.saved_for === me) return [{ id: conv.id, user: { ...LIVE_PLACEHOLDER_USER, id: me, username: "", name: "Збережене" }, messages, unread: 0, saved: true, createdBy: me }]
     if (conv.is_group) {
-      return [{ id: r.conversation_id, user: memberUsers[0] ?? LIVE_PLACEHOLDER_USER, messages, unread, lastReadAt: r.last_read_at, createdBy: conv.created_by, group: { title: conv.title ?? "Група", members: memberUsers } }]
+      return [{ id: r.conversation_id, user: memberUsers[0] ?? LIVE_PLACEHOLDER_USER, messages, unread, lastReadAt: r.last_read_at, createdBy: conv.created_by, group: { title: conv.title ?? "Група", members: memberUsers, description: conv.description, avatarUrl: conv.avatar_url } }]
     }
     const user = memberUsers[0]
     if (!user) return []
@@ -447,7 +448,7 @@ export async function getConversationThread(key: string, list: Conversation[]): 
       if (!result.error) { rows = (result.data ?? []).slice(0, MESSAGES_LIMIT); hasMoreBefore = true; hasMoreAfter = (result.data?.length ?? 0) > MESSAGES_LIMIT }
     }
     const messages = (rows as Pick<MessageRow, "id" | "sender_id" | "content" | "created_at" | "reply_to" | "edited_at">[])
-      .map((m) => ({ id: m.id, senderId: m.sender_id, content: m.content, createdAt: m.created_at, attachments: readAttachments(m), replyTo: m.reply_to ?? null, editedAt: m.edited_at ?? null }))
+      .map((m) => ({ ...mapChatMessage(m), attachments: readAttachments(m) }))
     return { ...existing, messages, hasMoreBefore, hasMoreAfter, firstUnread, unread: count.error ? existing.unread : count.count ?? 0 }
   }
   if (UUID_RE.test(key)) return null

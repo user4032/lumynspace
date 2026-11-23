@@ -22,18 +22,19 @@ type FollowRow = { profiles: ProfileRow | ProfileRow[] | null }
 
 export const metadata: Metadata = { title: "Читає" }
 
-export default function FollowingPage({ params }: PageProps<"/[username]/following">) {
+export default function FollowingPage({ params, searchParams }: PageProps<"/[username]/following">) {
   return (
     <Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Завантаження…</div>}>
-      <Following params={params} />
+      <Following params={params} searchParams={searchParams} />
     </Suspense>
   )
 }
 
-async function Following({ params }: { params: PageProps<"/[username]/following">["params"] }) {
+async function Following({ params, searchParams }: Pick<PageProps<"/[username]/following">, "params" | "searchParams">) {
   await connection()
   const { username } = await params
   const handle = decodeURIComponent(username)
+  const fromHome = (await searchParams).from === "home"
 
   if (isMockMode) {
     const user = getUserByUsername(handle)
@@ -42,7 +43,7 @@ async function Following({ params }: { params: PageProps<"/[username]/following"
       .filter((u) => u.id !== user.id)
       .slice(0, 15)
       .map((u) => ({ id: u.id, username: u.username, name: u.name, avatarUrl: u.avatarUrl }))
-    return <List username={handle} users={list} />
+    return <List username={handle} users={list} fromHome={fromHome} />
   }
 
   const supabase = await getSupabaseServerClient()
@@ -57,7 +58,7 @@ async function Following({ params }: { params: PageProps<"/[username]/following"
   if (profile.hide_following && !isMe) {
     return (
       <div className="mx-auto max-w-lg px-4 py-12 text-center">
-        <Link href={`/${handle}`} className="mb-5 inline-flex items-center gap-2 text-sm hover:underline"><ArrowLeft className="size-4" />Повернутися до профілю</Link>
+        <Link href={fromHome ? "/" : `/${handle}`} className="mb-5 inline-flex items-center gap-2 text-sm hover:underline"><ArrowLeft className="size-4" />{fromHome ? "Повернутися до стрічки" : "Повернутися до профілю"}</Link>
         <p className="text-sm text-muted-foreground">Цей користувач приховав список тих, кого читає.</p>
       </div>
     )
@@ -79,13 +80,13 @@ async function Following({ params }: { params: PageProps<"/[username]/following"
       avatarUrl: p.avatar_url ?? undefined,
     }))
 
-  return <List username={handle} users={list} />
+  return <List username={handle} users={list} fromHome={fromHome} />
 }
 
-function List({ username, users }: { username: string; users: ListUser[] }) {
+function List({ username, users, fromHome }: { username: string; users: ListUser[]; fromHome: boolean }) {
   return (
     <div className="mx-auto max-w-lg px-4 py-6">
-      <Link href={`/${username}`} className="mb-5 inline-flex items-center gap-2 rounded text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft className="size-4" />Повернутися до профілю</Link>
+      <Link href={fromHome ? "/" : `/${username}`} className="mb-5 inline-flex items-center gap-2 rounded text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft className="size-4" />{fromHome ? "Повернутися до стрічки" : "Повернутися до профілю"}</Link>
       <h1 className="text-xl font-semibold wrap-anywhere">Читає <Link href={`/${username}`} className="underline-offset-4 hover:underline">@{username}</Link></h1>
       <div className="mt-4 divide-y">
         {users.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">Поки нікого</p>}

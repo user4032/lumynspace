@@ -16,6 +16,7 @@ import { useI18n } from "@/lib/i18n/context"
 import { protectedPostMediaUrl } from "@/lib/media-path"
 import { isPrivatePostMediaEnabled, SUPABASE_URL } from "@/lib/env"
 import { CachedDownload } from "@/components/cached-download"
+import { useAudioEnvelope } from "@/lib/use-audio-envelope"
 
 export function splitLegacy(content: string): { text: string; images: string[] } {
   const {text,images}=splitMessageText(content)
@@ -31,15 +32,6 @@ export function formatVoice(sec?: number) {
   return `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`
 }
 
-function waveform(path: string) {
-  let seed = 0
-  for (let i = 0; i < path.length; i++) seed = (seed * 31 + path.charCodeAt(i)) >>> 0
-  return Array.from({ length: 26 }, () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0
-    return 4 + (seed % 19)
-  })
-}
-
 function VoiceMessage({ path, src, duration: initialDuration }: { path: string; src?: string; duration?: number }) {
   const { t } = useI18n()
   const audioRef = useRef<HTMLAudioElement>(null)
@@ -49,7 +41,7 @@ function VoiceMessage({ path, src, duration: initialDuration }: { path: string; 
   const [rate, setRate] = useState(1)
   const [volume, setVolume] = useState(1)
   const [muted, setMuted] = useState(false)
-  const bars = waveform(path)
+  const { ref: waveformRef, bars } = useAudioEnvelope(path, src)
   const progress = duration > 0 ? Math.min(1, elapsed / duration) : 0
 
   useEffect(() => {
@@ -103,12 +95,13 @@ function VoiceMessage({ path, src, duration: initialDuration }: { path: string; 
   }
 
   return (
-    <div role="region" aria-label={t("chat.audioLabel")} className="chat-attachment flex min-w-0 max-w-full items-center gap-2 rounded-full border bg-background/60 px-2.5 py-1.5 sm:gap-2.5">
+    <div ref={waveformRef} role="region" aria-label={t("chat.audioLabel")} className="chat-attachment flex w-[min(100%,25rem)] min-w-0 max-w-full items-center gap-2 rounded-2xl bg-muted/65 p-3 text-foreground sm:gap-2.5">
       <button
         type="button"
         onClick={() => void togglePlayback()}
         aria-label={t(playing ? "chat.audioPause" : "chat.audioPlay")}
-        className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-brand-foreground transition-transform hover:scale-105"
+        disabled={!src}
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-foreground text-background transition-opacity hover:opacity-80 disabled:opacity-40"
       >
         {playing ? <Pause className="size-4 fill-current" /> : <Play className="ml-0.5 size-4 fill-current" />}
       </button>
@@ -135,14 +128,15 @@ function VoiceMessage({ path, src, duration: initialDuration }: { path: string; 
             if (event.key === "ArrowLeft") audio.currentTime = Math.max(0, audio.currentTime - 5)
             setElapsed(audio.currentTime)
           }}
-          className="flex h-8 min-w-12 flex-1 cursor-pointer items-center gap-[2px] outline-none focus-visible:ring-2 focus-visible:ring-ring/60 sm:min-w-24"
+          className="relative flex h-8 min-w-16 flex-1 cursor-pointer items-center gap-[2px] overflow-hidden rounded outline-none focus-visible:ring-2 focus-visible:ring-ring/60 sm:min-w-24"
         >
+          {!bars.length && <span aria-hidden="true" className="h-0.5 w-full rounded bg-muted-foreground/30"><span className="block h-full bg-foreground" style={{ width: `${progress * 100}%` }}/></span>}
           {bars.map((height, index) => (
             <span
               key={index}
               aria-hidden="true"
-              className={index / bars.length < progress ? "w-1 shrink-0 rounded-full bg-brand" : "w-1 shrink-0 rounded-full bg-muted-foreground/45"}
-              style={{ height }}
+              className={index / bars.length < progress ? "min-w-px flex-1 rounded-full bg-foreground" : "min-w-px flex-1 rounded-full bg-muted-foreground/35"}
+              style={{ height: 3 + height * 25 }}
             />
           ))}
         </div>

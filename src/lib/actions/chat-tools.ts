@@ -186,7 +186,7 @@ export async function forwardSelectedMessages(conversationId: string, ids: strin
     try {
       const copied = await copyChatMessage(client, mapChatMessage(row as unknown as Record<string, unknown>), { conversationId, senderId: row.sender_id }, { conversationId: targetId, ownerId: source.me }, request, "forward")
       if (!copied.ok) { result.failed.push({ id, error: copied.error }); continue }
-      const sent = await sendMessage(targetId, copied.data.content, copied.data.attachments, null, null, request, source.me)
+      const sent = await sendMessage(targetId, copied.data.content, copied.data.attachments, null, null, request, source.me, id)
       if (sent.ok) result.completed.push(id); else result.failed.push({ id, error: sent.error })
     } catch { result.failed.push({ id, error: "Перевірте з’єднання та повторіть" }) }
   }

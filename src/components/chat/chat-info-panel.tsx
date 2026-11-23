@@ -1,6 +1,7 @@
 "use client"
 
 import { ProfileBio } from "@/components/profile/profile-bio"
+import { EditGroupDialog } from "./edit-group-dialog"
 import { profileThemeVars } from "@/lib/profile-theme"
 
 import Link from "next/link"
@@ -49,6 +50,7 @@ export function ChatInfoPanel({
   const now = useNow()
   const { block } = useModeration()
   const [reportOpen, setReportOpen] = useState(false)
+  const [editGroupOpen, setEditGroupOpen] = useState(false)
   const [mutual, setMutual] = useState<number | null>(null)
   const [muted, setMuted] = useState<boolean | null>(null)
   const saved = /^[0-9a-f-]{36}$/i.test(convId)
@@ -167,11 +169,12 @@ export function ChatInfoPanel({
           </Button>
         </div>
         <div className="flex flex-col items-center gap-1 px-4 pt-6 text-center">
-          <span className="grid size-16 place-items-center rounded-full border bg-subtle">
-            <Users2 className="size-7 text-muted-foreground" />
-          </span>
+          {conversation.group.avatarUrl ? <UserAvatar user={{ username: conversation.group.title, name: conversation.group.title, avatarUrl: conversation.group.avatarUrl }} size="lg" className="size-16"/> : <span className="grid size-16 place-items-center rounded-full bg-subtle"><Users2 className="size-7 text-muted-foreground"/></span>}
           <p className="mt-2 font-semibold">{conversation.group.title}</p>
           <p className="text-sm text-muted-foreground">{t("chat.members", { count: conversation.group.members.length + 1 })}</p>
+          {conversation.group.description && <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]">{conversation.group.description}</p>}
+          {isCreator && <Button type="button" variant="ghost" size="sm" onClick={() => setEditGroupOpen(true)}>Редагувати групу</Button>}
+          {editGroupOpen && <EditGroupDialog conversation={conversation} onClose={() => setEditGroupOpen(false)}/>}
         </div>
         <section className="mt-6 border-t px-2 py-3">
           <div className="flex items-center justify-between px-2">

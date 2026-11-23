@@ -25,6 +25,7 @@ import { NewMessageDialog } from "./new-message-dialog"
 import { useI18n } from "@/lib/i18n/context"
 
 function ConversationAvatar({ c }: { c: Conversation }) {
+  if (c.group?.avatarUrl) return <UserAvatar user={{ username: c.group.title, name: c.group.title, avatarUrl: c.group.avatarUrl }} size="lg"/>
   if (c.group)
     return (
       <span className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-full border bg-subtle">
