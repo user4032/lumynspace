@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { motion } from "framer-motion"
-import { ArrowRight, Bookmark, Check, FolderKanban, Home, Loader2, MessageCircle, Timer, X } from "lucide-react"
+import { ArrowRight, ArrowRightFromLine, Bookmark, CalendarClock, Check, FolderKanban, Home, Loader2, MessageCircle, Music2, QrCode, Timer, X } from "lucide-react"
 import { Logo } from "@/components/logo"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -16,6 +16,8 @@ import { GLOW } from "@/lib/glow"
 import { PublicAccountProvider, usePublicAccount } from "@/components/public-account"
 import { PublicHeader } from "@/components/public-header"
 import { useSurfaceMotion } from "@/hooks/use-surface-motion"
+import { PostCard } from "@/components/feed/post-card"
+import type { Post } from "@/types"
 
 const HANDLE_RE = /^[a-z0-9_]{3,24}$/
 
@@ -98,34 +100,28 @@ const HERO = [
 ]
 
 function HeroPreview() {
-  const [lit, setLit] = useState<string[]>([])
-  const [permanent, setPermanent] = useState<string[]>(HERO.filter(post => post.lights >= GLOW.permanentAt).map(post => post.handle))
-  return (
-    <figure data-surface-reveal className="welcome-preview" aria-label="Приклад стрічки Lumyn">
-      <div className="welcome-preview-frame"><div className="welcome-preview-window">
-        <div className="welcome-preview-toolbar"><Logo/><span>Демонстрація стрічки</span><Link href="/demo">Спробувати <ArrowRight aria-hidden/></Link></div>
-        <div className="welcome-preview-body">
-          <aside className="welcome-preview-rail" aria-hidden="true">
-            <div className="welcome-preview-nav"><span className="is-current"><Home/>Головна</span><span><MessageCircle/>Повідомлення</span><span><FolderKanban/>Проєкти</span><span><Bookmark/>Збережені</span></div>
-            <div className="welcome-preview-note"><SparkIcon filled/><h3>Світло замість лайків</h3><p>Подякуйте автору за думку, яку хочеться підтримати.</p></div>
-          </aside>
-          <div className="welcome-preview-feed">
-            <div className="welcome-preview-feed-heading"><span>Підписки</span><span>Ваше коло, у вашому темпі</span></div>
-            {HERO.map(c => <article key={c.handle} className="welcome-preview-post">
-              <div className="welcome-preview-author"><span className="welcome-preview-avatar" style={{background:c.hue}} aria-hidden>{c.name[0]}</span><div><h3>{c.name}</h3><span>@{c.handle}</span></div><span className="welcome-preview-time">{permanent.includes(c.handle) ? "Постійний допис" : c.hours}</span></div>
-              <p>{c.text}</p>
-              <LightButton lit={lit.includes(c.handle)} count={c.lights + Number(lit.includes(c.handle))} onToggle={() => {
-                const adding = !lit.includes(c.handle)
-                setLit(list => list.includes(c.handle) ? list.filter(handle => handle !== c.handle) : [...list,c.handle])
-                if (adding && c.lights + 1 >= GLOW.permanentAt) setPermanent(list => list.includes(c.handle) ? list : [...list,c.handle])
-              }}/>
-            </article>)}
-          </div>
+  const examples: Post[] = HERO.map((example, index) => ({
+    id: "welcome-example-" + example.handle,
+    author: { id: "welcome-author-" + example.handle, username: example.handle, name: example.name, bio: "", status: "", joinedAt: "2026-01-01T12:00:00.000Z", followers: 0, following: 0, postsCount: 0, accentColor: example.hue },
+    content: example.text, media: [], createdAt: "2026-11-23T12:" + String(12 + index * 8).padStart(2,"0") + ":00.000Z",
+    lights: example.lights, lit: false, replies: index + 2, reposts: index, reposted: false, mode: "permanent", audience: "public",
+  }))
+  return <figure data-surface-reveal className="welcome-preview" aria-label="Приклад справжніх карток стрічки Lumyn">
+    <div className="welcome-preview-frame"><div className="welcome-preview-window">
+      <div className="welcome-preview-toolbar"><Logo/><span>Стрічка Lumyn</span><Link href="/demo">Спробувати <ArrowRight aria-hidden/></Link></div>
+      <div className="welcome-preview-body">
+        <aside className="welcome-preview-rail" aria-hidden="true">
+          <div className="welcome-preview-nav"><span className="is-current"><Home/>Головна</span><span><MessageCircle/>Повідомлення</span><span><FolderKanban/>Проєкти</span><span><Bookmark/>Збережені</span></div>
+          <div className="welcome-preview-note"><SparkIcon filled/><h3>Світло замість лайків</h3><p>Подякуйте автору за думку, яку хочеться підтримати.</p></div>
+        </aside>
+        <div className="welcome-preview-feed">
+          <div className="welcome-preview-feed-heading"><span>Підписки</span><span>Ваше коло, у вашому темпі</span></div>
+          <div inert className="welcome-real-feed" aria-hidden="true">{examples.map(post => <PostCard key={post.id} post={post}/>)}</div>
         </div>
-      </div></div>
-      <figcaption>Приклади дописів · спробуйте дати світло — це лише демо</figcaption>
-    </figure>
-  )
+      </div>
+    </div></div>
+    <figcaption>Справжні картки стрічки · демонстраційні дописи</figcaption>
+  </figure>
 }
 
 function Waitlist() {
@@ -234,6 +230,23 @@ function Waitlist() {
   )
 }
 
+function WelcomeFeatures() {
+  const account = usePublicAccount()
+  const features = [
+    { icon: ArrowRightFromLine, title: "Ваші дописи з X — із вами", text: "Перенесіть до 25 текстових дописів із власного архіву X. Перегляньте дописи перед імпортом — пароль від X не потрібен.", href: "/settings/privacy#x-import", action: "Перенести дописи" },
+    { icon: Music2, title: "Spotify у вашому профілі", text: "Покажіть, що зараз слухаєте. Підключіть Spotify до Last.fm і додайте свій нік Last.fm у налаштуваннях Lumyn.", href: "/settings#style", action: "Налаштувати музику" },
+    { icon: CalendarClock, title: "Публікуйте, коли зручно", text: "Збережіть думку в чернетках, поверніться до неї пізніше або заплануйте час публікації.", href: "/projects/drafts", action: "Відкрити чернетки" },
+    { icon: QrCode, title: "Вхід через телефон", text: "Скануйте QR-код і підтверджуйте вхід з акаунта на телефоні. Новий пристрій з’явиться у вашому списку сесій.", href: "/settings/devices", action: "Переглянути пристрої" },
+  ]
+  return <section data-surface-reveal className="welcome-features" aria-labelledby="welcome-features-title">
+    <div className="welcome-feature-heading"><SectionLabel>Уже в Lumyn</SectionLabel><h2 id="welcome-features-title">Дописи, музика й трохи більше</h2></div>
+    <div className="welcome-feature-grid">{features.map(feature => <article key={feature.href} className="welcome-feature">
+      <feature.icon aria-hidden/><h3>{feature.title}</h3><p>{feature.text}</p>
+      <Link href={account.status === "signed-in" ? feature.href : `/login?next=${encodeURIComponent(feature.href)}`}>{feature.action}<ArrowRight aria-hidden/></Link>
+    </article>)}</div>
+  </section>
+}
+
 export function LandingView() {
   return <PublicAccountProvider><LandingContent /></PublicAccountProvider>
 }
@@ -315,6 +328,8 @@ export function LandingContent() {
         </div>
         <TunerDemo />
       </section>
+
+      <WelcomeFeatures/>
 
       <section data-surface-reveal className="welcome-join">
         {account.status === "guest" && <Waitlist />}
