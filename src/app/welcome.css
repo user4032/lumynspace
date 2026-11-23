@@ -46,18 +46,6 @@
 .welcome-detail h2 { font-size: 36px; line-height: 1.15; font-weight: 500; letter-spacing: -.035em; }
 .welcome-detail > div > p:not(.welcome-section-label) { font-size: 15px; line-height: 1.8; }
 .welcome-demo { padding: 24px; border-radius: 20px; border-color: var(--welcome-edge); box-shadow: none; }
-.welcome-features { max-width: 1184px; margin: 88px auto; padding-inline: 32px; }
-.welcome-feature-heading { margin-bottom: 32px; }
-.welcome-feature-heading h2 { margin-top: 12px; font-size: 36px; font-weight: 500; letter-spacing: -.035em; line-height: 1.2; }
-.welcome-feature-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
-.welcome-feature { display: flex; flex-direction: column; align-items: start; padding: 32px; border-radius: 24px; background: var(--welcome-surface); }
-.welcome-feature > svg { width: 24px; height: 24px; margin-bottom: 24px; stroke-width: 1.5; color: var(--muted-foreground); }
-.welcome-feature h3 { font-size: 18px; font-weight: 500; line-height: 1.5; }
-.welcome-feature p { max-width: 440px; margin: 12px 0 24px; color: var(--muted-foreground); font-size: 14px; line-height: 1.8; }
-.welcome-feature > a { display: inline-flex; align-items: center; gap: 8px; margin-top: auto; padding-block: 4px; border-radius: 4px; font-size: 13px; font-weight: 500; }
-.welcome-feature > a svg { width: 14px; height: 14px; }
-.welcome-feature > a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.welcome-feature > a:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
 .welcome-join { max-width: 760px; margin: 88px auto 96px; padding-inline: 32px; }
 .welcome-join form { padding: 32px; border-color: var(--welcome-edge); border-radius: 24px; scroll-margin-top: 88px; }
 .welcome-join form h2 { font-size: 28px; line-height: 1.25; font-weight: 500; }
@@ -84,10 +72,6 @@
   .welcome-detail h2 { font-size: 28px; }
   .welcome-detail > div > p:not(.welcome-section-label) { font-size: 14px; }
   .welcome-demo { padding: 20px; }
-  .welcome-features { margin-block: 56px; padding-inline: 20px; }
-  .welcome-feature-heading h2 { font-size: 28px; }
-  .welcome-feature-grid { grid-template-columns: minmax(0,1fr); gap: 16px; }
-  .welcome-feature { padding: 24px; }
   .welcome-join { margin-block: 56px 64px; padding-inline: 20px; }
   .welcome-join form { padding: 24px; }
   .welcome-join form h2 { font-size: 24px; }

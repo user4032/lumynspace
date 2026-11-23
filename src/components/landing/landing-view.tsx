@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { motion } from "framer-motion"
-import { ArrowRight, ArrowRightFromLine, Bookmark, CalendarClock, Check, FolderKanban, Home, Loader2, MessageCircle, Music2, QrCode, Timer, X } from "lucide-react"
+import { ArrowRight, Bookmark, Check, ChevronDown, FolderKanban, Home, Loader2, MessageCircle, Timer, X } from "lucide-react"
 import { Logo } from "@/components/logo"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -18,6 +18,7 @@ import { PublicHeader } from "@/components/public-header"
 import { useSurfaceMotion } from "@/hooks/use-surface-motion"
 import { PostCard } from "@/components/feed/post-card"
 import type { Post } from "@/types"
+import { WelcomeShowcase, WelcomeComparisons, WelcomeFaq } from "./welcome-showcase"
 
 const HANDLE_RE = /^[a-z0-9_]{3,24}$/
 
@@ -230,23 +231,6 @@ function Waitlist() {
   )
 }
 
-function WelcomeFeatures() {
-  const account = usePublicAccount()
-  const features = [
-    { icon: ArrowRightFromLine, title: "Ваші дописи з X — із вами", text: "Перенесіть до 25 текстових дописів із власного архіву X. Перегляньте дописи перед імпортом — пароль від X не потрібен.", href: "/settings/privacy#x-import", action: "Перенести дописи" },
-    { icon: Music2, title: "Spotify у вашому профілі", text: "Покажіть, що зараз слухаєте. Підключіть Spotify до Last.fm і додайте свій нік Last.fm у налаштуваннях Lumyn.", href: "/settings#style", action: "Налаштувати музику" },
-    { icon: CalendarClock, title: "Публікуйте, коли зручно", text: "Збережіть думку в чернетках, поверніться до неї пізніше або заплануйте час публікації.", href: "/projects/drafts", action: "Відкрити чернетки" },
-    { icon: QrCode, title: "Вхід через телефон", text: "Скануйте QR-код і підтверджуйте вхід з акаунта на телефоні. Новий пристрій з’явиться у вашому списку сесій.", href: "/settings/devices", action: "Переглянути пристрої" },
-  ]
-  return <section data-surface-reveal className="welcome-features" aria-labelledby="welcome-features-title">
-    <div className="welcome-feature-heading"><SectionLabel>Уже в Lumyn</SectionLabel><h2 id="welcome-features-title">Дописи, музика й трохи більше</h2></div>
-    <div className="welcome-feature-grid">{features.map(feature => <article key={feature.href} className="welcome-feature">
-      <feature.icon aria-hidden/><h3>{feature.title}</h3><p>{feature.text}</p>
-      <Link href={account.status === "signed-in" ? feature.href : `/login?next=${encodeURIComponent(feature.href)}`}>{feature.action}<ArrowRight aria-hidden/></Link>
-    </article>)}</div>
-  </section>
-}
-
 export function LandingView() {
   return <PublicAccountProvider><LandingContent /></PublicAccountProvider>
 }
@@ -287,6 +271,7 @@ export function LandingContent() {
             </Button>
             </>}
           </div>
+          <nav className="welcome-jumps" aria-label="Можливості Lumyn">{[["#welcome-x","Імпорт з X"],["#welcome-music","Spotify"],["#welcome-drafts","Чернетки"],["#welcome-devices","QR-вхід"],["#welcome-compare","Порівняти"]].map(([href,label]) => <a key={href} href={href}>{label}<ChevronDown aria-hidden/></a>)}</nav>
         </div>
         <HeroPreview />
       </section>
@@ -307,29 +292,9 @@ export function LandingContent() {
         ))}
       </section>
 
-      <section data-surface-reveal className="welcome-detail">
-        <div>
-          <SectionLabel>Світло</SectionLabel>
-          <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">Допис, який дихає</h2>
-          <p className="mt-3 text-muted-foreground">
-            Ваші проєкти, запитання й нотатки зберігаються постійно. Для короткої думки можна окремо обрати Glow: тимчасовий допис на 24 години, життя якого продовжує світло. Вибір формату — за вами.
-          </p>
-        </div>
-        <GlowDemo />
-      </section>
-
-      <section data-surface-reveal className="welcome-detail">
-        <div className="lg:order-2">
-          <SectionLabel>Тюнер</SectionLabel>
-          <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">Ви вирішуєте, що бачити</h2>
-          <p className="mt-3 text-muted-foreground">
-            У «Для тебе» можна змінити баланс знайомих і нових авторів. За замовчуванням є стрічка «Підписки» з дописами тих, кого ви читаєте, та проєктів, за якими стежите, у хронологічному порядку. Наступні дописи завантажуються за вашим натисканням.
-          </p>
-        </div>
-        <TunerDemo />
-      </section>
-
-      <WelcomeFeatures/>
+      <WelcomeShowcase/>
+      <WelcomeComparisons glow={<GlowDemo/>} tuner={<TunerDemo/>}/>
+      <WelcomeFaq/>
 
       <section data-surface-reveal className="welcome-join">
         {account.status === "guest" && <Waitlist />}

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react"
 import Link from "next/link"
 import { ChevronDown, PenSquare, ArrowUpRight } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -21,15 +21,43 @@ const groups = [
 
 export function DesktopMenu() {
   const [open,setOpen] = useState(false)
+  const content = useRef<HTMLDivElement>(null)
+  const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const openedByHover = useRef(false)
+  const skipRestoreFocus = useRef(false)
+  const clearTimers = useCallback(() => {
+    if (openTimer.current) clearTimeout(openTimer.current)
+    if (closeTimer.current) clearTimeout(closeTimer.current)
+    openTimer.current = closeTimer.current = null
+  }, [])
+  useEffect(() => clearTimers, [clearTimers])
+  const changeOpen = (next: boolean) => { clearTimers(); openedByHover.current = false; if (next) skipRestoreFocus.current = false; setOpen(next) }
+  const enterTrigger = (event: PointerEvent) => {
+    if (event.pointerType !== "mouse" || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return
+    clearTimers()
+    if (open) return
+    openTimer.current = setTimeout(() => { skipRestoreFocus.current = false; openedByHover.current = true; setOpen(true) }, 120)
+  }
+  const leaveHover = () => {
+    clearTimers()
+    if (!openedByHover.current) return
+    closeTimer.current = setTimeout(() => {
+      if (content.current?.contains(document.activeElement)) return
+      openedByHover.current = false
+      skipRestoreFocus.current = true
+      setOpen(false)
+    }, 220)
+  }
   const trigger=useDesktopNavigationTrigger()
   const me = useMe(), pathname = usePathname(), t = useT(), unread = useUnreadCounts(pathname)
   const items = withBadges(withMyProfile(navItems,me.username),unread)
   return <div className="hidden lg:block desktop-navigation">
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger ref={trigger} aria-label="Меню Lumyn" className="group inline-flex h-10 items-center gap-3 rounded-xl px-2 outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring" data-desktop-menu-trigger>
+    <Popover open={open} onOpenChange={changeOpen}>
+      <PopoverTrigger ref={trigger} aria-label="Меню Lumyn" onPointerEnter={enterTrigger} onPointerLeave={leaveHover} onPointerDown={() => { clearTimers(); openedByHover.current = false }} onKeyDown={() => { clearTimers(); openedByHover.current = false }} className="group inline-flex h-10 items-center gap-3 rounded-xl px-2 outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring" data-desktop-menu-trigger>
         <Logo /><ChevronDown aria-hidden className={cn("size-3.5 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",open&&"rotate-180")} />
       </PopoverTrigger>
-      <PopoverContent align="start" sideOffset={14} className="lumyn-mega-menu max-h-(--radix-popover-content-available-height) w-[660px] max-w-[calc(100vw-32px)] gap-0 overflow-x-hidden overflow-y-auto overscroll-contain rounded-3xl border border-white/10 p-0 shadow-2xl" aria-label="Розділи Lumyn" onClick={event=>{if((event.target as Element).closest("a[href]"))setOpen(false)}}>
+      <PopoverContent ref={content} align="start" sideOffset={14} onPointerEnter={clearTimers} onPointerLeave={leaveHover} onOpenAutoFocus={event => { if (openedByHover.current) event.preventDefault() }} onCloseAutoFocus={event => { if (skipRestoreFocus.current) { event.preventDefault(); skipRestoreFocus.current = false } }} className="lumyn-mega-menu max-h-(--radix-popover-content-available-height) w-[660px] max-w-[calc(100vw-32px)] gap-0 overflow-x-hidden overflow-y-auto overscroll-contain rounded-3xl border border-white/10 p-0 shadow-2xl" aria-label="Розділи Lumyn" onClick={event=>{if((event.target as Element).closest("a[href]"))changeOpen(false)}}>
         <nav aria-label={t("nav.mainAria")} className="grid grid-cols-2">
           <div className="border-r border-foreground/10">
             {[groups[0],groups[2]].map(group=><MenuGroup key={group.title} group={group} items={items} pathname={pathname} />)}

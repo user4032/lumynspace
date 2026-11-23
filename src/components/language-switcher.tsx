@@ -1,14 +1,15 @@
 "use client"
 
-import { Check, Globe } from "lucide-react"
+import { Check, ChevronDown, Globe } from "lucide-react"
 import { toast } from "sonner"
-import { LOCALES, LOCALE_LABELS, LOCALE_SHORT } from "@/lib/i18n/config"
+import { isLocale, LOCALES, LOCALE_LABELS, LOCALE_SHORT } from "@/lib/i18n/config"
 import { useI18n } from "@/lib/i18n/context"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -68,26 +69,28 @@ export function LanguageSwitcher({
         <Button
           variant="ghost"
           size="icon-sm"
-          className={className}
+          className={cn("language-trigger rounded-full sm:w-auto sm:gap-1.5 sm:px-2.5", className)}
           aria-label={t("language.switchAria")}
         >
-          <Globe />
-          <span className="sr-only">{LOCALE_SHORT[locale]}</span>
+          <Globe aria-hidden/>
+          <span className="hidden text-xs font-medium sm:inline" aria-hidden>{LOCALE_SHORT[locale]}</span>
+          <ChevronDown aria-hidden className="language-chevron hidden size-3 sm:block"/>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44">
+      <DropdownMenuContent align="end" sideOffset={10} className="language-menu w-48 rounded-2xl p-1.5">
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
           {t("common.language")}
         </DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={locale} onValueChange={value => { if (isLocale(value)) choose(value) }} aria-label={t("language.switchAria")}>
         {LOCALES.map((code) => (
-          <DropdownMenuItem key={code} onSelect={() => choose(code)} className="gap-2">
-            <span className="w-6 font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
+          <DropdownMenuRadioItem key={code} value={code} className="min-h-10 gap-3 rounded-xl px-3">
+            <span className="w-5 text-[11px] text-muted-foreground">
               {LOCALE_SHORT[code]}
             </span>
             <span className="flex-1">{LOCALE_LABELS[code]}</span>
-            {code === locale && <Check className="size-3.5 text-brand" />}
-          </DropdownMenuItem>
+          </DropdownMenuRadioItem>
         ))}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )
