@@ -1,0 +1,115 @@
+/* Музичний віджет профілю: обкладинка заливає ліву частину й розчиняється в тексті */
+.music-now-link { display: block; border-radius: 16px; text-decoration: none; }
+.music-now-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+
+.music-now-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: 112px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.music-now-link:hover .music-now-card { border-color: color-mix(in srgb, var(--foreground) 24%, var(--border)); }
+
+.music-now-art { position: absolute; inset: 0 auto 0 0; z-index: -1; width: 80%; }
+
+.music-now-art-img,
+.music-now-art-fallback {
+  width: 100%;
+  height: 100%;
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 36%, transparent 92%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 36%, transparent 92%);
+}
+
+.music-now-art-img {
+  display: block;
+  object-fit: cover;
+  object-position: left center;
+}
+
+.music-now-art-fallback {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent-user, #609b8b), color-mix(in oklab, var(--accent-user, #609b8b) 35%, #000));
+}
+
+.music-now-art-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 34%, color-mix(in srgb, var(--card) 58%, transparent) 62%, var(--card) 100%);
+}
+
+.music-now-content {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  margin-left: 40%;
+  padding: 18px 40px 18px 4px;
+}
+
+.music-now-artist {
+  display: block;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--muted-foreground) 88%, var(--foreground));
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.music-now-title {
+  display: block;
+  overflow: hidden;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.music-now-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  line-height: 1;
+}
+
+.music-now-pulse {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #ef4444;
+  animation: music-now-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes music-now-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .45; transform: scale(.75); }
+}
+
+@media (max-width: 420px) {
+  .music-now-content { margin-left: 34%; padding-right: 32px; }
+  .music-now-art { width: 84%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-now-pulse { animation: none; }
+}

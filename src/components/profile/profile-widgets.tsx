@@ -2,11 +2,11 @@
 
 import Link from "next/link"
 import { motion, useReducedMotion } from "framer-motion"
-import { Music2 } from "lucide-react"
 import type { User } from "@/types"
 import { UserAvatar } from "@/components/user-avatar"
 import { users, currentUser } from "@/lib/mock-data"
 import { isMockMode } from "@/lib/env"
+import { MusicNowCard } from "./music-now-card"
 
 const byId = new Map<string, User>(isMockMode ? [currentUser, ...users].map((u) => [u.id, u]) : [])
 export const resolveUsers = (ids: string[] | undefined, pool: User[] = []) => {
@@ -49,24 +49,5 @@ export function TopFour({ ids, pool }: { ids?: string[]; pool?: User[] }) {
 
 export function NowPlaying({ track }: { track?: { title: string; artist: string } | null }) {
   if (!track?.title) return null
-  return (
-    <section className="flex items-center gap-3 rounded-xl border bg-card/60 p-3">
-      <span
-        className="grid size-12 shrink-0 place-items-center rounded-lg"
-        style={{ background: "linear-gradient(135deg, var(--accent-user), color-mix(in oklab, var(--accent-user) 35%, #000))" }}
-      >
-        <Music2 className="size-5 text-white" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[11px] text-muted-foreground">Зараз грає</span>
-        <span className="block truncate text-sm font-medium">{track.title}</span>
-        <span className="block truncate text-xs text-muted-foreground">{track.artist}</span>
-      </span>
-      <span className="eq flex h-5 items-end gap-[3px]" aria-hidden>
-        {[0, 1, 2, 3].map((i) => (
-          <span key={i} className="w-[3px] rounded-full bg-[var(--accent-user)]" style={{ animationDelay: `${-i * 0.27}s` }} />
-        ))}
-      </span>
-    </section>
-  )
+  return <MusicNowCard title={track.title} artist={track.artist} />
 }

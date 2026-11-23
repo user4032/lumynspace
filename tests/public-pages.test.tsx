@@ -30,6 +30,8 @@ test("welcome keeps its return action in the body; informational pages retain he
   assert.match(html, /href="\/settings\/privacy#x-import"/)
   assert.match(html, /href="\/settings#style"/)
   assert.match(html, /Spotify до Last.fm/)
+  assert.match(html, /welcome-import-source/)
+  assert.match(html, /welcome-source-logo/)
   assert.doesNotMatch(html, /«Коло»|майже назавжди/)
   const guest = render({ status: "guest", user: null, email: "" })
   assert.match(guest, /href="\/login"/)

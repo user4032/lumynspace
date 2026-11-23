@@ -10,11 +10,17 @@ import { Button } from "@/components/ui/button"
 import { usePublicAccount } from "@/components/public-account"
 import { useT } from "@/lib/i18n/context"
 import { LogoMark } from "@/components/logo"
+import { XLogo } from "@/components/icons"
 import type { Post, User } from "@/types"
 
 function FeatureLink({ href, children }: { href: string; children: ReactNode }) {
   const account = usePublicAccount()
   return <Link className="welcome-story-link" href={account.status === "signed-in" ? href : `/login?next=${encodeURIComponent(href)}`}>{children}<ArrowRight aria-hidden/></Link>
+}
+
+function XSourceLabel({ label }: { label: string }) {
+  const [before, after = ""] = label.split("X")
+  return <>{before}<XLogo className="welcome-source-logo" /><span className="sr-only">X</span>{after}</>
 }
 
 function ImportScene() {
@@ -25,14 +31,14 @@ function ImportScene() {
   return <div className="welcome-scene welcome-import-scene" data-import-scene>
     <div className="welcome-scene-toolbar"><FileJson aria-hidden/><span>{t("welcome.import.toolbar")}</span><span className="welcome-example-label">{t("welcome.example")}</span></div>
     <div className="welcome-scene-switch" aria-label={t("welcome.import.switchAria")}>
-      <button type="button" aria-pressed={!after} onClick={() => setAfter(false)}>{t("welcome.import.archive")}</button>
+      <button type="button" aria-pressed={!after} onClick={() => setAfter(false)}><XSourceLabel label={t("welcome.import.archive")} /></button>
       <button type="button" aria-pressed={after} onClick={() => setAfter(true)}>{t("welcome.import.lumyn")}</button>
     </div>
     <div className="welcome-import-content" data-import-result>
       {after ? <div key="lumyn" data-surface-reveal><div className="welcome-import-result"><Check aria-hidden/>{t("welcome.import.result")}</div><div inert aria-hidden="true"><PostCard post={example}/></div></div> : <div key="archive" data-surface-reveal>
         <div className="welcome-archive-file"><FileJson aria-hidden/><div><strong>tweets.js</strong><span>{t("welcome.import.file")}</span></div><Check aria-hidden/></div>
         <blockquote>{example.content}</blockquote>
-        <div className="welcome-import-path"><span>X</span><ArrowRight aria-hidden/><LogoMark/><span>Lumyn</span></div>
+        <div className="welcome-import-path"><span className="welcome-import-source"><XLogo /><span className="sr-only">X</span></span><ArrowRight aria-hidden/><LogoMark/><span>Lumyn</span></div>
       </div>}
     </div>
     <p className="welcome-scene-caption">{t("welcome.import.caption")}</p>

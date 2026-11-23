@@ -1,14 +1,27 @@
 "use client"
 
 import { useEffect, useState, type ReactNode } from "react"
-import { Music2 } from "lucide-react"
+import { useT } from "@/lib/i18n/context"
+import { MusicNowCard } from "./music-now-card"
 
-type Track = { title: string; artist: string; url?: string; image?: string | null }
+type Track = { title: string; artist: string; url?: string; image?: string | null; since: number }
+type State = { track: Track | null; now: number }
 
 const POLL_MS = 30_000
 
+export function formatElapsed(seconds: number) {
+  const safe = Math.max(0, Math.floor(seconds))
+  const hours = Math.floor(safe / 3600)
+  const minutes = Math.floor((safe % 3600) / 60)
+  const rest = safe % 60
+  return hours
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`
+    : `${minutes}:${String(rest).padStart(2, "0")}`
+}
+
 export function LastfmNow({ handle, fallback }: { handle: string; fallback?: ReactNode }) {
-  const [track, setTrack] = useState<Track | null>(null)
+  const t = useT()
+  const [state, setState] = useState<State>({ track: null, now: 0 })
 
   useEffect(() => {
     let cancelled = false
@@ -17,9 +30,26 @@ export function LastfmNow({ handle, fallback }: { handle: string; fallback?: Rea
         const res = await fetch(`/api/lastfm/now?u=${encodeURIComponent(handle)}`, { cache: "no-store" })
         if (!res.ok) throw new Error(String(res.status))
         const d = await res.json()
-        if (!cancelled) setTrack(d.playing ? { title: d.title, artist: d.artist, url: d.url, image: d.image } : null)
+        if (cancelled) return
+        setState(prev => {
+          if (!d.playing || typeof d.title !== "string") return { ...prev, track: null }
+          const same = Boolean(
+            prev.track && prev.track.url === d.url && prev.track.title === d.title && prev.track.artist === d.artist
+          )
+          const stamp = Date.now()
+          return {
+            now: same ? prev.now : stamp,
+            track: {
+              title: d.title,
+              artist: typeof d.artist === "string" ? d.artist : "",
+              url: typeof d.url === "string" ? d.url : undefined,
+              image: typeof d.image === "string" ? d.image : null,
+              since: same ? prev.track!.since : stamp,
+            },
+          }
+        })
       } catch {
-        if (!cancelled) setTrack(null)
+        if (!cancelled) setState(prev => ({ ...prev, track: null }))
       }
     }
     void load()
@@ -30,30 +60,23 @@ export function LastfmNow({ handle, fallback }: { handle: string; fallback?: Rea
     }
   }, [handle])
 
-  if (!track) return <>{fallback ?? null}</>
+  const since = state.track?.since
+  useEffect(() => {
+    if (!since) return
+    const id = setInterval(() => setState(prev => ({ ...prev, now: Date.now() })), 1000)
+    return () => clearInterval(id)
+  }, [since])
+
+  if (!state.track) return <>{fallback ?? null}</>
 
   return (
-    <a
-      href={track.url}
-      target="_blank"
-      rel="noreferrer"
-      className="flex items-center gap-3 rounded-xl border bg-card/60 p-3 transition-colors hover:bg-muted/50"
-    >
-      {track.image ? (
-        // eslint-disable-next-line @next/next/no-img-element -- обкладинка з Last.fm
-        <img src={track.image} alt="" className="size-12 rounded-lg object-cover" />
-      ) : (
-        <span className="grid size-12 place-items-center rounded-lg bg-muted">
-          <Music2 className="size-5" />
-        </span>
-      )}
-      <div className="min-w-0">
-        <p className="flex items-center gap-1.5 text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
-          <span className="size-1.5 animate-pulse rounded-full bg-red-500" /> Зараз грає · Last.fm
-        </p>
-        <p className="truncate text-sm font-medium">{track.title}</p>
-        <p className="truncate text-xs text-muted-foreground">{track.artist}</p>
-      </div>
-    </a>
+    <MusicNowCard
+      title={state.track.title}
+      artist={state.track.artist}
+      image={state.track.image}
+      href={state.track.url}
+      elapsed={formatElapsed((state.now - state.track.since) / 1000)}
+      elapsedLabel={t("profile.music.elapsed")}
+    />
   )
 }
