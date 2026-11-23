@@ -1,5 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import { readFile } from "node:fs/promises"
 import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { profileWebsite } from "../src/lib/profile-details"
@@ -26,7 +27,7 @@ test("the top-friends heading counts resolved unique profiles rather than the ma
   assert.equal(renderToStaticMarkup(<TopFour ids={["missing"]} pool={people} />), "")
 })
 
-test("the music card shows track progress and Last.fm play count without a profile-arrival timer", () => {
+test("the music card keeps track progress and time without a play-count streak", () => {
   assert.equal(formatElapsed(65), "1:05")
   assert.equal(formatElapsed(3661), "1:01:01")
   const html = renderToStaticMarkup(
@@ -34,16 +35,20 @@ test("the music card shows track progress and Last.fm play count without a profi
       title="Нічне місто"
       artist="Lumyn FM"
       time="1:05 / 3:23"
-      plays="12×"
-      playsLabel="Прослухано 12 разів"
       progress={32}
       progressLabel="Прогрес треку"
     />
   )
   assert.match(html, /profile-widget-card music-now-card/)
   assert.match(html, /music-now-time[\s\S]*1:05 \/ 3:23/)
-  assert.match(html, /music-now-plays[\s\S]*12×/)
   assert.match(html, /role="progressbar"/)
   assert.match(html, /width:32%/)
-  assert.doesNotMatch(html, /Відколи трек з'явився у профілі|Зараз грає · Last\.fm/)
+  assert.match(html, /music-now-pulse/)
+  assert.doesNotMatch(html, /music-now-plays|Прослухано|\d+×|Відколи трек з'явився у профілі|Зараз грає · Last\.fm/)
+})
+
+test("the music link stretches its card to the same grid row height as top friends", async () => {
+  const css = await readFile(new URL("../src/app/music-now.css", import.meta.url), "utf8")
+  assert.match(css, /\.profile-widget-card\s*\{[^}]*height:\s*100%/)
+  assert.match(css, /\.music-now-link\s*\{[^}]*height:\s*100%/)
 })

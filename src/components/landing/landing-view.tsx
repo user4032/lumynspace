@@ -237,20 +237,6 @@ function Waitlist() {
 }
 
 export function LandingView() {
-  useEffect(() => {
-    const onMove = (e: PointerEvent) => {
-      const target = (e.target as HTMLElement | null)?.closest<HTMLElement>(
-        ".public-glass-button, .welcome-secondary"
-      )
-      if (!target) return
-      const rect = target.getBoundingClientRect()
-      target.style.setProperty("--mx", `${e.clientX - rect.left}px`)
-      target.style.setProperty("--my", `${e.clientY - rect.top}px`)
-    }
-    document.addEventListener("pointermove", onMove, { passive: true })
-    return () => document.removeEventListener("pointermove", onMove)
-  }, [])
-
   return <PublicAccountProvider><LandingContent /></PublicAccountProvider>
 }
 
@@ -299,7 +285,7 @@ export function LandingContent() {
               </a>
             </Button>
             <Button size="lg" variant="secondary" className="welcome-secondary rounded-full px-6" asChild>
-              <Link href="/onboarding">{t("welcome.loginCode")}</Link>
+              <Link href="/onboarding">{t("welcome.loginCode")}<ArrowRight aria-hidden /></Link>
             </Button>
             </>}
           </div>

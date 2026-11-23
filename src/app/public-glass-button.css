@@ -1,43 +1,63 @@
+/* Mira CTA surface: flat translucent fill, inset white edge, no refraction */
 .public-glass-button[data-slot="button"] {
-  --wet-glass-fill: rgb(255 255 255 / .40);
-  --wet-glass-hover: rgb(255 255 255 / .64);
-  --wet-glass-edge: rgb(255 255 255 / .90);
-  --wet-glass-rim: rgb(0 0 0 / .16);
   position: relative;
   isolation: isolate;
-  overflow: hidden;
-  color: var(--foreground);
-  border-color: color-mix(in srgb, var(--foreground) 10%, transparent);
-  background-color: var(--wet-glass-fill);
+  color: #ffffff;
+  border-color: transparent;
+  background-color: var(--mira-glass-fill);
   background-image: none;
-  -webkit-backdrop-filter: blur(15px) saturate(160%);
-  backdrop-filter: blur(15px) saturate(160%);
-  box-shadow: inset 1px 1px 0 var(--wet-glass-edge), inset -1px -1px 0 var(--wet-glass-rim), 0 4px 12px -6px rgb(0 0 0 / .20);
-  transition: background-color 160ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out, transform 160ms ease-out;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow:
+    rgb(255 255 255 / .4) -1px -1px 0 0 inset,
+    rgb(255 255 255 / .4) 1px 1px 0 0 inset;
 }
-.dark .public-glass-button[data-slot="button"] {
-  --wet-glass-fill: rgb(255 255 255 / .08);
-  --wet-glass-hover: rgb(255 255 255 / .14);
-  --wet-glass-edge: rgb(255 255 255 / .40);
-  --wet-glass-rim: rgb(255 255 255 / .22);
+
+html:not(.dark) .public-glass-button[data-slot="button"] {
+  color: var(--foreground);
+  background-color: rgb(0 0 0 / .06);
+  box-shadow:
+    rgb(0 0 0 / .10) -1px -1px 0 0 inset,
+    rgb(255 255 255 / .95) 1px 1px 0 0 inset;
 }
-.public-glass-button[data-slot="button"]::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(155deg, rgb(255 255 255 / .16), transparent 46%, rgb(255 255 255 / .025));
+
+.public-glass-button[data-slot="button"]:not(:disabled):not([aria-disabled="true"]):hover {
+  background-color: var(--mira-glass-hover);
+  box-shadow:
+    rgb(255 255 255 / .55) -1px -1px 0 0 inset,
+    rgb(255 255 255 / .55) 1px 1px 0 0 inset;
 }
-.public-glass-button[data-slot="button"]:not(:disabled):not([aria-disabled="true"]):hover { background-color: var(--wet-glass-hover); border-color: color-mix(in srgb, var(--foreground) 20%, transparent); }
-.public-glass-button[data-slot="button"]:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
-@media (prefers-reduced-motion: reduce) { .public-glass-button[data-slot="button"] { transition: none; } }
-@media (prefers-reduced-transparency: reduce) {
-  .public-glass-button[data-slot="button"] { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .public-glass-button[data-slot="button"]::before { display: none; }
+
+html:not(.dark) .public-glass-button[data-slot="button"]:not(:disabled):not([aria-disabled="true"]):hover {
+  background-color: rgb(0 0 0 / .10);
+  box-shadow:
+    rgb(0 0 0 / .12) -1px -1px 0 0 inset,
+    rgb(255 255 255 / 1) 1px 1px 0 0 inset;
 }
+
+.public-glass-button[data-slot="button"]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .public-glass-button[data-slot="button"] {
+    color: var(--foreground);
+    background: var(--background);
+    border-color: var(--border);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 @media (forced-colors: active) {
-  .public-glass-button[data-slot="button"] { background: ButtonFace; color: ButtonText; border-color: ButtonText; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .public-glass-button[data-slot="button"]::before { display: none; }
+  .public-glass-button[data-slot="button"] {
+    color: ButtonText;
+    background: ButtonFace;
+    border-color: ButtonText;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }

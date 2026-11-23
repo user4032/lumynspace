@@ -1,5 +1,6 @@
 /* Спільні картки віджетів профілю: музика й топ друзів мають однакову форму */
 .profile-widget-card {
+  height: 100%;
   min-height: 112px;
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -7,7 +8,7 @@
   color: var(--card-foreground);
 }
 
-.music-now-link { display: block; border-radius: 16px; text-decoration: none; }
+.music-now-link { display: block; height: 100%; border-radius: 16px; text-decoration: none; }
 .music-now-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 
 .music-now-card {
@@ -93,9 +94,7 @@
   line-height: 1;
 }
 
-.music-now-time,
-.music-now-plays { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.music-now-plays { margin-left: auto; }
+.music-now-time { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 
 .music-now-progress {
   height: 3px;

@@ -1,5 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import { readFile } from "node:fs/promises"
 import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime"
@@ -50,4 +51,23 @@ test("welcome keeps its return action in the body; informational pages retain he
   assert.match(header, /Меню акаунта/)
   assert.match(header, /Завантажити/)
   assert.doesNotMatch(render({ status: "guest", user: null, email: "" }, true), /Повернутися в програму/)
+})
+
+test("public CTAs share the Mira pill shape while code login stays a plain animated button", async () => {
+  const [pillCss, glassCss] = await Promise.all([
+    readFile(new URL("../src/app/liquid-glass-buttons.css", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/public-glass-button.css", import.meta.url), "utf8"),
+  ])
+  for (const token of [
+    "--mira-pill-height: 50px",
+    "--mira-pill-radius: 32px",
+    "--mira-pill-padding: 24px",
+    "rgb(255 255 255 / .14)",
+    "letter-spacing: -.43px",
+    "gap: 6px",
+  ]) assert.ok(pillCss.includes(token) || glassCss.includes(token), token)
+  assert.match(pillCss, /\.public-glass-button,\s*\.welcome-secondary/)
+  assert.match(pillCss, /\.welcome-secondary:not\(:disabled\):hover\s*>\s*svg/)
+  assert.doesNotMatch(pillCss, /\.welcome-secondary::before|\.welcome-secondary::after|backdrop-filter:\s*blur/)
+  assert.doesNotMatch(glassCss, /backdrop-filter:\s*blur|radial-gradient|feTurbulence/)
 })

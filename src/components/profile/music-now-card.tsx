@@ -1,4 +1,4 @@
-import { Headphones, Music2 } from "lucide-react"
+import { Music2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 type MusicNowCardProps = {
@@ -7,14 +7,12 @@ type MusicNowCardProps = {
   image?: string | null
   href?: string
   time?: string
-  plays?: string
-  playsLabel?: string
   progress?: number
   progressLabel?: string
   className?: string
 }
 
-export function MusicNowCard({ title, artist, image, href, time, plays, playsLabel, progress, progressLabel, className }: MusicNowCardProps) {
+export function MusicNowCard({ title, artist, image, href, time, progress, progressLabel, className }: MusicNowCardProps) {
   const card = (
     <div className={cn("profile-widget-card music-now-card", className)}>
       <div className="music-now-art" aria-hidden="true">
@@ -29,15 +27,11 @@ export function MusicNowCard({ title, artist, image, href, time, plays, playsLab
       <div className="music-now-content">
         <span className="music-now-artist">{artist}</span>
         <span className="music-now-title">{title}</span>
-        {time || plays ? (
+        {time ? (
           <div className="music-now-meta">
-            {time ? <span className="music-now-time" title={progressLabel} aria-label={progressLabel}><span className="tabular-nums">{time}</span></span> : null}
-            {plays ? (
-              <span className="music-now-plays" title={playsLabel} aria-label={playsLabel}>
-                <Headphones aria-hidden className="size-3" />
-                <span className="tabular-nums">{plays}</span>
-              </span>
-            ) : null}
+            <span className="music-now-time" title={progressLabel} aria-label={progressLabel}>
+              <span className="tabular-nums">{time}</span>
+            </span>
           </div>
         ) : null}
         {typeof progress === "number" ? (

@@ -35,13 +35,11 @@ export async function GET(request: NextRequest) {
 
   const artist = typeof track.artist?.["#text"] === "string" ? track.artist["#text"] : ""
   let durationMs = 0
-  let playCount = 0
   if (typeof track.name === "string" && artist) {
-    const infoUrl = `https://ws.audioscrobbler.com/2.0/?method=track.getInfo&user=${encodeURIComponent(username)}&artist=${encodeURIComponent(artist)}&track=${encodeURIComponent(track.name)}&autocorrect=1&api_key=${key}&format=json`
+    const infoUrl = `https://ws.audioscrobbler.com/2.0/?method=track.getInfo&artist=${encodeURIComponent(artist)}&track=${encodeURIComponent(track.name)}&autocorrect=1&api_key=${key}&format=json`
     const infoRes = await fetch(infoUrl, { cache: "no-store", signal: AbortSignal.timeout(5000) }).catch(() => null)
     const info = infoRes?.ok ? await infoRes.json().catch(() => null) : null
     durationMs = positiveInt(info?.track?.duration)
-    playCount = positiveInt(info?.track?.userplaycount)
   }
 
   return NextResponse.json(
@@ -53,7 +51,6 @@ export async function GET(request: NextRequest) {
       image: track.image?.find((i: { size: string }) => i.size === "large")?.["#text"] || null,
       url: track.url,
       durationMs,
-      playCount,
     },
     { headers: { "Cache-Control": "private, max-age=20" } },
   )

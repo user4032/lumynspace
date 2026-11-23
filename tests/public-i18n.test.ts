@@ -54,15 +54,12 @@ test("English and Russian dictionaries cover every Ukrainian public key", () => 
   assert.equal(translate("ru", "language.comingSoon"), "Скоро будет")
 })
 
-test("music setup points only to Spotify and profile tracks show localized progress and play count", () => {
+test("music setup points only to Spotify and profile tracks show localized progress without a play-count label", () => {
   for (const locale of AVAILABLE_LOCALES) {
     const hint = messages[locale]["settings.style.lastfmHint"] ?? ""
     assert.doesNotMatch(hint, /Apple Music/i)
     assert.match(hint, /Spotify/)
     assert.ok(translate(locale, "profile.music.progress").length)
-    const plays = translate(locale, "profile.music.plays", { count: 12 })
-    assert.match(plays, /12/)
-    assert.doesNotMatch(plays, /\{count\}/)
   }
   assert.equal(translate("fi", "profile.music.progress"), messages.en["profile.music.progress"])
 })
