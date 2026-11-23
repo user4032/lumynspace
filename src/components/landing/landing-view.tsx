@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { motion, useReducedMotion } from "framer-motion"
-import { ArrowRight, Check, Loader2, Timer, X } from "lucide-react"
+import { motion } from "framer-motion"
+import { ArrowRight, Bookmark, Check, FolderKanban, Home, Loader2, MessageCircle, Timer, X } from "lucide-react"
 import { Logo } from "@/components/logo"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -15,13 +15,14 @@ import { cn } from "@/lib/utils"
 import { GLOW } from "@/lib/glow"
 import { PublicAccountProvider, usePublicAccount } from "@/components/public-account"
 import { PublicHeader } from "@/components/public-header"
+import { useSurfaceMotion } from "@/hooks/use-surface-motion"
 
 const HANDLE_RE = /^[a-z0-9_]{3,24}$/
 
-function SectionLabel({ n, children }: { n: string; children: React.ReactNode }) {
+function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="font-mono text-xs text-brand">
-      {n} · {children}
+    <p className="welcome-section-label">
+      {children}
     </p>
   )
 }
@@ -33,7 +34,7 @@ export function GlowDemo() {
   const hours = Math.min(GLOW.baseHours + lights * GLOW.hoursPerLight, GLOW.maxHours)
   const life = permanent ? 1 : hours / GLOW.maxHours
   return (
-    <div className="rounded-2xl border bg-card p-4">
+    <div className="welcome-demo rounded-2xl border bg-card p-4">
       <div className="flex items-center justify-between text-xs">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-glow/15 px-2 py-0.5 font-medium text-glow">
           <SparkIcon filled className="size-3" /> Світло
@@ -70,7 +71,7 @@ function TunerDemo() {
   const friends = Math.round(85 - social * 70)
   const recs = 100 - friends
   return (
-    <div className="rounded-2xl border bg-card p-4">
+    <div className="welcome-demo rounded-2xl border bg-card p-4">
       <p className="text-sm font-medium">Стрічка, яку крутите ви</p>
       <div className="mt-4 flex items-center gap-3 text-xs text-muted-foreground">
         <span className={cn(social < 0.5 && "text-foreground")}>друзі</span>
@@ -91,51 +92,34 @@ function TunerDemo() {
 }
 
 const HERO = [
-  { name: "Олена", handle: "olena", hue: "#ff3d81", text: "зібрала токени кольорів — інтерфейс одразу став спокійнішим", life: 0.9, lights: 24, hours: "ще 47 год", rot: -7, x: -250, y: 34 },
-  { name: "Максим", handle: "maksym_dev", hue: "#3b8eff", text: "показую першу версію проєкту — буду радий конструктивному відгуку", life: 1, lights: 25, hours: "Постійний допис", rot: 0, x: 0, y: 0 },
-  { name: "Софія", handle: "sofia.codes", hue: "#2dd4bf", text: "о 3 ночі нарешті зрозуміла рекурсію. ділюся, поки не забула", life: 0.25, lights: 3, hours: "ще 6 год", rot: 7, x: 250, y: 40 },
+  { name: "Олена", handle: "olena", hue: "#b86682", text: "Зібрала токени кольорів — інтерфейс одразу став спокійнішим.", lights: 24, hours: "Glow · ще 47 год" },
+  { name: "Максим", handle: "maksym_dev", hue: "#477ea4", text: "Показую першу версію проєкту — буду радий конструктивному відгуку.", lights: 25, hours: "Постійний допис" },
+  { name: "Софія", handle: "sofia.codes", hue: "#438b7a", text: "О 3 ночі нарешті зрозуміла рекурсію. Ділюся, поки не забула.", lights: 3, hours: "Glow · ще 6 год" },
 ]
 
-function HeroCards() {
-  const reduce = useReducedMotion()
-  const [lit, setLit] = useState(false)
+function HeroPreview() {
+  const [lit, setLit] = useState<string[]>([])
   return (
-    <div aria-hidden={false} className="relative mx-auto mt-16 hidden h-[260px] max-w-4xl md:block">
-      {HERO.map((c, i) => (
-        <motion.div
-          key={c.handle}
-          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 40, rotate: 0, x: 0 }}
-          animate={{ opacity: 1, y: c.y, rotate: c.rot, x: c.x }}
-          transition={{ delay: 0.25 + i * 0.08, type: "spring", stiffness: 120, damping: 18 }}
-          className={cn(
-            "absolute top-0 left-1/2 w-[300px] -ml-[150px] rounded-2xl border bg-card/90 p-4 shadow-2xl backdrop-blur",
-            i === 1 ? "z-10" : "z-0"
-          )}
-          style={{ ["--life" as string]: c.life }}
-        >
-          <div className="flex items-center gap-2.5">
-            <span className="size-8 rounded-full" style={{ background: `linear-gradient(135deg, ${c.hue}, color-mix(in oklab, ${c.hue} 40%, #000))` }} />
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold leading-tight">{c.name}</span>
-              <span className="block text-xs text-muted-foreground">@{c.handle}</span>
-            </span>
-            <span className="font-mono text-[10px] text-glow">{c.hours}</span>
+    <figure data-surface-reveal className="welcome-preview" aria-label="Приклад стрічки Lumyn">
+      <div className="welcome-preview-frame"><div className="welcome-preview-window">
+        <div className="welcome-preview-toolbar"><Logo/><span>Демонстрація стрічки</span><Link href="/demo">Спробувати <ArrowRight aria-hidden/></Link></div>
+        <div className="welcome-preview-body">
+          <aside className="welcome-preview-rail" aria-hidden="true">
+            <div className="welcome-preview-nav"><span className="is-current"><Home/>Головна</span><span><MessageCircle/>Повідомлення</span><span><FolderKanban/>Проєкти</span><span><Bookmark/>Збережені</span></div>
+            <div className="welcome-preview-note"><SparkIcon filled/><h3>Світло замість лайків</h3><p>Подякуйте автору за думку, яку хочеться підтримати.</p></div>
+          </aside>
+          <div className="welcome-preview-feed">
+            <div className="welcome-preview-feed-heading"><span>Підписки</span><span>Ваше коло, у вашому темпі</span></div>
+            {HERO.map(c => <article key={c.handle} className="welcome-preview-post">
+              <div className="welcome-preview-author"><span className="welcome-preview-avatar" style={{background:c.hue}} aria-hidden>{c.name[0]}</span><div><h3>{c.name}</h3><span>@{c.handle}</span></div><span className="welcome-preview-time">{c.hours}</span></div>
+              <p>{c.text}</p>
+              <LightButton lit={lit.includes(c.handle)} count={c.lights + Number(lit.includes(c.handle))} onToggle={() => setLit(list => list.includes(c.handle) ? list.filter(handle => handle !== c.handle) : [...list,c.handle])}/>
+            </article>)}
           </div>
-          <p className="glow-fade mt-3 text-left text-sm leading-relaxed">{c.text}</p>
-          <div className="mt-3 h-0.5 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-glow" style={{ width: `${c.life * 100}%`, opacity: 0.4 + c.life * 0.6 }} />
-          </div>
-          <div className="mt-2 flex items-center text-muted-foreground">
-            {i === 1 ? (
-              <LightButton lit={lit} count={c.lights + (lit ? 1 : 0)} onToggle={() => setLit((v) => !v)} />
-            ) : (
-              <span className="inline-flex items-center gap-1.5 px-2 py-1 text-xs"><SparkIcon className="size-3.5" /> {c.lights}</span>
-            )}
-            {i === 1 && <span className="ml-auto text-[11px]">{lit ? "назавжди" : "натисніть ↑"}</span>}
-          </div>
-        </motion.div>
-      ))}
-    </div>
+        </div>
+      </div></div>
+      <figcaption>Приклади дописів · спробуйте дати світло — це лише демо</figcaption>
+    </figure>
   )
 }
 
@@ -202,7 +186,7 @@ function Waitlist() {
 
   return (
     <form id="waitlist" onSubmit={submit} className="rounded-2xl border bg-card p-6">
-      <SectionLabel n="03">Забронюйте нік</SectionLabel>
+      <SectionLabel>Забронюйте нік</SectionLabel>
       <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Поки за запрошеннями. Нік — уже ваш.</h2>
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <div className="relative">
@@ -250,67 +234,64 @@ export function LandingView() {
 }
 
 export function LandingContent() {
-  const reduce = useReducedMotion()
+  const content = useRef<HTMLDivElement>(null)
+  useSurfaceMotion(content, "welcome")
   const account = usePublicAccount()
 
   return (
-    <div className="welcome-page relative isolate min-h-dvh">
+    <div ref={content} className="welcome-page relative isolate min-h-dvh">
         <div aria-hidden className="welcome-atmosphere" />
         <PublicHeader reservationHref="#waitlist"/>
 
-      <section className="relative overflow-hidden px-5 pt-20 pb-16 sm:px-8 sm:pt-28">
-        <motion.div initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="mx-auto max-w-3xl text-center">
-          <p className="inline-flex items-center gap-2 rounded-full border bg-background/60 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
-            <span className="size-1.5 rounded-full bg-glow" /> за запрошеннями · з 16 років
+      <section className="welcome-hero" aria-labelledby="welcome-title">
+        <div className="welcome-intro">
+          <p className="welcome-availability">
+            За запрошеннями · з 16 років
           </p>
-          <h1 className="mt-6 bg-gradient-to-b from-foreground via-foreground to-foreground/55 bg-clip-text pb-1 text-5xl leading-[1.02] font-semibold tracking-[-0.045em] text-transparent sm:text-7xl">
+          <h1 id="welcome-title">
             Соцмережа,
             <br />
-            яка не кричить.
+            яка не кричить
           </h1>
-          <p className="mx-auto mt-5 max-w-xl text-lg text-muted-foreground">
+          <p className="welcome-description">
             Замість лайків — світло вдячності. Діліться роботою, ставте запитання й повертайтеся до своїх справ. Стрічку налаштовуєте ви.
           </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <div className="welcome-actions">
             {account.status === "signed-in" && <Button asChild size="lg" className="group/enter rounded-full px-6"><Link href="/">Повернутися в програму <ArrowRight className="transition-transform group-hover/enter:translate-x-1 motion-reduce:transition-none" /></Link></Button>}
             {account.status === "guest" && <>
-            <Button size="lg" className="rounded-full px-6 shadow-[0_0_50px_-10px_var(--brand)]" asChild>
+            <Button size="lg" className="rounded-full px-6" asChild>
               <a href="#waitlist">
                 Забронювати нік <ArrowRight />
               </a>
             </Button>
-            <Button size="lg" variant="secondary" className="rounded-full px-6" asChild>
+            <Button size="lg" variant="secondary" className="welcome-secondary rounded-full px-6" asChild>
               <Link href="/onboarding">Увійти з кодом</Link>
             </Button>
             </>}
           </div>
-        </motion.div>
-        <HeroCards />
+        </div>
+        <HeroPreview />
       </section>
 
-      <section className="mx-auto grid max-w-5xl gap-4 px-5 pb-20 sm:px-8 md:grid-cols-3">
+      <section data-surface-reveal className="welcome-principles" aria-label="Що важливо у Lumyn">
         {[
           { n: "01", title: "Світло замість лайків", body: "Подяка автору без вимоги набрати популярність. Звичайні дописи залишаються, незалежно від кількості реакцій." },
           { n: "02", title: "Стрічка з кермом", body: "Два повзунки: друзі чи нове, текст чи медіа. Кожна картка пояснює, чому ви її бачите." },
           { n: "03", title: "Без темних патернів", body: "Жодних стріків, «вас давно не було» і фейкових сповіщень. Тиша — теж дизайн." },
-        ].map((f, i) => (
-          <motion.div
+        ].map(f => (
+          <div
             key={f.n}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: i * 0.06, duration: 0.4 }}
-            className="rounded-2xl border bg-card/50 p-5"
+            className="welcome-principle"
           >
-            <SectionLabel n={f.n}>{f.title}</SectionLabel>
+            <h2>{f.title}</h2>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{f.body}</p>
-          </motion.div>
+          </div>
         ))}
       </section>
 
-      <section className="mx-auto grid max-w-5xl items-center gap-10 px-5 pb-20 sm:px-8 lg:grid-cols-2">
+      <section data-surface-reveal className="welcome-detail">
         <div>
-          <SectionLabel n="01">Світло</SectionLabel>
+          <SectionLabel>Світло</SectionLabel>
           <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">Допис, який дихає</h2>
           <p className="mt-3 text-muted-foreground">
             Ваші проєкти, запитання й нотатки зберігаються постійно. Для короткої думки можна окремо обрати Glow: тимчасовий допис на 24 години, життя якого продовжує світло. Вибір формату — за вами.
@@ -319,9 +300,9 @@ export function LandingContent() {
         <GlowDemo />
       </section>
 
-      <section className="mx-auto grid max-w-5xl items-center gap-10 px-5 pb-20 sm:px-8 lg:grid-cols-2">
+      <section data-surface-reveal className="welcome-detail">
         <div className="lg:order-2">
-          <SectionLabel n="02">Тюнер</SectionLabel>
+          <SectionLabel>Тюнер</SectionLabel>
           <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">Ви вирішуєте, що бачити</h2>
           <p className="mt-3 text-muted-foreground">
             У «Для тебе» можна змінити баланс знайомих і нових авторів. За замовчуванням є стрічка «Підписки» з дописами тих, кого ви читаєте, та проєктів, за якими стежите, у хронологічному порядку. Наступні дописи завантажуються за вашим натисканням.
@@ -330,7 +311,7 @@ export function LandingContent() {
         <TunerDemo />
       </section>
 
-      <section className="mx-auto max-w-2xl px-5 pb-24 sm:px-8">
+      <section data-surface-reveal className="welcome-join">
         {account.status === "guest" && <Waitlist />}
         <p className="mt-4 text-center text-xs text-muted-foreground">
           Lumyn не продає дані й не надсилає «ви пропустили 12 дописів».{" "}
