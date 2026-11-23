@@ -54,14 +54,17 @@ test("English and Russian dictionaries cover every Ukrainian public key", () => 
   assert.equal(translate("ru", "language.comingSoon"), "Скоро будет")
 })
 
-test("music setup points only to Spotify and keeps the profile timer label localized", () => {
+test("music setup points only to Spotify and profile tracks show localized progress and play count", () => {
   for (const locale of AVAILABLE_LOCALES) {
     const hint = messages[locale]["settings.style.lastfmHint"] ?? ""
-    const elapsed = messages[locale]["profile.music.elapsed"] ?? ""
     assert.doesNotMatch(hint, /Apple Music/i)
     assert.match(hint, /Spotify/)
-    assert.ok(elapsed.length)
+    assert.ok(translate(locale, "profile.music.progress").length)
+    const plays = translate(locale, "profile.music.plays", { count: 12 })
+    assert.match(plays, /12/)
+    assert.doesNotMatch(plays, /\{count\}/)
   }
+  assert.equal(translate("fi", "profile.music.progress"), messages.en["profile.music.progress"])
 })
 
 test("Finnish keeps legacy strings but falls back to English for new keys", () => {

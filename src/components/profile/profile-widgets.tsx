@@ -19,10 +19,8 @@ export function TopFour({ ids, pool }: { ids?: string[]; pool?: User[] }) {
   const list = resolveUsers(ids, pool)
   if (!list.length) return null
   return (
-    <section className="rounded-xl border bg-card/60 p-3">
-      <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        Топ-{list.length}
-      </h3>
+    <section className="profile-widget-card profile-top-card">
+      <h3>Топ-{list.length}</h3>
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }}>
         {list.map((u, i) => (
           <motion.div
@@ -31,9 +29,9 @@ export function TopFour({ ids, pool }: { ids?: string[]; pool?: User[] }) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.05 * i, duration: 0.25 }}
           >
-            <Link href={`/${u.username}`} className="group flex flex-col items-center gap-1.5 text-center">
+            <Link href={`/${u.username}`} className="group flex flex-col items-center gap-1 text-center">
               <span className="relative">
-                <UserAvatar user={u} size="xl" className="size-12 transition-transform duration-200 group-hover:scale-105" />
+                <UserAvatar user={u} size="xl" className="size-11 transition-transform duration-200 group-hover:scale-105" />
                 <span className="absolute -right-1 -bottom-1 grid size-4 place-items-center rounded-full bg-background font-mono text-[9px] font-semibold ring-1 ring-border">
                   {i + 1}
                 </span>

@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import { useT } from "@/lib/i18n/context"
 import { MusicNowCard } from "./music-now-card"
 
-type Track = { title: string; artist: string; url?: string; image?: string | null; since: number }
+type Track = { title: string; artist: string; url?: string; image?: string | null; since: number; durationMs: number; playCount: number }
 type State = { track: Track | null; now: number }
 
 const POLL_MS = 30_000
@@ -45,6 +45,8 @@ export function LastfmNow({ handle, fallback }: { handle: string; fallback?: Rea
               url: typeof d.url === "string" ? d.url : undefined,
               image: typeof d.image === "string" ? d.image : null,
               since: same ? prev.track!.since : stamp,
+              durationMs: typeof d.durationMs === "number" ? d.durationMs : 0,
+              playCount: typeof d.playCount === "number" ? d.playCount : 0,
             },
           }
         })
@@ -69,14 +71,23 @@ export function LastfmNow({ handle, fallback }: { handle: string; fallback?: Rea
 
   if (!state.track) return <>{fallback ?? null}</>
 
+  const duration = Math.floor(state.track.durationMs / 1000)
+  const elapsed = Math.max(0, Math.floor((state.now - state.track.since) / 1000))
+  const position = duration ? Math.min(elapsed, duration) : elapsed
+  const progressLabel = t("profile.music.progress")
+  const playCount = state.track.playCount
+
   return (
     <MusicNowCard
       title={state.track.title}
       artist={state.track.artist}
       image={state.track.image}
       href={state.track.url}
-      elapsed={formatElapsed((state.now - state.track.since) / 1000)}
-      elapsedLabel={t("profile.music.elapsed")}
+      time={duration ? `${formatElapsed(position)} / ${formatElapsed(duration)}` : undefined}
+      plays={playCount ? `${playCount}×` : undefined}
+      playsLabel={playCount ? t("profile.music.plays", { count: playCount }) : undefined}
+      progress={duration ? (position / duration) * 100 : undefined}
+      progressLabel={progressLabel}
     />
   )
 }

@@ -4,6 +4,8 @@ import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { profileWebsite } from "../src/lib/profile-details"
 import { TopFour } from "../src/components/profile/profile-widgets"
+import { MusicNowCard } from "../src/components/profile/music-now-card"
+import { formatElapsed } from "../src/components/profile/lastfm-now"
 import type { User } from "../src/types"
 
 test("profile websites accept HTTP(S) and bare domains but reject active schemes, credentials and oversized links", () => {
@@ -17,8 +19,31 @@ test("profile websites accept HTTP(S) and bare domains but reject active schemes
 test("the top-friends heading counts resolved unique profiles rather than the maximum", () => {
   const people = ["one", "two", "three"].map(id => ({ id, username: id, name: id, bio: "", status: "", joinedAt: "2026-01-01", followers: 0, following: 0, postsCount: 0 } satisfies User))
   const html = renderToStaticMarkup(<TopFour ids={["one", "missing", "two", "three", "one"]} pool={people} />)
+  assert.match(html, /profile-widget-card profile-top-card/)
   assert.match(html, /Топ-3/)
   assert.doesNotMatch(html, />04<|Топ-4/)
   assert.equal((html.match(/href="\/one"/g) ?? []).length, 1)
   assert.equal(renderToStaticMarkup(<TopFour ids={["missing"]} pool={people} />), "")
+})
+
+test("the music card shows track progress and Last.fm play count without a profile-arrival timer", () => {
+  assert.equal(formatElapsed(65), "1:05")
+  assert.equal(formatElapsed(3661), "1:01:01")
+  const html = renderToStaticMarkup(
+    <MusicNowCard
+      title="Нічне місто"
+      artist="Lumyn FM"
+      time="1:05 / 3:23"
+      plays="12×"
+      playsLabel="Прослухано 12 разів"
+      progress={32}
+      progressLabel="Прогрес треку"
+    />
+  )
+  assert.match(html, /profile-widget-card music-now-card/)
+  assert.match(html, /music-now-time[\s\S]*1:05 \/ 3:23/)
+  assert.match(html, /music-now-plays[\s\S]*12×/)
+  assert.match(html, /role="progressbar"/)
+  assert.match(html, /width:32%/)
+  assert.doesNotMatch(html, /Відколи трек з'явився у профілі|Зараз грає · Last\.fm/)
 })
