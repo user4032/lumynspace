@@ -1,0 +1,30 @@
+{
+  "url": "https://lumyn.space/download",
+  "capturedAt": "2026-11-23T19:26:56.924Z",
+  "results": [
+    {
+      "name": "desktop",
+      "status": 200,
+      "width": 1440,
+      "image": "/images/desktop-chat-dark.webp?v=20261122-profile&dpl=536856715642609eef368023b118ad3f6ca3ce76",
+      "overflow": false,
+      "browserErrors": []
+    },
+    {
+      "name": "mobile",
+      "status": 200,
+      "width": 390,
+      "image": "/images/desktop-chat-dark.webp?v=20261122-profile&dpl=536856715642609eef368023b118ad3f6ca3ce76",
+      "overflow": false,
+      "browserErrors": []
+    },
+    {
+      "name": "desktop-light",
+      "status": 200,
+      "width": 1440,
+      "image": "/images/desktop-chat-light.webp?v=20261122-profile&dpl=536856715642609eef368023b118ad3f6ca3ce76",
+      "overflow": false,
+      "browserErrors": []
+    }
+  ]
+}
