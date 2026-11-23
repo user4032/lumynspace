@@ -1,16 +1,25 @@
+import { DEFAULT_LOCALE, INTL_LOCALES, type Locale } from "./i18n/config"
+import { translate } from "./i18n/translate"
+
 export const SUPPORT_MEDIA = { maxFiles: 5, maxFileBytes: 8 * 1024 * 1024, maxTotalBytes: 12 * 1024 * 1024 } as const
 export const SUPPORT_MEDIA_ACCEPT = ".jpg,.jpeg,.png,.gif,.webp,.avif,.heic,.heif,.mp4,.mov,.webm,.mp3,.m4a,.ogg,.wav"
 export const SUPPORT_MEDIA_HELP = "До 5 фото, відео або аудіо. До 8 МБ на файл і 12 МБ разом."
 
-export function supportFileError(file: { name: string; size: number }) {
-  if (!/\.(jpe?g|png|gif|webp|avif|heic|heif|mp4|mov|webm|mp3|m4a|ogg|wav)$/i.test(file.name)) return "Цей формат не підтримується. Додайте фото, відео або аудіо."
-  if (!file.size) return "Файл порожній."
-  if (file.size > SUPPORT_MEDIA.maxFileBytes) return "Файл завеликий — максимум 8 МБ."
+export function supportMediaHelp(locale: Locale = DEFAULT_LOCALE) {
+  return translate(locale, "support.media.help")
+}
+
+export function supportFileError(file: { name: string; size: number }, locale: Locale = DEFAULT_LOCALE) {
+  if (!/\.(jpe?g|png|gif|webp|avif|heic|heif|mp4|mov|webm|mp3|m4a|ogg|wav)$/i.test(file.name)) return translate(locale, "support.media.type")
+  if (!file.size) return translate(locale, "support.media.empty")
+  if (file.size > SUPPORT_MEDIA.maxFileBytes) return translate(locale, "support.media.tooBig")
   return null
 }
 
-export function formatSupportBytes(size: number) {
-  return size >= 1024 * 1024 ? `${(size / 1024 / 1024).toLocaleString("uk-UA", { maximumFractionDigits: 1 })} МБ` : `${Math.max(1, Math.round(size / 1024))} КБ`
+export function formatSupportBytes(size: number, locale: Locale = DEFAULT_LOCALE) {
+  return size >= 1024 * 1024
+    ? `${(size / 1024 / 1024).toLocaleString(INTL_LOCALES[locale], { maximumFractionDigits: 1 })} ${translate(locale, "support.media.mb")}`
+    : `${Math.max(1, Math.round(size / 1024))} ${translate(locale, "support.media.kb")}`
 }
 
 export function inspectSupportMedia(data: Uint8Array, declaredType: string): { mime: string; extension: string } | null {

@@ -9,9 +9,13 @@ import { SUPPORT_COOKIE, createSupportToken, getSupportAccessKey, supportCookieO
 import { supportEmailOrigin } from "@/lib/support-email"
 import { createSupportReplyPayload, createSupportUserReplyNotification, sendSupportReplyMail, sendSupportUserReplyMail, supportReplyRetryAllowed, type SupportMailPayload } from "@/lib/support-reply"
 import { validSupportEmail } from "@/lib/support-validation"
+import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config"
+import { translate, type TranslateVars } from "@/lib/i18n/translate"
+import type { MessageKey } from "@/lib/i18n/messages"
 import type { Json } from "@/types/database"
 
 type Result = { ok: true } | { ok: false; error: string }
+const tr = (locale: Locale) => (key: MessageKey, vars?: TranslateVars) => translate(locale, key, vars)
 const refresh = (id: string) => { revalidatePath("/admin/support"); revalidatePath(`/admin/support/${id}`) }
 const refreshUser = (id: string) => { refresh(id); revalidatePath("/support"); revalidatePath(`/support/${id}`) }
 
@@ -64,23 +68,24 @@ export async function replyToSupport(ticketId: string, requestId: string, body: 
   return { ok: true }
 }
 
-export async function replyToSupportAsUser(token: string, ticketId: string, replyId: string, body: string): Promise<Result> {
-  if (typeof token !== "string" || !SUPPORT_ID.test(ticketId) || !SUPPORT_ID.test(replyId) || typeof body !== "string") return { ok: false, error: "Некоректна відповідь." }
+export async function replyToSupportAsUser(token: string, ticketId: string, replyId: string, body: string, locale: Locale = DEFAULT_LOCALE): Promise<Result> {
+  const t = tr(locale)
+  if (typeof token !== "string" || !SUPPORT_ID.test(ticketId) || !SUPPORT_ID.test(replyId) || typeof body !== "string") return { ok: false, error: t("support.error.invalidReply") }
   const message = body.trim()
-  if (message.length < 2 || message.length > 5000 || message.includes("\0")) return { ok: false, error: "Напишіть відповідь від 2 до 5000 символів." }
+  if (message.length < 2 || message.length > 5000 || message.includes("\0")) return { ok: false, error: t("support.error.replyLength") }
   const admin = getSupabaseAdminClient()
-  if (!admin) return { ok: false, error: "Чат підтримки тимчасово недоступний." }
+  if (!admin) return { ok: false, error: t("support.error.chatUnavailable") }
   const { data: ticket, error: ticketError } = await admin.from("support_tickets").select("id,email,subject,message,status").eq("id", ticketId).eq("ready", true).maybeSingle()
-  if (ticketError || !ticket || !tokenMatches(token, ticketId, ticket.email)) return { ok: false, error: "Посилання на звернення не дійсне. Відкрийте його з листа підтримки." }
-  if (ticket.status === "closed") return { ok: false, error: "Це звернення закрите. Напишіть нове через форму підтримки." }
+  if (ticketError || !ticket || !tokenMatches(token, ticketId, ticket.email)) return { ok: false, error: t("support.error.invalidTicketLink") }
+  if (ticket.status === "closed") return { ok: false, error: t("support.error.closed") }
   const sentAt = new Date().toISOString()
   const inserted = await admin.from("support_replies").insert({ id: replyId, ticket_id: ticketId, admin_id: null, message, mail_payload: {} as Json, state: "sent", provider_id: "user", sent_at: sentAt }).select("id").single()
   if (inserted.error) {
-    if (inserted.error.code !== "23505") return { ok: false, error: "Не вдалося зберегти відповідь. Текст залишається у чаті." }
+    if (inserted.error.code !== "23505") return { ok: false, error: t("support.error.saveFailed") }
     const existing = await admin.from("support_replies").select("ticket_id,message,admin_id").eq("id", replyId).maybeSingle()
     if (existing.error || !existing.data || existing.data.ticket_id !== ticketId || existing.data.message !== message || existing.data.admin_id !== null) {
       refreshUser(ticketId)
-      return { ok: false, error: "Цю відповідь уже надіслано. Оновіть чат." }
+      return { ok: false, error: t("support.error.alreadySent") }
     }
   }
   await admin.from("support_tickets").update({ status: "open", last_reply_at: sentAt }).eq("id", ticketId).neq("status", "closed")
@@ -96,12 +101,13 @@ export async function replyToSupportAsUser(token: string, ticketId: string, repl
   return { ok: true }
 }
 
-export async function rememberSupportTicket(token: string, ticketId: string): Promise<Result> {
-  if (typeof token !== "string" || !SUPPORT_ID.test(ticketId)) return { ok: false, error: "Некоректне звернення." }
+export async function rememberSupportTicket(token: string, ticketId: string, locale: Locale = DEFAULT_LOCALE): Promise<Result> {
+  const t = tr(locale)
+  if (typeof token !== "string" || !SUPPORT_ID.test(ticketId)) return { ok: false, error: t("support.error.invalidRequest") }
   const admin = getSupabaseAdminClient()
-  if (!admin) return { ok: false, error: "Не вдалося зберегти звернення." }
+  if (!admin) return { ok: false, error: t("support.error.rememberFailed") }
   const { data: ticket, error } = await admin.from("support_tickets").select("email,ready").eq("id", ticketId).maybeSingle()
-  if (error || !ticket?.ready || !tokenMatches(token, ticketId, ticket.email)) return { ok: false, error: "Посилання на звернення не дійсне." }
+  if (error || !ticket?.ready || !tokenMatches(token, ticketId, ticket.email)) return { ok: false, error: t("support.error.invalidTicket") }
   const store = await cookies()
   store.set(SUPPORT_COOKIE, withSupportAccessEntry(store.get(SUPPORT_COOKIE)?.value, { id: ticketId, token }), supportCookieOptions())
   return { ok: true }

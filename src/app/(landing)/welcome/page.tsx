@@ -1,25 +1,38 @@
 import type { Metadata } from "next"
 import { LandingView } from "@/components/landing/landing-view"
+import { INTL_LOCALES } from "@/lib/i18n/config"
+import { getT } from "@/lib/i18n/server"
 
-export const metadata: Metadata = {
-  title: { absolute: "Lumyn — соцмережа, яка не кричить" },
-  description: "Світло замість лайків, стрічка з кермом, жодних темних патернів. За запрошеннями, з 16 років.",
-  alternates: { canonical: "/welcome" },
-  openGraph: { url: "/welcome", title: "Lumyn — соцмережа, яка не кричить", images: ["/api/og"] },
+export async function generateMetadata(): Promise<Metadata> {
+  const { t, locale } = await getT()
+  const title = t("welcome.metaTitle")
+  const description = t("welcome.metaDesc")
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: "/welcome" },
+    openGraph: {
+      url: "/welcome",
+      title,
+      description,
+      locale: INTL_LOCALES[locale].replace("-", "_"),
+      images: ["/api/og"],
+    },
+  }
 }
 
-const JSON_LD = {
-  "@context": "https://schema.org",
-  "@graph": [
-    { "@type": "Organization", "@id": "https://lumyn.space/#org", name: "Lumyn", url: "https://lumyn.space", logo: "https://lumyn.space/icon-512.png" },
-    { "@type": "WebSite", "@id": "https://lumyn.space/#site", name: "Lumyn", url: "https://lumyn.space", inLanguage: "uk", publisher: { "@id": "https://lumyn.space/#org" } },
-  ],
-}
-
-export default function WelcomePage() {
+export default async function WelcomePage() {
+  const { locale } = await getT()
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "Organization", "@id": "https://lumyn.space/#org", name: "Lumyn", url: "https://lumyn.space", logo: "https://lumyn.space/icon-512.png" },
+      { "@type": "WebSite", "@id": "https://lumyn.space/#site", name: "Lumyn", url: "https://lumyn.space", inLanguage: INTL_LOCALES[locale], publisher: { "@id": "https://lumyn.space/#org" } },
+    ],
+  }
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <LandingView />
     </>
   )

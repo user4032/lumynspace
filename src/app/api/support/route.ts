@@ -3,6 +3,7 @@ import nodemailer from "nodemailer"
 import { createSupportEmail, createSupportHandler, validSupportEmail } from "@/lib/support-request"
 import { storeSupportRequest } from "@/lib/support-storage"
 import { SUPPORT_COOKIE, supportCookieOptions, withSupportAccessEntry } from "@/lib/support-access"
+import { resolveLocale } from "@/lib/i18n/config"
 
 const handle = createSupportHandler({
   origin: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://lumyn.space").origin,
@@ -18,7 +19,7 @@ const handle = createSupportHandler({
 })
 
 export async function POST(request: NextRequest) {
-  const response = await handle(request)
+  const response = await handle(request, resolveLocale(request.headers.get("x-lumyn-locale")))
   if (response.status !== 200) return response
   const body: unknown = await response.clone().json().catch(() => null)
   if (!body || typeof body !== "object" || typeof (body as { ticketId?: unknown }).ticketId !== "string" || typeof (body as { token?: unknown }).token !== "string") return response

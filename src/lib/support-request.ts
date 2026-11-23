@@ -1,4 +1,7 @@
 import { createHash } from "node:crypto"
+import { DEFAULT_LOCALE, type Locale } from "./i18n/config"
+import { translate, type TranslateVars } from "./i18n/translate"
+import type { MessageKey } from "./i18n/messages"
 import { inspectSupportMedia, SUPPORT_MEDIA, supportFileError } from "./support-media"
 import { validateSupportFields } from "./support-validation"
 import { renderSupportEmail, supportEmailOrigin } from "./support-email"
@@ -34,12 +37,13 @@ export function createSupportHandler({ send, store, configured, origin, now = Da
   let readers = 0
   const hash = (value: string) => createHash("sha256").update(value).digest("hex")
   const json = (status: number, body: object) => Response.json(body, { status, headers: { "Cache-Control": "no-store", ...(status === 429 ? { "Retry-After": "3600" } : {}) } })
-  return async (request: Request) => {
-    if (request.headers.get("origin") !== origin || request.headers.get("sec-fetch-site") === "cross-site") return json(403, { error: "Надсилайте звернення зі сторінки контактів Lumyn." })
+  return async (request: Request, locale: Locale = DEFAULT_LOCALE) => {
+    const tr = (key: MessageKey, vars?: TranslateVars) => translate(locale, key, vars)
+    if (request.headers.get("origin") !== origin || request.headers.get("sec-fetch-site") === "cross-site") return json(403, { error: tr("support.api.origin") })
     const contentType = request.headers.get("content-type") ?? ""
     const multipart = contentType.startsWith("multipart/form-data;")
-    if (!multipart && !contentType.startsWith("application/json")) return json(415, { error: "Непідтримуваний формат звернення." })
-    if (readers >= 4) return json(429, { error: "Зараз надходить багато звернень. Спробуйте ще раз трохи пізніше." })
+    if (!multipart && !contentType.startsWith("application/json")) return json(415, { error: tr("support.api.format") })
+    if (readers >= 4) return json(429, { error: tr("support.api.busy") })
     let input: unknown
     let files: File[] = []
     readers++
@@ -64,25 +68,25 @@ export function createSupportHandler({ send, store, configured, origin, now = Da
         if (media.some(file => typeof file === "string")) throw new Error("file")
         files = media as File[]
       } else input = JSON.parse(bytes.toString("utf8"))
-    } catch { return json(400, { error: "Не вдалося прочитати звернення. Перевірте текст і розмір вкладень та спробуйте ще раз." }) }
+    } catch { return json(400, { error: tr("support.api.readFailed") }) }
     finally { readers-- }
     if (input && typeof input === "object" && typeof (input as { company?: unknown }).company === "string" && (input as { company: string }).company) return json(200, { ok: true })
     const data = parseSupportRequest(input)
-    if (!data) return json(400, { error: "Перевірте email, тему (3–120 символів) і повідомлення (10–5000 символів)." })
-    if (files.length > SUPPORT_MEDIA.maxFiles || files.reduce((sum, file) => sum + file.size, 0) > SUPPORT_MEDIA.maxTotalBytes) return json(400, { error: "Додайте не більше 5 файлів загальним розміром до 12 МБ." })
+    if (!data) return json(400, { error: tr("support.api.fieldsInvalid") })
+    if (files.length > SUPPORT_MEDIA.maxFiles || files.reduce((sum, file) => sum + file.size, 0) > SUPPORT_MEDIA.maxTotalBytes) return json(400, { error: tr("support.api.attachmentsLimit") })
     if (files.length) {
       const attachments: SupportAttachment[] = []
       for (const file of files) {
-        const error = supportFileError(file)
+        const error = supportFileError(file, locale)
         if (error) return json(400, { error })
         const content = Buffer.from(await file.arrayBuffer()), detected = inspectSupportMedia(content, file.type)
-        if (!detected) return json(400, { error: "Один із файлів не є підтримуваним фото, відео або аудіо. Приберіть його й спробуйте ще раз." })
+        if (!detected) return json(400, { error: tr("support.api.mediaDetected") })
         const stem = file.name.replace(/[\x00-\x1f\x7f/\\]/g, "_").replace(/\.[^.]*$/, "").slice(0, 100).trim() || "media"
         attachments.push({ filename: `${stem}.${detected.extension}`, content, contentType: detected.mime, contentDisposition: "attachment" })
       }
       data.attachments = attachments
     }
-    if (!configured()) return json(503, { error: "Форма тимчасово недоступна. Напишіть через Telegram нижче; ваш текст залишається у формі." })
+    if (!configured()) return json(503, { error: tr("support.api.unavailable") })
     const time = now()
     for (const [key, bucket] of buckets) if (bucket.expires <= time) buckets.delete(key)
     for (const [key, delivery] of deliveries) if (delivery.expires <= time) deliveries.delete(key)
@@ -91,11 +95,11 @@ export function createSupportHandler({ send, store, configured, origin, now = Da
     for (const attachment of data.attachments ?? []) digest.update(JSON.stringify([attachment.filename, attachment.contentType, attachment.content.length])).update(attachment.content)
     const fingerprint = digest.digest("hex")
     const previous = deliveries.get(key)
-    if (previous && previous.fingerprint !== fingerprint) return json(409, { error: "Текст змінився. Повторіть надсилання з форми." })
+    if (previous && previous.fingerprint !== fingerprint) return json(409, { error: tr("support.api.conflict") })
     if (!previous) {
       const ip = request.headers.get("x-real-ip") ?? "unknown"
       const limits: [string, number][] = [["global", 60], ["ip:" + hash(ip), 5], ["email:" + hash(data.email), 3]]
-      if (buckets.size > 5000 || deliveries.size > 2000 || limits.some(([id, limit]) => (buckets.get(id)?.count ?? 0) >= limit)) return json(429, { error: "Забагато звернень. Спробуйте за годину або напишіть у Telegram." })
+      if (buckets.size > 5000 || deliveries.size > 2000 || limits.some(([id, limit]) => (buckets.get(id)?.count ?? 0) >= limit)) return json(429, { error: tr("support.api.tooMany") })
       for (const [id] of limits) { const bucket = buckets.get(id); buckets.set(id, { count: (bucket?.count ?? 0) + 1, expires: bucket?.expires ?? time + 3600000 }) }
       deliveries.set(key, { fingerprint, expires: time + 3600000, result: Promise.resolve().then(async () => {
         if (!store) return send(data)
@@ -107,7 +111,7 @@ export function createSupportHandler({ send, store, configured, origin, now = Da
         return true
       }).catch(() => false) })
     }
-    if (!await deliveries.get(key)!.result) { deliveries.delete(key); return json(503, { error: "Не вдалося надіслати звернення. Спробуйте ще раз — ваш текст залишається у формі." }) }
+    if (!await deliveries.get(key)!.result) { deliveries.delete(key); return json(503, { error: tr("support.api.sendFailed") }) }
     return json(200, { ok: true, reference: data.requestId.slice(0, 8).toUpperCase(), ticketId: data.requestId, token: createSupportToken(data.requestId, data.email, getSupportAccessKey()) })
   }
 }

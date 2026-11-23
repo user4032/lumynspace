@@ -5,6 +5,7 @@ import Link from "next/link"
 import { ArrowLeft, ArrowRight } from "lucide-react"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { EMPTY_PUBLIC_ACCOUNT, observePublicAccount, type PublicAccount } from "@/lib/public-account"
+import { useT } from "@/lib/i18n/context"
 import { Button } from "./ui/button"
 import { AccountMenu } from "./layout/account-menu"
 
@@ -23,9 +24,10 @@ export function PublicAccountProvider({ children }: { children: React.ReactNode 
 
 export function ReturnToApp() {
   const account = usePublicAccount()
+  const t = useT()
   if (account.status !== "signed-in") return null
   return <Button asChild variant="outline" size="sm" className="group/return shrink-0 rounded-full">
-    <Link href="/" aria-label="Повернутися в програму"><ArrowLeft className="transition-transform group-hover/return:-translate-x-1 motion-reduce:transition-none motion-reduce:group-hover/return:translate-x-0" /><span className="hidden min-[1100px]:inline">Повернутися в програму</span><span className="min-[1100px]:hidden">У програму</span></Link>
+    <Link href="/" aria-label={t("pub.returnLong")}><ArrowLeft className="transition-transform group-hover/return:-translate-x-1 motion-reduce:transition-none motion-reduce:group-hover/return:translate-x-0" /><span className="hidden min-[1100px]:inline">{t("pub.returnLong")}</span><span className="min-[1100px]:hidden">{t("pub.returnShort")}</span></Link>
   </Button>
 }
 
@@ -35,7 +37,8 @@ export function PublicAccountMenu() {
 }
 
 export function TryLumynButton() {
+  const t = useT()
   return <Button asChild size="lg" className="group/try rounded-full px-6 transition-[background-color,color,box-shadow,transform,translate] duration-200 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:hover:translate-y-0 motion-reduce:transition-none">
-    <Link href="/welcome">Спробувати Lumyn <ArrowRight className="size-4 transition-transform duration-200 group-hover/try:translate-x-1.5 motion-reduce:transition-none motion-reduce:group-hover/try:translate-x-0" /></Link>
+    <Link href="/welcome">{t("pub.try")} <ArrowRight className="size-4 transition-transform duration-200 group-hover/try:translate-x-1.5 motion-reduce:transition-none motion-reduce:group-hover/try:translate-x-0" /></Link>
   </Button>
 }

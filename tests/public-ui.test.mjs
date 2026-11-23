@@ -92,7 +92,7 @@ test("theme indicators do not travel on remount; support retains failed text and
     assert.match(document.querySelector('[role="alert"]').textContent, /формат не підтримується/)
     const payloads = []
     let succeeds = false
-    expose("fetch", async (_url, options) => { payloads.push({ ...Object.fromEntries(options.body), files: options.body.getAll("files") }); assert.equal(options.headers, undefined, "the browser generates the multipart boundary"); return Response.json(succeeds ? { ok: true, reference: "12345678" } : { error: "Спробуйте ще раз" }, { status: succeeds ? 200 : 503 }) })
+    expose("fetch", async (_url, options) => { payloads.push({ ...Object.fromEntries(options.body), files: options.body.getAll("files") }); assert.equal(options.headers?.["X-Lumyn-Locale"], "uk", "the active locale is sent to the API"); assert.equal(options.headers?.["Content-Type"], undefined, "the browser generates the multipart boundary"); return Response.json(succeeds ? { ok: true, reference: "12345678" } : { error: "Спробуйте ще раз" }, { status: succeeds ? 200 : 503 }) })
     const submit = async () => act(async () => document.querySelector("form").dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true })))
     await submit()
     assert.equal(document.querySelector("textarea").value, "Відео не завантажується на моєму телефоні.")

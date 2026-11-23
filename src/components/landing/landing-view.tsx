@@ -11,6 +11,7 @@ import { SparkIcon } from "@/components/icons"
 import { LightButton } from "@/components/feed/light-button"
 import { Slider } from "@/components/ui/slider"
 import { checkHandle, reserveHandle } from "@/lib/actions/viewer"
+import { useT } from "@/lib/i18n/context"
 import { cn } from "@/lib/utils"
 import { GLOW } from "@/lib/glow"
 import { PublicAccountProvider, usePublicAccount } from "@/components/public-account"
@@ -31,6 +32,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 export function GlowDemo() {
+  const t = useT()
   const [lights, setLights] = useState(GLOW.permanentAt - 1)
   const [lit, setLit] = useState(false)
   const [permanent, setPermanent] = useState(false)
@@ -40,14 +42,14 @@ export function GlowDemo() {
     <div className="welcome-demo rounded-2xl border bg-card p-4">
       <div className="flex items-center justify-between text-xs">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-glow/15 px-2 py-0.5 font-medium text-glow">
-          <SparkIcon filled className="size-3" /> Світло
+          <SparkIcon filled className="size-3" /> {t("welcome.glow.light")}
         </span>
         <span className="inline-flex items-center gap-1 font-mono text-muted-foreground">
-          <Timer className="size-3" /> {permanent ? "Постійний допис" : `ще ${hours} год`}
+          <Timer className="size-3" /> {permanent ? t("welcome.glow.permanent") : t("welcome.glow.remaining", { hours })}
         </span>
       </div>
       <p className="mt-3 text-[15px] leading-relaxed">
-        Glow — добровільний тимчасовий формат: {GLOW.baseHours} години від публікації, +{GLOW.hoursPerLight} година за світло, а за {GLOW.permanentAt} світел допис стає постійним. Звичайні дописи зберігаються без умов.
+        {t("welcome.glow.explanation", { base: GLOW.baseHours, step: GLOW.hoursPerLight, threshold: GLOW.permanentAt })}
       </p>
       <div className="mt-3 h-1 overflow-hidden rounded-full bg-muted">
         <motion.div className="h-full rounded-full bg-glow" animate={{ width: `${life * 100}%` }} transition={{ type: "spring", stiffness: 200, damping: 25 }} />
@@ -63,69 +65,72 @@ export function GlowDemo() {
             if (next >= GLOW.permanentAt) setPermanent(true)
           }}
         />
-        <span className="text-xs">{permanent ? "Демо: допис став постійним" : "Демо: дайте 25-те світло"}</span>
+        <span className="text-xs">{permanent ? t("welcome.glow.demoPermanent") : t("welcome.glow.demoHint", { count: GLOW.permanentAt })}</span>
       </div>
     </div>
   )
 }
 
 function TunerDemo() {
+  const t = useT()
   const [social, setSocial] = useState(0.5)
   const friends = Math.round(85 - social * 70)
   const recs = 100 - friends
   return (
     <div className="welcome-demo rounded-2xl border bg-card p-4">
-      <p className="text-sm font-medium">Стрічка, яку крутите ви</p>
+      <p className="text-sm font-medium">{t("welcome.tuner.title")}</p>
       <div className="mt-4 flex items-center gap-3 text-xs text-muted-foreground">
-        <span className={cn(social < 0.5 && "text-foreground")}>друзі</span>
-        <Slider value={[social]} min={0} max={1} step={0.01} onValueChange={([v]) => setSocial(v)} aria-label="Друзі чи рекомендації" className="flex-1" />
-        <span className={cn(social > 0.5 && "text-foreground")}>нове</span>
+        <span className={cn(social < 0.5 && "text-foreground")}>{t("welcome.tuner.friends")}</span>
+        <Slider value={[social]} min={0} max={1} step={0.01} onValueChange={([v]) => setSocial(v)} aria-label={t("welcome.tuner.aria")} className="flex-1" />
+        <span className={cn(social > 0.5 && "text-foreground")}>{t("welcome.tuner.new")}</span>
       </div>
       <div className="mt-4 flex h-8 overflow-hidden rounded-full text-[11px] font-medium">
         <motion.div className="flex items-center justify-center bg-foreground text-background" animate={{ width: `${friends}%` }} transition={{ type: "spring", stiffness: 260, damping: 30 }}>
-          друзі {friends}%
+          {t("welcome.tuner.friendsPct", { count: friends })}
         </motion.div>
         <motion.div className="flex items-center justify-center bg-brand text-brand-foreground" animate={{ width: `${recs}%` }} transition={{ type: "spring", stiffness: 260, damping: 30 }}>
-          нове {recs}%
+          {t("welcome.tuner.newPct", { count: recs })}
         </motion.div>
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">Умовний приклад балансу, а не точні частки дописів. У «Для тебе» також можна обирати між текстом і медіа та дивитися пояснення рекомендацій.</p>
+      <p className="mt-3 text-xs text-muted-foreground">{t("welcome.tuner.note")}</p>
     </div>
   )
 }
 
 const HERO = [
-  { name: "Олена", handle: "olena", hue: "#b86682", text: "Зібрала токени кольорів — інтерфейс одразу став спокійнішим.", lights: 24, hours: "Glow · ще 47 год" },
-  { name: "Максим", handle: "maksym_dev", hue: "#477ea4", text: "Показую першу версію проєкту — буду радий конструктивному відгуку.", lights: 25, hours: "Постійний допис" },
-  { name: "Софія", handle: "sofia.codes", hue: "#438b7a", text: "О 3 ночі нарешті зрозуміла рекурсію. Ділюся, поки не забула.", lights: 3, hours: "Glow · ще 6 год" },
-]
+  { handle: "olena", nameKey: "welcome.hero.name1", textKey: "welcome.hero.text1", hue: "#b86682", lights: 24, hoursKey: "welcome.hero.hours1" },
+  { handle: "maksym_dev", nameKey: "welcome.hero.name2", textKey: "welcome.hero.text2", hue: "#477ea4", lights: 25, hoursKey: "welcome.hero.hours2" },
+  { handle: "sofia.codes", nameKey: "welcome.hero.name3", textKey: "welcome.hero.text3", hue: "#438b7a", lights: 3, hoursKey: "welcome.hero.hours3" },
+] as const
 
 function HeroPreview() {
+  const t = useT()
   const examples: Post[] = HERO.map((example, index) => ({
     id: "welcome-example-" + example.handle,
-    author: { id: "welcome-author-" + example.handle, username: example.handle, name: example.name, bio: "", status: "", joinedAt: "2026-01-01T12:00:00.000Z", followers: 0, following: 0, postsCount: 0, accentColor: example.hue },
-    content: example.text, media: [], createdAt: "2026-11-23T12:" + String(12 + index * 8).padStart(2,"0") + ":00.000Z",
+    author: { id: "welcome-author-" + example.handle, username: example.handle, name: t(example.nameKey), bio: "", status: "", joinedAt: "2026-01-01T12:00:00.000Z", followers: 0, following: 0, postsCount: 0, accentColor: example.hue },
+    content: t(example.textKey), media: [], createdAt: "2026-11-23T12:" + String(12 + index * 8).padStart(2,"0") + ":00.000Z",
     lights: example.lights, lit: false, replies: index + 2, reposts: index, reposted: false, mode: "permanent", audience: "public",
   }))
-  return <figure data-surface-reveal className="welcome-preview" aria-label="Приклад справжніх карток стрічки Lumyn">
+  return <figure data-surface-reveal className="welcome-preview" aria-label={t("welcome.preview.aria")}>
     <div className="welcome-preview-frame"><div className="welcome-preview-window">
-      <div className="welcome-preview-toolbar"><Logo/><span>Стрічка Lumyn</span><Link href="/demo">Спробувати <ArrowRight aria-hidden/></Link></div>
+      <div className="welcome-preview-toolbar"><Logo/><span>{t("welcome.preview.feed")}</span><Link href="/demo">{t("welcome.preview.try")} <ArrowRight aria-hidden/></Link></div>
       <div className="welcome-preview-body">
         <aside className="welcome-preview-rail" aria-hidden="true">
-          <div className="welcome-preview-nav"><span className="is-current"><Home/>Головна</span><span><MessageCircle/>Повідомлення</span><span><FolderKanban/>Проєкти</span><span><Bookmark/>Збережені</span></div>
-          <div className="welcome-preview-note"><SparkIcon filled/><h3>Світло замість лайків</h3><p>Подякуйте автору за думку, яку хочеться підтримати.</p></div>
+          <div className="welcome-preview-nav"><span className="is-current"><Home/>{t("welcome.preview.navHome")}</span><span><MessageCircle/>{t("welcome.preview.navMessages")}</span><span><FolderKanban/>{t("welcome.preview.navProjects")}</span><span><Bookmark/>{t("welcome.preview.navSaved")}</span></div>
+          <div className="welcome-preview-note"><SparkIcon filled/><h3>{t("welcome.preview.noteTitle")}</h3><p>{t("welcome.preview.noteText")}</p></div>
         </aside>
         <div className="welcome-preview-feed">
-          <div className="welcome-preview-feed-heading"><span>Підписки</span><span>Ваше коло, у вашому темпі</span></div>
+          <div className="welcome-preview-feed-heading"><span>{t("welcome.preview.feedHeading")}</span><span>{t("welcome.preview.feedSub")}</span></div>
           <div inert className="welcome-real-feed" aria-hidden="true">{examples.map(post => <PostCard key={post.id} post={post}/>)}</div>
         </div>
       </div>
     </div></div>
-    <figcaption>Справжні картки стрічки · демонстраційні дописи</figcaption>
+    <figcaption>{t("welcome.preview.caption")}</figcaption>
   </figure>
 }
 
 function Waitlist() {
+  const t = useT()
   const [handle, setHandle] = useState("")
   const [email, setEmail] = useState("")
   const [state, setState] = useState<"idle" | "checking" | "free" | "taken" | "bad">("idle")
@@ -138,26 +143,26 @@ function Waitlist() {
     const h = handle.trim().toLowerCase()
     const id = ++checkId.current
     if (!h || !HANDLE_RE.test(h)) {
-      const t = setTimeout(() => id === checkId.current && setState(h ? "bad" : "idle"), 0)
-      return () => clearTimeout(t)
+      const timer = setTimeout(() => id === checkId.current && setState(h ? "bad" : "idle"), 0)
+      return () => clearTimeout(timer)
     }
     const t0 = setTimeout(() => id === checkId.current && setState("checking"), 0)
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       setError(null)
       const res = await checkHandle(h, { forReservation: true })
       if (id !== checkId.current) return
       if (res.ok && res.data?.reservedByMe) {
         setState("taken")
-        setError("Цей нік уже заброньовано на вашу пошту")
+        setError(t("waitlist.reservedByMe"))
       } else {
         setState(res.ok && res.data?.available ? "free" : "taken")
       }
     }, 350)
     return () => {
       clearTimeout(t0)
-      clearTimeout(t)
+      clearTimeout(timer)
     }
-  }, [handle])
+  }, [handle, t])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -166,7 +171,7 @@ function Waitlist() {
     const res = await reserveHandle(handle, email)
     setBusy(false)
     if (res.ok) setDone(true)
-    else setError(res.error ?? "Не вдалося")
+    else setError(res.error ?? t("waitlist.failed"))
   }
 
   if (done) {
@@ -175,11 +180,11 @@ function Waitlist() {
         <span className="mx-auto grid size-12 place-items-center rounded-full bg-close text-black">
           <Check className="size-5" />
         </span>
-        <h3 className="mt-4 text-lg font-semibold tracking-tight">@{handle.toLowerCase()} заброньовано</h3>
-        <p className="mt-1.5 text-sm text-muted-foreground">Напишемо на {email}, щойно відкриємо двері. Код від друга теж підійде — і швидше.</p>
+        <h3 className="mt-4 text-lg font-semibold tracking-tight">{t("waitlist.doneTitle", { handle: handle.toLowerCase() })}</h3>
+        <p className="mt-1.5 text-sm text-muted-foreground">{t("waitlist.doneText", { email })}</p>
         <Button asChild className="mt-5 rounded-full">
           <Link href="/onboarding">
-            У мене вже є код <ArrowRight />
+            {t("waitlist.haveCode")} <ArrowRight />
           </Link>
         </Button>
       </motion.div>
@@ -188,8 +193,8 @@ function Waitlist() {
 
   return (
     <form id="waitlist" onSubmit={submit} className="rounded-2xl border bg-card p-6">
-      <SectionLabel>Забронюйте нік</SectionLabel>
-      <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Поки за запрошеннями. Нік — уже ваш.</h2>
+      <SectionLabel>{t("waitlist.label")}</SectionLabel>
+      <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">{t("waitlist.title")}</h2>
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <div className="relative">
           <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">@</span>
@@ -198,8 +203,8 @@ function Waitlist() {
             value={handle}
             maxLength={24}
             onChange={(e) => setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
-            placeholder="ваш_нік"
-            aria-label="Нік"
+            placeholder={t("waitlist.handlePlaceholder")}
+            aria-label={t("waitlist.handleAria")}
             className="h-11 pl-8 font-mono"
           />
           <span className="absolute top-1/2 right-3 -translate-y-1/2">
@@ -213,19 +218,19 @@ function Waitlist() {
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="пошта"
-          aria-label="Пошта"
+          placeholder={t("waitlist.emailPlaceholder")}
+          aria-label={t("waitlist.emailAria")}
           className="h-11"
         />
       </div>
       <p className={cn("mt-2 h-4 text-xs", state === "taken" || state === "bad" ? "text-destructive" : "text-muted-foreground")}>
-        {state === "free" && "вільно"}
-        {state === "taken" && "цей нік уже зайнятий"}
-        {state === "bad" && "3–24 символи: латиниця, цифри, _"}
+        {state === "free" && t("waitlist.free")}
+        {state === "taken" && t("waitlist.taken")}
+        {state === "bad" && t("waitlist.bad")}
       </p>
       {error && <p className="text-sm text-destructive">{error}</p>}
       <Button type="submit" size="lg" disabled={busy || state !== "free"} className="public-glass-button mt-2 w-full rounded-full sm:w-auto">
-        Забронювати {busy ? <Loader2 className="animate-spin" /> : <ArrowRight />}
+        {t("waitlist.submit")} {busy ? <Loader2 className="animate-spin" /> : <ArrowRight />}
       </Button>
     </form>
   )
@@ -253,6 +258,19 @@ export function LandingContent() {
   const content = useRef<HTMLDivElement>(null)
   useSurfaceMotion(content, "welcome")
   const account = usePublicAccount()
+  const t = useT()
+  const jumps = [
+    ["#welcome-x", t("welcome.jump.x")],
+    ["#welcome-music", t("welcome.jump.spotify")],
+    ["#welcome-drafts", t("welcome.jump.drafts")],
+    ["#welcome-devices", t("welcome.jump.qr")],
+    ["#welcome-compare", t("welcome.jump.compare")],
+  ]
+  const principles = [
+    { n: "01", title: t("welcome.principle1Title"), body: t("welcome.principle1Body") },
+    { n: "02", title: t("welcome.principle2Title"), body: t("welcome.principle2Body") },
+    { n: "03", title: t("welcome.principle3Title"), body: t("welcome.principle3Body") },
+  ]
 
   return (
     <div ref={content} className="welcome-page relative isolate min-h-dvh">
@@ -262,40 +280,36 @@ export function LandingContent() {
       <section className="welcome-hero" aria-labelledby="welcome-title">
         <div className="welcome-intro">
           <p className="welcome-availability">
-            За запрошеннями · з 16 років
+            {t("welcome.availability")}
           </p>
           <h1 id="welcome-title">
-            Соцмережа,
+            {t("welcome.titleTop")}
             <br />
-            яка не кричить
+            {t("welcome.titleBottom")}
           </h1>
           <p className="welcome-description">
-            Замість лайків — світло вдячності. Діліться роботою, ставте запитання й повертайтеся до своїх справ. Стрічку налаштовуєте ви.
+            {t("welcome.description")}
           </p>
           <div className="welcome-actions">
-            {account.status === "signed-in" && <Button asChild size="lg" className="group/enter rounded-full px-6"><Link href="/">Повернутися в програму <ArrowRight className="transition-transform group-hover/enter:translate-x-1 motion-reduce:transition-none" /></Link></Button>}
+            {account.status === "signed-in" && <Button asChild size="lg" className="group/enter rounded-full px-6"><Link href="/">{t("welcome.enter")} <ArrowRight className="transition-transform group-hover/enter:translate-x-1 motion-reduce:transition-none" /></Link></Button>}
             {account.status === "guest" && <>
             <Button size="lg" className="public-glass-button rounded-full px-6" asChild>
               <a href="#waitlist">
-                Забронювати нік <ArrowRight />
+                {t("pub.reserve")} <ArrowRight />
               </a>
             </Button>
             <Button size="lg" variant="secondary" className="welcome-secondary rounded-full px-6" asChild>
-              <Link href="/onboarding">Увійти з кодом</Link>
+              <Link href="/onboarding">{t("welcome.loginCode")}</Link>
             </Button>
             </>}
           </div>
-          <nav className="welcome-jumps" aria-label="Можливості Lumyn">{[["#welcome-x","Імпорт з X"],["#welcome-music","Spotify"],["#welcome-drafts","Чернетки"],["#welcome-devices","QR-вхід"],["#welcome-compare","Порівняти"]].map(([href,label]) => <a key={href} href={href}>{label}<ChevronDown aria-hidden/></a>)}</nav>
+          <nav className="welcome-jumps" aria-label={t("welcome.jumpsAria")}>{jumps.map(([href, label]) => <a key={href} href={href}>{label}<ChevronDown aria-hidden/></a>)}</nav>
         </div>
         <HeroPreview />
       </section>
 
-      <section data-surface-reveal className="welcome-principles" aria-label="Що важливо у Lumyn">
-        {[
-          { n: "01", title: "Світло замість лайків", body: "Подяка автору без вимоги набрати популярність. Звичайні дописи залишаються, незалежно від кількості реакцій." },
-          { n: "02", title: "Стрічка з кермом", body: "Два повзунки: друзі чи нове, текст чи медіа. Кожна картка пояснює, чому ви її бачите." },
-          { n: "03", title: "Без темних патернів", body: "Жодних стріків, «вас давно не було» і фейкових сповіщень. Тиша — теж дизайн." },
-        ].map(f => (
+      <section data-surface-reveal className="welcome-principles" aria-label={t("welcome.principlesAria")}>
+        {principles.map(f => (
           <div
             key={f.n}
             className="welcome-principle"
@@ -313,20 +327,20 @@ export function LandingContent() {
       <section data-surface-reveal className="welcome-join">
         {account.status === "guest" && <Waitlist />}
         <p className="mt-4 text-center text-xs text-muted-foreground">
-          Lumyn не продає дані й не надсилає «ви пропустили 12 дописів».{" "}
-          <Link href="/demo" className="underline-offset-4 hover:underline">Подивитися демо</Link>
+          {t("welcome.joinNote")}{" "}
+          <Link href="/demo" className="underline-offset-4 hover:underline">{t("welcome.joinDemo")}</Link>
         </p>
       </section>
 
       <footer className="flex flex-wrap items-center justify-between gap-4 border-t px-5 py-5 text-xs text-muted-foreground sm:px-8">
   <Logo withWordmark={false} />
   <div className="flex flex-wrap gap-4">
-    <Link href="/about" className="hover:text-foreground">Про нас</Link>
-    <Link href="/download" className="hover:text-foreground">Завантажити додаток</Link>
-    <Link href="/contact" className="hover:text-foreground">Контакти</Link>
-    <Link href="/terms" className="hover:text-foreground">Умови</Link>
-    <Link href="/privacy" className="hover:text-foreground">Конфіденційність</Link>
-    <Link href="/guidelines" className="hover:text-foreground">Правила спільноти</Link>
+    <Link href="/about" className="hover:text-foreground">{t("footer.about")}</Link>
+    <Link href="/download" className="hover:text-foreground">{t("pub.footer.downloadApp")}</Link>
+    <Link href="/contact" className="hover:text-foreground">{t("footer.contact")}</Link>
+    <Link href="/terms" className="hover:text-foreground">{t("footer.terms")}</Link>
+    <Link href="/privacy" className="hover:text-foreground">{t("footer.privacy")}</Link>
+    <Link href="/guidelines" className="hover:text-foreground">{t("pub.footer.guidelines")}</Link>
     </div>
   <span>OZHKHVSKI</span>
 </footer>

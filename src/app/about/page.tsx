@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import { Compass, Eye, HeartHandshake, ShieldCheck } from "lucide-react"
 import { pageMeta } from "@/lib/seo"
@@ -5,64 +6,51 @@ import { LegalShell } from "@/components/legal-shell"
 import { TryLumynButton } from "@/components/public-account"
 import { SparkIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
+import { getT } from "@/lib/i18n/server"
 
-export const metadata = pageMeta("Про нас", "Lumyn — спокійна українська соцмережа: світло замість лайків, стрічка без алгоритмів-маніпуляцій.", "/about")
+export async function generateMetadata(): Promise<Metadata> {
+  const { t, locale } = await getT()
+  return pageMeta(t("about.metaTitle"), t("about.metaDesc"), "/about", locale)
+}
 
-const PRINCIPLES = [
-  {
-    icon: SparkIcon,
-    title: "Світло замість лайків",
-    text: "Звичайні дописи зберігаються постійно, незалежно від кількості реакцій. Світло — спосіб подякувати автору. Тимчасовий формат Glow можна обрати окремо.",
-  },
-  {
-    icon: Compass,
-    title: "Стрічка з кермом",
-    text: "Два повзунки — «друзі чи нове» та «текст чи медіа» — замість чорного ящика. Вкладка «Підписки» — чиста хронологія без вставок.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Приватність за замовчуванням",
-    text: "Мінімум даних, ніякого продажу третім сторонам, жодних трекерів. Кола, близькі друзі, приватні акаунти — від першого дня.",
-  },
-  {
-    icon: HeartHandshake,
-    title: "Без темних патернів",
-    text: "Немає стріків, немає фейкових сповіщень, немає нескінченної стрічки «лише ще одна». Повага до вашої уваги — частина продукту.",
-  },
-]
-
-export default function AboutPage() {
+export default async function AboutPage() {
+  const { t } = await getT()
+  const principles = [
+    { icon: SparkIcon, title: t("about.p1Title"), text: t("about.p1Text") },
+    { icon: Compass, title: t("about.p2Title"), text: t("about.p2Text") },
+    { icon: ShieldCheck, title: t("about.p3Title"), text: t("about.p3Text") },
+    { icon: HeartHandshake, title: t("about.p4Title"), text: t("about.p4Text") },
+  ]
   return (
     <LegalShell>
       <section className="relative overflow-hidden">
         <div className="relative mx-auto max-w-3xl px-5 py-20 text-center sm:py-28">
           <span className="inline-flex items-center gap-1.5 rounded-full border bg-subtle/60 px-3 py-1 text-xs font-medium">
             <SparkIcon filled className="size-3.5" />
-            Українська соцмережа
+            {t("about.badge")}
           </span>
           <h1 className="mt-5 text-4xl leading-[1.05] font-semibold tracking-[-0.04em] sm:text-[56px]">
-            Соцмережа, яка не кричить
+            {t("about.title")}
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-muted-foreground">
-            Lumyn — місце, де дописи живуть, доки ними діляться, а стрічку налаштовуєте ви, а не
-            алгоритм. Робимо спокійну альтернативу — тут, в Україні, без продажу даних і уваги.
+            {t("about.intro")}
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <TryLumynButton />
             <Button asChild size="lg" variant="outline" className="rounded-full px-6">
-              <Link href="/guidelines">Наші правила</Link>
+              <Link href="/guidelines">{t("about.guidelines")}</Link>
             </Button>
           </div>
         </div>
       </section>
 
       <section className="mx-auto max-w-5xl px-5 py-16 sm:py-20">
-        <h2 className="text-2xl font-semibold tracking-[-0.03em]">У що ми віримо</h2>
+        <h2 className="text-2xl font-semibold tracking-[-0.03em]">{t("about.beliefTitle")}</h2>
         <p className="mt-2 max-w-xl text-[15px] text-muted-foreground">
-          Чотири рішення, які відрізняють Lumyn від усього, до чого ви звикли.
+          {t("about.beliefDesc")}
         </p>
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          {PRINCIPLES.map((p) => (
+          {principles.map((p) => (
             <div key={p.title} className="rounded-2xl border bg-subtle/40 p-5 transition-colors hover:bg-subtle/70">
               <span className="grid size-10 place-items-center rounded-xl border bg-background">
                 <p.icon className="size-5 text-brand" />
@@ -77,28 +65,23 @@ export default function AboutPage() {
       <section className="border-t border-border/60 bg-subtle/30">
         <div className="mx-auto grid max-w-5xl gap-10 px-5 py-16 sm:py-20 lg:grid-cols-[1fr_320px]">
           <div>
-            <h2 className="text-2xl font-semibold tracking-[-0.03em]">Хто стоїть за проєктом</h2>
+            <h2 className="text-2xl font-semibold tracking-[-0.03em]">{t("about.teamTitle")}</h2>
             <div className="mt-4 max-w-xl space-y-4 text-[15px] leading-relaxed text-muted-foreground">
               <p>
-                Lumyn — незалежний проєкт, зроблений в Україні без венчурного капіталу і без
-                «зростання будь-якою ціною». Юридичну особу реєструємо — як тільки це станеться,
-                оновимо цю сторінку і реквізити в <Link href="/terms" className="text-foreground underline underline-offset-4">Умовах</Link>.
+                {t("about.teamP1a")} <Link href="/terms" className="text-foreground underline underline-offset-4">{t("about.teamTerms")}</Link>.
               </p>
-              <p>
-                Ми маленькі — і це наша перевага: кожна скарга і кожен лист читає людина, а не
-                скрипт. Пишіть нам: гарні ідеї чуємо, погані — визнаємо.
-              </p>
+              <p>{t("about.teamP2")}</p>
             </div>
           </div>
           <div className="h-fit rounded-2xl border bg-background p-5">
             <p className="flex items-center gap-2 text-sm font-semibold">
-              <Eye className="size-4 text-brand" /> Наші зобов&apos;язання
+              <Eye className="size-4 text-brand" /> {t("about.commitTitle")}
             </p>
             <ul className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
-              <li>Не продаємо й не передаємо ваші дані.</li>
-              <li>Не використовуємо контент для тренування моделей без згоди.</li>
-              <li>Не додаємо рекламні трекери — ніколи.</li>
-              <li>Даємо видалити акаунт і дані в один клік.</li>
+              <li>{t("about.commit1")}</li>
+              <li>{t("about.commit2")}</li>
+              <li>{t("about.commit3")}</li>
+              <li>{t("about.commit4")}</li>
             </ul>
           </div>
         </div>

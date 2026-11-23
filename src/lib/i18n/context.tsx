@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import {
   LOCALE_COOKIE,
   LOCALE_COOKIE_MAX_AGE,
+  isAvailableLocale,
   type Locale,
 } from "./config"
 import { translate, translatePlural, type Translate, type TranslatePlural } from "./translate"
@@ -39,6 +40,7 @@ export function I18nProvider({
 
   const setLocale = useCallback(
     (next: Locale) => {
+      if (!isAvailableLocale(next)) return
       writeLocaleCookie(next)
       setLocaleState(next)
       router.refresh()
