@@ -1,87 +1,119 @@
 .download-page {
+  --download-edge: color-mix(in oklab, var(--foreground) 10%, transparent);
+  --download-surface: color-mix(in srgb, var(--foreground) 4%, var(--background));
+  isolation: isolate;
   width: 100%;
-  max-width: 1344px;
-  margin-inline: auto;
-  padding: 64px 32px 48px;
+  overflow: clip;
+  padding: 0 32px;
 }
-.download-hero {
-  display: grid;
-  grid-template-columns: minmax(0, .85fr) minmax(0, 1.55fr);
-  align-items: center;
-  gap: 64px;
-  padding-bottom: 64px;
+.download-hero { position: relative; max-width: 1120px; margin-inline: auto; padding-top: 72px; }
+.download-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -80px -160px -40px;
+  background: radial-gradient(ellipse 64% 45% at 50% 54%, color-mix(in oklab, var(--foreground) 10%, transparent), transparent 100%);
+  pointer-events: none;
 }
-.download-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; color: var(--muted-foreground); font-size: 13px; }
-.download-icon { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 12px; background: color-mix(in oklab, var(--foreground) 5%, var(--background)); color: var(--foreground); }
-.download-icon svg { width: 24px; height: 24px; }
-.download-intro h1 { font-size: clamp(40px, 4vw, 56px); line-height: 1.08; letter-spacing: -.035em; font-weight: 600; }
-.download-description { max-width: 400px; margin-top: 24px; color: var(--muted-foreground); font-size: 16px; line-height: 1.75; }
-.download-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; margin-top: 28px; }
-.download-download { min-height: 48px; border-radius: 12px; padding-inline: 20px; font-size: 14px; }
-.download-browser { display: inline-flex; min-height: 32px; align-items: center; gap: 8px; border-radius: 4px; font-size: 14px; color: var(--muted-foreground); transition: color 160ms ease-out; }
-.download-browser:hover { color: var(--foreground); }
+.download-intro { text-align: center; }
+.download-brand { display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 24px; font-size: 14px; font-weight: 500; }
+.download-brand svg { width: 20px; height: 20px; }
+.download-intro h1 { font-size: clamp(44px, 5.5vw, 76px); line-height: 1.08; letter-spacing: -.045em; font-weight: 600; text-wrap: balance; }
+.download-description { max-width: 540px; margin: 24px auto 0; color: var(--muted-foreground); font-size: 17px; line-height: 1.7; text-wrap: pretty; }
+.download-actions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.download-download { min-height: 52px; border-radius: 28px; padding-inline: 24px; font-size: 14px; gap: 10px; }
+.download-browser { display: inline-flex; min-height: 52px; align-items: center; justify-content: center; gap: 12px; border: 1px solid var(--download-edge); border-radius: 28px; padding-inline: 24px; font-size: 14px; font-weight: 500; color: var(--foreground); background: color-mix(in oklab, var(--background) 50%, transparent); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--foreground) 6%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); transition: background-color 160ms ease-out, border-color 160ms ease-out; }
+.download-browser:hover { background: var(--download-surface); border-color: color-mix(in oklab, var(--foreground) 24%, transparent); }
 .download-browser:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
 .download-browser svg { width: 16px; height: 16px; }
-.download-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 20px; color: var(--muted-foreground); font-size: 12px; line-height: 1.7; font-variant-numeric: tabular-nums; }
-.download-preview { min-width: 0; margin: 0; }
-.download-previewImage { overflow: hidden; border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent); border-radius: 12px; background: var(--card); }
+.download-meta { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 16px; margin-top: 16px; color: var(--muted-foreground); font-size: 12px; line-height: 1.7; font-variant-numeric: tabular-nums; }
+.download-preview { min-width: 0; margin: 56px 0 0; }
+.download-preview-frame { padding: 8px; border: 1px solid var(--download-edge); border-radius: 24px; background: color-mix(in oklab, var(--foreground) 5%, transparent); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--foreground) 16%, transparent), 0 24px 64px -40px rgb(0 0 0 / .4); }
+.download-previewImage { overflow: hidden; border: 1px solid var(--download-edge); border-radius: 16px; background: var(--card); }
 .download-previewImage img { display: block; width: 100%; height: auto; }
-.download-preview figcaption { margin-top: 12px; color: var(--muted-foreground); font-size: 12px; line-height: 1.6; text-align: center; }
+.download-preview figcaption { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin: 16px 8px 0; color: var(--muted-foreground); font-size: 12px; line-height: 1.6; }
+.download-preview-label { display: flex; align-items: center; gap: 8px; }
+.download-preview-label svg { width: 14px; height: 14px; }
 .download-lightImage { display: block!important; }
 .download-darkImage { display: none!important; }
 .dark .download-lightImage { display: none!important; }
 .dark .download-darkImage { display: block!important; }
-.download-features { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 48px; border-top: 1px solid color-mix(in oklab, var(--foreground) 8%, transparent); padding-block: 40px 56px; }
-.download-feature > svg { width: 20px; height: 20px; margin-bottom: 16px; color: var(--muted-foreground); stroke-width: 1.5; }
-.download-feature h2 { font-size: 16px; font-weight: 500; line-height: 1.5; }
-.download-feature p { max-width: 340px; margin-top: 8px; font-size: 14px; line-height: 1.75; color: var(--muted-foreground); }
-.download-install { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start; gap: 64px; border-top: 1px solid color-mix(in oklab, var(--foreground) 8%, transparent); padding-block: 48px; }
-.download-install h2 { font-size: 24px; line-height: 1.3; font-weight: 500; }
+.download-features { max-width: 1120px; margin: 96px auto; }
+.download-section-heading { display: flex; justify-content: space-between; align-items: end; gap: 32px; }
+.download-section-heading h2 { font-size: clamp(32px, 3.2vw, 44px); line-height: 1.15; letter-spacing: -.035em; font-weight: 500; }
+.download-section-heading > p { color: var(--muted-foreground); font-size: 15px; line-height: 1.8; }
+.download-feature-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 40px; margin-top: 48px; }
+.download-feature { border-top: 1px solid var(--download-edge); padding-top: 24px; }
+.download-feature > svg { width: 20px; height: 20px; margin-bottom: 20px; color: var(--muted-foreground); stroke-width: 1.5; }
+.download-feature h3 { font-size: 16px; font-weight: 500; line-height: 1.5; }
+.download-feature p { max-width: 340px; margin-top: 12px; font-size: 14px; line-height: 1.8; color: var(--muted-foreground); }
+.download-install { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start; gap: 80px; max-width: 1120px; margin: 0 auto; padding: 48px; border-radius: 32px; background: var(--download-surface); }
+.download-section-label { margin-bottom: 16px; color: var(--muted-foreground); font-size: 13px; }
+.download-install h2 { font-size: 40px; line-height: 1.15; letter-spacing: -.035em; font-weight: 500; }
 .download-steps { display: grid; gap: 24px; margin-top: 32px; }
-.download-steps li { display: grid; grid-template-columns: 24px minmax(0,1fr); gap: 12px; align-items: baseline; font-size: 14px; line-height: 1.75; }
-.download-steps li > span { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
-.download-requirements { padding: 24px; border-radius: 16px; background: color-mix(in oklab, var(--foreground) 4%, var(--background)); font-size: 13px; line-height: 1.8; color: var(--muted-foreground); }
-.download-requirements h3 { margin-bottom: 16px; color: var(--foreground); font-size: 16px; font-weight: 500; }
-.download-requirements p + p { margin-top: 16px; }
+.download-steps li { display: grid; grid-template-columns: 32px minmax(0,1fr); gap: 16px; align-items: start; font-size: 14px; line-height: 1.7; }
+.download-steps li > span { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--download-edge); border-radius: 50%; color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
+.download-steps h3 { font-size: 14px; font-weight: 500; line-height: 1.7; }
+.download-steps p { margin-top: 4px; color: var(--muted-foreground); }
+.download-requirements { padding-top: 4px; font-size: 13px; line-height: 1.8; color: var(--muted-foreground); }
+.download-requirements h3 { margin-bottom: 20px; color: var(--foreground); font-size: 16px; font-weight: 500; }
+.download-requirements p + p { margin-top: 20px; }
 .download-install-note { display: flex; align-items: baseline; gap: 8px; }
 .download-install-note svg { flex-shrink: 0; width: 16px; height: 16px; align-self: center; }
-.download-requirements > a { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; color: var(--foreground); text-decoration: underline; text-underline-offset: 4px; }
+.download-requirements > a { display: inline-flex; align-items: center; gap: 8px; margin-top: 20px; color: var(--foreground); text-decoration: underline; text-underline-offset: 4px; }
 .download-requirements > a svg { width: 16px; height: 16px; }
-.download-checksum { padding-block: 20px; border-block: 1px solid color-mix(in oklab, var(--foreground) 8%, transparent); font-size: 13px; }
-.download-checksum summary { width: fit-content; cursor: pointer; line-height: 1.8; }
+.download-checksum { max-width: 1024px; margin: 24px auto 0; padding-block: 16px; font-size: 13px; }
+.download-checksum summary { width: fit-content; cursor: pointer; line-height: 1.8; color: var(--muted-foreground); }
+.download-checksum summary:hover, .download-checksum[open] summary { color: var(--foreground); }
+.download-checksum summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-radius: 4px; }
 .download-checksum > p { margin-top: 20px; color: var(--muted-foreground); }
 .download-checksum-value { display: flex; align-items: start; gap: 12px; margin-top: 8px; }
 .download-checksum-value code { min-width: 0; padding-top: 4px; font-size: 12px; line-height: 2; overflow-wrap: anywhere; }
 .download-checksum-value button { flex-shrink: 0; }
-.download-help { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; padding-top: 40px; }
-.download-help h2 { font-size: 20px; line-height: 1.4; font-weight: 500; }
-.download-help p { margin-top: 8px; color: var(--muted-foreground); font-size: 14px; line-height: 1.7; }
-.download-help a { min-height: 44px; border-radius: 12px; }
+.download-help { display: flex; flex-direction: column; align-items: center; max-width: 1120px; margin: 0 auto; padding-block: 88px 96px; text-align: center; }
+.download-help > svg { width: 32px; height: 32px; margin-bottom: 24px; }
+.download-help h2 { font-size: 32px; line-height: 1.25; letter-spacing: -.025em; font-weight: 500; }
+.download-help p { margin-top: 16px; color: var(--muted-foreground); font-size: 15px; line-height: 1.8; }
+.download-help a { min-height: 48px; border-radius: 24px; padding-inline: 24px; margin-top: 28px; gap: 12px; }
 @media (max-width: 1023px) {
-  .download-page { padding-top: 48px; }
-  .download-hero { grid-template-columns: minmax(0,1fr) minmax(0,1.2fr); gap: 32px; }
-  .download-intro h1 { font-size: 44px; }
-  .download-features { gap: 32px; }
-  .download-install { gap: 32px; }
+  .download-hero { padding-top: 56px; }
+  .download-feature-grid { gap: 24px; }
+  .download-install { gap: 40px; padding: 32px; border-radius: 24px; }
 }
 @media (max-width: 767px) {
-  .download-page { padding: 32px 20px 40px; }
-  .download-hero { grid-template-columns: minmax(0,1fr); gap: 32px; padding-bottom: 32px; }
-  .download-brand { margin-bottom: 20px; }
-  .download-intro h1 { font-size: 44px; }
-  .download-description { max-width: 520px; margin-top: 20px; }
-  .download-actions { gap: 12px; margin-top: 24px; }
-  .download-download { width: 100%; }
-  .download-meta { margin-top: 16px; }
-  .download-preview figcaption { text-align: left; }
-  .download-features { grid-template-columns: minmax(0,1fr); gap: 28px; padding-block: 32px; }
-  .download-feature { display: grid; grid-template-columns: 20px minmax(0,1fr); column-gap: 12px; }
+  .download-page { padding-inline: 20px; }
+  .download-hero { padding-top: 40px; }
+  .download-hero::before { inset-inline: -40px; }
+  .download-brand { margin-bottom: 24px; font-size: 13px; }
+  .download-intro h1 { font-size: clamp(36px, 8.8vw, 56px); letter-spacing: -.04em; }
+  .download-description { max-width: 420px; margin-top: 20px; font-size: 15px; line-height: 1.8; }
+  .download-actions { flex-direction: column; gap: 12px; margin-top: 24px; }
+  .download-download, .download-browser { width: 100%; max-width: 360px; min-height: 48px; padding-inline: 16px; }
+  .download-meta { flex-direction: column; gap: 0; margin-top: 16px; }
+  .download-preview { margin-top: 36px; }
+  .download-preview-frame { padding: 4px; border-radius: 16px; }
+  .download-previewImage { border-radius: 12px; }
+  .download-preview figcaption { justify-content: center; gap: 4px 16px; margin: 12px 0 0; font-size: 11px; }
+  .download-preview figcaption > span { text-align: center; }
+  .download-features { margin-block: 56px; }
+  .download-section-heading { flex-direction: column; align-items: start; gap: 20px; }
+  .download-section-heading h2 { font-size: 32px; }
+  .download-section-heading > p { font-size: 14px; }
+  .download-feature-grid { grid-template-columns: minmax(0,1fr); gap: 24px; margin-top: 32px; }
+  .download-feature { display: grid; grid-template-columns: 20px minmax(0,1fr); column-gap: 16px; padding-top: 20px; }
   .download-feature > svg { margin: 2px 0 0; }
-  .download-feature p { grid-column: 2; max-width: none; margin-top: 4px; }
-  .download-install { grid-template-columns: minmax(0,1fr); gap: 32px; padding-block: 32px; }
-  .download-install h2 { font-size: 24px; }
-  .download-steps { gap: 20px; margin-top: 24px; }
-  .download-requirements { padding: 20px; }
-  .download-help { gap: 20px; padding-top: 32px; }
+  .download-feature h3 { font-size: 15px; }
+  .download-feature p { grid-column: 2; max-width: none; margin-top: 8px; }
+  .download-install { grid-template-columns: minmax(0,1fr); gap: 40px; padding: 24px; }
+  .download-install h2 { font-size: 32px; }
+  .download-steps { gap: 20px; margin-top: 28px; }
+  .download-steps li { gap: 12px; font-size: 13px; }
+  .download-requirements { padding-top: 0; }
+  .download-checksum { margin-top: 16px; padding-inline: 4px; }
+  .download-help { padding-block: 56px 64px; }
+  .download-help h2 { font-size: 28px; }
+  .download-help p { font-size: 14px; }
+  .download-help p br { display: none; }
 }
+@media (prefers-reduced-transparency: reduce) { .download-browser { background: var(--background); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (prefers-reduced-motion: reduce) { .download-browser { transition: none; } }
