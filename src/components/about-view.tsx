@@ -2,12 +2,15 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import Image from "next/image"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { ArrowDown, ArrowRight, Bookmark, Check, CheckCheck, ChevronRight, LockKeyhole, MessageCircle, SlidersHorizontal } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { SparkIcon } from "@/components/icons"
-import { Logo } from "@/components/logo"
+import { Logo, LogoMark } from "@/components/logo"
+import { PostCard } from "@/components/feed/post-card"
+import { ProfileView } from "@/components/profile/profile-view"
+import { UserAvatar } from "@/components/user-avatar"
+import type { Post, User } from "@/types"
 import { TryLumynButton } from "@/components/public-account"
 import { useT } from "@/lib/i18n/context"
 import { useSurfaceMotion } from "@/hooks/use-surface-motion"
@@ -32,16 +35,31 @@ function LightControl() {
 
 function PostPreview({ photo = false }: { photo?: boolean }) {
   const t = useT()
+  if (photo) {
+    const post: Post = {
+      id: "about-preview-post", author: sceneProfile(t("welcome.hero.name1"), "olena"),
+      content: t("about.scene.photoText"),
+      media: [{ type: "image", url: "/mock/post-1.jpg", alt: t("about.scene.photoAlt"), width: 1200, height: 800 }],
+      createdAt: "2026-11-24T12:24:00.000Z", lights: 24, lit: false, replies: 3, reposts: 0, reposted: false, mode: "permanent", audience: "public",
+    }
+    return <div inert aria-hidden="true" className="about-native-post"><PostCard post={post}/></div>
+  }
   return <article className="about-post">
     <div className="about-person"><Avatar letter={t("welcome.hero.name1").slice(0, 1)}/><div><strong>{t("welcome.hero.name1")}</strong><span>@olena · 12:24</span></div><SparkIcon/></div>
     <p>{t(photo ? "about.scene.photoText" : "welcome.hero.text1")}</p>
-    {photo && <Image src="/mock/post-1.jpg" alt={t("about.scene.photoAlt")} width={1200} height={800} sizes="(max-width: 767px) 85vw, 400px" className="about-post-photo" priority/>}
     <div className="about-post-actions"><LightControl/><span aria-hidden="true"><MessageCircle/> 3</span><Bookmark aria-hidden="true"/></div>
   </article>
 }
 
+function sceneProfile(name: string, username: string): User {
+  return { id: `about-preview-${username}`, username, name, bio: "", status: "", joinedAt: "2026-10-24T12:00:00.000Z", followers: 28, following: 16, postsCount: 12, accentColor: "#b48d6b", bannerStyle: "image", coverUrl: "/mock/cover-2.jpg" }
+}
+
 function ProductScene() {
   const t = useT()
+  const profile = sceneProfile(t("welcome.hero.name3"), "sofia.codes")
+  profile.bio = t("about.scene.profileStatus")
+  const chatUser = sceneProfile(t("welcome.hero.name2"), "maksym_dev")
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!ref.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
@@ -58,9 +76,9 @@ function ProductScene() {
     return () => { observer.disconnect(); animations.forEach(animation => animation.cancel()) }
   }, [])
   return <div ref={ref} className="about-scene" aria-label={t("about.scene.aria")}>
-    <div data-about-card className="about-scene-profile" aria-hidden="true"><div className="about-profile-cover"/><Avatar letter={t("welcome.hero.name3").slice(0, 1)}/><strong>{t("welcome.hero.name3")}</strong><span>@sofia.codes</span><p>{t("about.scene.profileStatus")}</p></div>
+    <div data-about-card className="about-scene-profile" inert aria-hidden="true"><div className="about-native-profile"><ProfileView user={profile} isMe={false} posts={[]} friends={[]} photos={[]} communities={[]}/></div></div>
     <div data-about-card className="about-scene-post"><PostPreview photo/></div>
-    <div data-about-card className="about-scene-chat"><div className="about-person"><Avatar letter={t("welcome.hero.name2").slice(0, 1)} small/><strong>{t("welcome.hero.name2")}</strong><MessageCircle aria-hidden="true"/></div><p>{t("about.scene.message")}</p><p className="about-chat-reply">{t("about.scene.reply")} <CheckCheck aria-hidden="true"/></p></div>
+    <div data-about-card className="about-scene-chat"><div className="about-person"><UserAvatar user={chatUser} size="sm"/><strong>{t("welcome.hero.name2")}</strong><MessageCircle aria-hidden="true"/></div><p>{t("about.scene.message")}</p><p className="about-chat-reply">{t("about.scene.reply")} <CheckCheck aria-hidden="true"/></p></div>
   </div>
 }
 
@@ -101,6 +119,6 @@ export function AboutView() {
       }}><span className="about-principle-title">{titles[index]}<ChevronRight aria-hidden="true"/></span><span className="about-principle-text">{descriptions[index]}</span></button>)}</div><div className="about-proof" role="tabpanel" id="about-principle-panel" aria-labelledby={`about-tab-${PRINCIPLES[active]}`}><AnimatePresence mode="wait" initial={false}><motion.div key={active} initial={{ opacity: reduced ? 1 : 0, y: reduced ? 0 : 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: reduced ? 1 : 0 }} transition={{ duration: reduced ? 0 : .18, ease: EASE }}><PrinciplePreview active={active}/></motion.div></AnimatePresence></div></div>
     </section>
     <section data-surface-reveal className="about-team" aria-labelledby="about-team-title"><div><p className="about-eyebrow">{t("about.teamLabel")}</p><h2 id="about-team-title">{t("about.teamTitle")}</h2><div className="about-team-copy"><p>{t("about.teamP1a")} <Link href="/terms">{t("about.teamTerms")}</Link>.</p><p>{t("about.teamP2")}</p></div><Link href="/contact#support" className="about-text-link">{t("about.writeTeam")}<ArrowRight aria-hidden="true"/></Link></div><div className="about-promises"><Logo/><h3>{t("about.commitTitle")}</h3><ul>{(["about.commit1", "about.commit2", "about.commit3", "about.commit4"] as const).map(key => <li key={key}><Check aria-hidden="true"/><span>{t(key)}</span></li>)}</ul><Link href="/privacy" className="about-text-link">{t("footer.privacy")}<ArrowRight aria-hidden="true"/></Link></div></section>
-    <section data-surface-reveal className="about-invite" aria-labelledby="about-invite-title"><div><p>{t("about.inviteLabel")}</p><h2 id="about-invite-title">{t("about.inviteTitle")}</h2><div className="about-actions"><Button asChild size="lg" className="rounded-full"><Link href="/welcome">{t("pub.try")}<ArrowRight aria-hidden="true"/></Link></Button><Link href="/updates" className="about-text-link">{t("about.followProgress")}<ArrowRight aria-hidden="true"/></Link></div></div><SparkIcon filled className="about-invite-mark"/></section>
+    <section data-surface-reveal className="about-invite" aria-labelledby="about-invite-title"><div><p>{t("about.inviteLabel")}</p><h2 id="about-invite-title">{t("about.inviteTitle")}</h2><div className="about-actions"><Button asChild size="lg" className="rounded-full"><Link href="/welcome">{t("pub.try")}<ArrowRight aria-hidden="true"/></Link></Button><Link href="/updates" className="about-text-link">{t("about.followProgress")}<ArrowRight aria-hidden="true"/></Link></div></div><LogoMark className="about-invite-mark"/></section>
   </div>
 }

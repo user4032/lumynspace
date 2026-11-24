@@ -1,9 +1,9 @@
 import {
-  Bell, Bookmark, Clapperboard, Compass, FolderKanban, House, Settings, User, Users, type LucideIcon,
+  Bell, Bookmark, Clapperboard, Compass, FolderKanban, House, MessageCircle, Settings, User, Users, type LucideIcon,
 } from "lucide-react"
 import { isMockMode } from "@/lib/env"
 import type { MessageKey } from "@/lib/i18n/messages"
-import { DraftsNavIcon, MessagesNavIcon, SupportNavIcon, UpdatesNavIcon } from "./navigation-icons"
+import { DraftsNavIcon, SupportNavIcon, UpdatesNavIcon } from "./navigation-icons"
 
 export type NavItem = {
   href: string
@@ -18,7 +18,7 @@ export const navItems: NavItem[] = [
   { href: "/", labelKey: "nav.home", icon: House, shortcut: "G H" },
   { href: "/projects", labelKey: "nav.projects", icon: FolderKanban },
   { href: "/projects/drafts", labelKey: "nav.drafts", icon: DraftsNavIcon },
-  { href: "/messages", labelKey: "nav.messages", icon: MessagesNavIcon, badge: isMockMode ? 3 : undefined, shortcut: "G M" },
+  { href: "/messages", labelKey: "nav.messages", icon: MessageCircle, badge: isMockMode ? 3 : undefined, shortcut: "G M" },
   { href: "/communities", labelKey: "nav.communities", icon: Users, shortcut: "G C" },
   { href: "/explore", labelKey: "nav.explore", icon: Compass, shortcut: "G E" },
   { href: "/clips", labelKey: "nav.clips", icon: Clapperboard, shortcut: "G L" },

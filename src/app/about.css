@@ -1,8 +1,7 @@
 .about-page { --about-panel: color-mix(in srgb, var(--foreground) 4%, var(--background)); --about-edge: color-mix(in srgb, var(--foreground) 9%, transparent); max-width: 1248px; margin-inline: auto; padding-inline: 32px; }
-.about-page svg { stroke-width: 1.5; }
 .about-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 40px; padding-block: 64px 80px; }
 .about-eyebrow { color: var(--muted-foreground); font-size: 14px; line-height: 1.6; }
-.about-hero h1 { max-width: 640px; margin-top: 24px; font-size: clamp(56px, 6.4vw, 88px); font-weight: 500; line-height: 1.02; letter-spacing: -.055em; text-wrap: balance; }
+.about-hero-copy h1 { max-width: 640px; margin-top: 24px; font-size: clamp(56px, 6.4vw, 88px); font-weight: 500; line-height: 1.02; letter-spacing: -.055em; text-wrap: balance; }
 .about-hero-description { max-width: 480px; margin-top: 32px; font-size: 17px; line-height: 1.75; color: var(--muted-foreground); }
 .about-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 32px; }
 .about-scroll-link { display: inline-flex; align-items: center; gap: 12px; margin-top: 48px; font-size: 13px; color: var(--muted-foreground); }
@@ -19,7 +18,6 @@
 .about-avatar { display: inline-grid; flex-shrink: 0; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--foreground) 14%, var(--background)); color: var(--foreground); font-size: 16px; font-weight: 500; }
 .about-avatar.is-small { width: 28px; height: 28px; font-size: 12px; }
 .about-post > p { margin-top: 16px; font-size: 14px; line-height: 1.65; }
-.about-post-photo { display: block; width: 100%; height: auto; aspect-ratio: 1.7; object-fit: cover; border-radius: 8px; margin-top: 16px; }
 .about-post-actions { display: flex; align-items: center; gap: 24px; margin-top: 16px; color: var(--muted-foreground); font-size: 12px; }
 .about-post-actions > span { display: inline-flex; align-items: center; gap: 8px; }
 .about-post-actions > svg { margin-left: auto; }
@@ -28,12 +26,9 @@
 .about-light:hover, .about-light[aria-pressed=true] { color: #976000; }
 .dark .about-light:hover, .dark .about-light[aria-pressed=true] { color: #efbb63; }
 .about-light-count { font-variant-numeric: tabular-nums; }
-.about-scene-profile { position: absolute; z-index: 1; top: 0; right: 0; width: 232px; padding: 0 20px 20px; border-radius: 20px; overflow: hidden; background: var(--card); border: 1px solid var(--about-edge); transform: rotate(7deg); }
-.about-profile-cover { height: 64px; margin-inline: -20px; background: color-mix(in srgb, var(--foreground) 15%, var(--background)); }
-.about-scene-profile .about-avatar { width: 56px; height: 56px; margin-top: -28px; outline: 4px solid var(--card); }
-.about-scene-profile > strong { display: block; margin-top: 12px; font-size: 16px; font-weight: 500; }
-.about-scene-profile > span:not(.about-avatar) { display: block; color: var(--muted-foreground); font-size: 12px; }
-.about-scene-profile > p { margin-top: 16px; font-size: 12px; }
+.about-scene-profile { position: absolute; z-index: 1; top: 0; right: 0; width: 288px; height: 296px; border-radius: 20px; overflow: hidden; background: var(--card); border: 1px solid var(--about-edge); transform: rotate(7deg); }
+.about-native-profile { width: 400px; transform: scale(.72); transform-origin: top left; }
+.about-native-post > article { margin: 0; border: 1px solid var(--about-edge); }
 .about-scene-chat { position: absolute; z-index: 3; right: -8px; bottom: 40px; width: 304px; padding: 20px; border: 1px solid var(--about-edge); border-radius: 20px; transform: rotate(5deg); background: var(--card); box-shadow: 0 24px 56px -24px rgb(0 0 0 / .3); }
 .about-scene-chat .about-person > strong { flex: 1; }
 .about-scene-chat > p { width: fit-content; max-width: 95%; padding: 12px; margin-top: 16px; background: var(--about-panel); border-radius: 16px 16px 16px 4px; font-size: 12px; line-height: 1.55; }
@@ -109,18 +104,18 @@
 @media (max-width: 767px) {
   .about-page { padding-inline: 20px; }
   .about-hero { grid-template-columns: minmax(0,1fr); gap: 32px; padding-block: 48px 40px; }
-  .about-hero h1 { max-width: 560px; font-size: clamp(48px, 10vw, 72px); letter-spacing: -.045em; }
+  .about-hero-copy h1 { max-width: 560px; font-size: clamp(48px, 10vw, 72px); letter-spacing: -.045em; }
   .about-hero-description { margin-top: 24px; font-size: 15px; }
   .about-actions { margin-top: 24px; gap: 12px; }
   .about-scroll-link { margin-top: 32px; }
   .about-scene { max-width: 520px; width: 100%; height: 576px; margin-inline: auto; }
   .about-scene-post { top: 144px; left: 8px; width: 84%; }
-  .about-scene-profile { top: 0; right: 8px; width: 208px; }
+  .about-scene-profile { top: 0; right: 8px; width: 248px; height: 256px; }
+  .about-native-profile { transform: scale(.62); }
   .about-light { min-height: 44px; }
   .about-scene-chat { bottom: 40px; right: 0; width: 264px; }
   .about-post { padding: 16px; border-radius: 16px; }
   .about-post > p { font-size: 13px; }
-  .about-post-photo { margin-top: 12px; }
   .about-principles { padding-block: 40px 64px; }
   .about-principles-body { grid-template-columns: minmax(0,1fr); gap: 24px; margin-top: 32px; }
   .about-principles-list > button { padding: 20px 16px; }

@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { Suspense, type CSSProperties } from "react"
 import { usePathname } from "next/navigation"
-import { Clapperboard, House, MessageSquare, Search, User } from "lucide-react"
+import { Clapperboard, House, MessageCircle, Search, User } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { isActive } from "./nav-items"
 import { useUnreadCounts } from "@/hooks/useUnreadCounts"
@@ -33,7 +33,7 @@ function MobileNavInner({ pathname }: { pathname: string | null }) {
     { href: "/", label: t("nav.home"), icon: House },
     { href: "/clips", label: t("nav.clips"), icon: Clapperboard },
     { href: "/explore", label: t("common.search"), icon: Search, search: true },
-    { href: "/messages", label: t("nav.messages"), icon: MessageSquare, badge: unread.messages },
+    { href: "/messages", label: t("nav.messages"), icon: MessageCircle, badge: unread.messages },
     { href: me.username ? `/${me.username}` : "/settings", label: t("nav.profile"), icon: User, profile: true },
   ]
   const activeIndex = searchOpen ? 2 : items.findIndex(item => pathname !== null && isActive(pathname, item.href))

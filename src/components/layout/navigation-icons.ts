@@ -1,12 +1,5 @@
 import { createLucideIcon } from "lucide-react"
 
-export const MessagesNavIcon = createLucideIcon({ name: "lumyn-messages", node: [
-  ["path", { d: "M7 4.5h10a4 4 0 0 1 4 4V14a4 4 0 0 1-4 4h-6l-4.5 3v-3A4 4 0 0 1 3 14V8.5a4 4 0 0 1 4-4Z", fill: "currentColor", fillOpacity: .08, strokeLinejoin: "round" }],
-  ["circle", { cx: 8, cy: 11.25, r: .85, fill: "currentColor", stroke: "none" }],
-  ["circle", { cx: 12, cy: 11.25, r: .85, fill: "currentColor", stroke: "none" }],
-  ["circle", { cx: 16, cy: 11.25, r: .85, fill: "currentColor", stroke: "none" }],
-] })
-
 export const UpdatesNavIcon = createLucideIcon({ name: "lumyn-updates", node: [
   ["path", { d: "M7 3.5h11a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2Z", fill: "currentColor", fillOpacity: .08 }],
   ["path", { d: "M5 7H3.5v12a3 3 0 0 0 3 3H16", strokeLinecap: "round", strokeLinejoin: "round" }],
