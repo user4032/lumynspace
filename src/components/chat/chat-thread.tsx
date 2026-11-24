@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSignedUrls, formatBytes } from "@/lib/chat-files"
+import { chatPreviewKind, collectChatFiles } from "@/lib/chat-attachment-picker"
 import { useChatOutbox } from "./chat-outbox-provider"
 import { emitOutboxSent, OUTBOX_SENT, updateOutbox, type OutboxFile, type OutboxSent } from "@/lib/chat-outbox"
 import { useOutboxPreviews } from "./use-outbox-previews"
@@ -152,6 +153,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
     unavailable: boolean
   } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const [dragging, setDragging] = useState(false)
   const [typing, setTyping] = useState(false);
   const [typingUserId, setTypingUserId] = useState<string | null>(null);
   const historyRef = useRef<HTMLDivElement>(null)
@@ -183,6 +185,8 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
     return () => { active=false; clearTimeout(timer); window.removeEventListener("focus",clear); window.removeEventListener("online",clear); document.removeEventListener("visibilitychange",clear) }
   },[conversation.id,conversation.saved,meId,reminder])
   const { text, setText, files: localFiles, setFiles: setLocalFiles, reply: replyTo, setReply: setReplyTo, ready: draftReady } = useChatDraft(meId, conversation)
+  const localFilesRef = useRef(localFiles)
+  useEffect(() => { localFilesRef.current = localFiles }, [localFiles])
   const mentions = useGroupMentions(text, setText, conversation.group?.members, composerRef)
   const convId = conversation.id
   const isSaved = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(convId);
@@ -331,14 +335,38 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
       notifyTyping();
     }
   };
-  const onPickFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []).slice(0, Math.max(0, 10 - localFiles.length));
-    e.target.value = "";
-    if (!files.length) return;
-    if (isMockMode) return toast(t("chat.voiceSupabaseOnly"))
-    const allowed = files.filter(file => { if (file.size > 25 * 1024 * 1024) { toast.error(`${file.name}: максимум 25 МБ`); return false } return true })
-    setLocalFiles(current => [...current, ...allowed.map(file => ({ id: crypto.randomUUID(), blob: file, name: file.name, type: file.type || "application/octet-stream" }))])
-  };
+  const addFiles = useCallback((incoming: File[]) => {
+    if (!incoming.length) return
+    if (isMockMode) return toast(t("chat.filesSupabaseOnly"))
+    const allowed = collectChatFiles(incoming, localFilesRef.current.length, name => toast.error(`${name}: максимум 25 МБ`))
+    if (!allowed.length) return
+    setLocalFiles(current => [...current, ...allowed])
+  }, [setLocalFiles, t])
+
+  const onPickFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? [])
+    e.target.value = ""
+    addFiles(files)
+  }
+
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (!composerRef.current?.contains(document.activeElement)) return
+      const items = e.clipboardData?.items
+      if (!items?.length) return
+      const files: File[] = []
+      for (let index = 0; index < items.length; index++) {
+        if (items[index].kind !== "file") continue
+        const file = items[index].getAsFile()
+        if (file) files.push(file)
+      }
+      if (!files.length) return
+      e.preventDefault()
+      addFiles(files)
+    }
+    window.addEventListener("paste", onPaste)
+    return () => window.removeEventListener("paste", onPaste)
+  }, [addFiles])
   const msgUrls = useSignedUrls(messages.flatMap((m) => m.attachments ?? []));
   const urls = { ...msgUrls, ...localUrls };
 
@@ -1003,6 +1031,24 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
         <form
           data-chat-compose-shell
           hidden={selectionMode}
+          data-dragging={dragging || undefined}
+          data-drop-label={t("chat.dropFiles")}
+          onDragOver={(e) => {
+            if (!Array.from(e.dataTransfer.types).includes("Files")) return
+            e.preventDefault()
+            e.dataTransfer.dropEffect = "copy"
+            if (!dragging) setDragging(true)
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false)
+          }}
+          onDrop={(e) => {
+            const files = Array.from(e.dataTransfer.files)
+            if (!files.length) return
+            e.preventDefault()
+            setDragging(false)
+            addFiles(files)
+          }}
           onSubmit={(e) => {
             e.preventDefault();
             void send();
@@ -1023,8 +1069,27 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
             </div>
           )}
           {localFiles.length > 0 && (
-            <div className="mb-2 flex w-full min-w-0 flex-wrap gap-2">
-              {localFiles.map(file => <span key={file.id} className="relative inline-flex max-w-56 items-center gap-2 rounded-lg border bg-subtle py-1 pr-7 pl-2 text-xs"><FileText className="size-4 shrink-0"/><span className="min-w-0"><span className="block truncate">{file.name}</span><span className="text-muted-foreground">{formatBytes(file.blob.size)}</span></span><button type="button" aria-label={t("chat.removeAttachment")} onClick={() => setLocalFiles(rows => rows.filter(row => row.id !== file.id))} className="absolute top-1 right-1 rounded p-0.5 hover:bg-muted"><X className="size-3"/></button></span>)}
+            <div className="chat-attachment-previews mb-2 flex w-full min-w-0 flex-wrap gap-2">
+              {localFiles.map(file => {
+                const url = localUrls[file.id]
+                const kind = chatPreviewKind(file.type)
+                return (
+                  <div key={file.id} className={cn("chat-attachment-preview", kind === "image" && url && "chat-attachment-preview-media")}>
+                    {kind === "image" && url ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- локальне прев'ю з object URL
+                      <img src={url} alt={file.name} />
+                    ) : kind === "video" && url ? (
+                      <video src={url} muted preload="metadata" aria-label={file.name} />
+                    ) : (
+                      <span className="chat-attachment-preview-icon">
+                        {kind === "audio" ? <Mic className="size-5" /> : kind === "video" ? <Clapperboard className="size-5" /> : <FileText className="size-5" />}
+                      </span>
+                    )}
+                    <span className="chat-attachment-preview-name">{file.name} · {formatBytes(file.blob.size)}</span>
+                    <button type="button" aria-label={t("chat.removeAttachment")} onClick={() => setLocalFiles(rows => rows.filter(row => row.id !== file.id))} className="chat-attachment-preview-remove"><X className="size-3" /></button>
+                  </div>
+                )
+              })}
             </div>
           )}
           <div ref={composerRef} data-chat-composer className="relative flex w-full min-w-0 items-end gap-2 rounded-xl border bg-subtle p-1.5 pl-2 transition-colors focus-within:border-ring">

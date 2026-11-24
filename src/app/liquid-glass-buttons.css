@@ -3,6 +3,8 @@
   --mira-pill-height: 50px;
   --mira-pill-radius: 32px;
   --mira-pill-padding: 24px;
+  --mira-compact-height: 32px;
+  --mira-compact-padding: 12px;
   --mira-glass-fill: rgb(255 255 255 / .14);
   --mira-glass-hover: rgb(255 255 255 / .20);
 }
@@ -11,14 +13,6 @@
 .welcome-secondary {
   align-items: center;
   justify-content: center;
-  height: var(--mira-pill-height);
-  min-height: var(--mira-pill-height);
-  padding-inline: var(--mira-pill-padding);
-  border-radius: var(--mira-pill-radius);
-  gap: 6px;
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -.43px;
   text-decoration: none;
   transition:
     transform 200ms cubic-bezier(.22, 1, .36, 1),
@@ -27,10 +21,42 @@
     box-shadow 180ms ease;
 }
 
+/* Великі публічні CTA: повна пігулка Mira */
+.public-glass-button[data-size="lg"],
+.welcome-secondary {
+  height: var(--mira-pill-height);
+  min-height: var(--mira-pill-height);
+  padding-inline: var(--mira-pill-padding);
+  border-radius: var(--mira-pill-radius);
+  gap: 6px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -.43px;
+}
+
+/* Компактні кнопки в хедері: Mira-поверхня, але колишній малий розмір */
+.public-glass-button[data-size="sm"] {
+  height: var(--mira-compact-height);
+  min-height: var(--mira-compact-height);
+  padding-inline: var(--mira-compact-padding);
+  border-radius: 9999px;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -.2px;
+}
+
 .public-glass-button > svg {
+  flex: none;
+}
+.public-glass-button[data-size="lg"] > svg,
+.welcome-secondary > svg {
   width: 24px;
   height: 24px;
-  flex: none;
+}
+.public-glass-button[data-size="sm"] > svg {
+  width: 14px;
+  height: 14px;
 }
 
 .public-glass-button:not(:disabled):not([aria-disabled="true"]):hover,

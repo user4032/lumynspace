@@ -11,7 +11,25 @@
   --glass-edge: rgb(255 255 255 / .30);
   --glass-rim: rgb(255 255 255 / .12);
 }
-:is(.lumyn-mega-menu, .mobile-nav-glass, .lumyn-mobile-sheet) {
+:root { --mira-side-fill: rgb(250 250 252 / .94); }
+.dark { --mira-side-fill: rgb(10 10 12 / .92); }
+
+/* Бічна навігація: плоска Mira-поверхня без рефракції та сяйва */
+:is(.lumyn-mega-menu, .lumyn-mobile-sheet) {
+  isolation: isolate;
+  background: var(--mira-side-fill);
+  border-color: color-mix(in srgb, var(--foreground) 14%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow:
+    rgb(255 255 255 / .28) -1px -1px 0 0 inset,
+    rgb(255 255 255 / .28) 1px 1px 0 0 inset,
+    0 20px 48px -24px rgb(0 0 0 / .45);
+}
+:is(.lumyn-mega-menu, .lumyn-mobile-sheet)::before { display: none; }
+.lumyn-mega-menu { --glass-surface: var(--mira-side-fill); --foreground: #f3f3f5; --background: #000; --muted-foreground: #a1a1aa; --ring: #d4d4d8; position: relative; color: var(--foreground); }
+
+.mobile-nav-glass {
   isolation: isolate;
   background: var(--glass-surface);
   border-color: var(--glass-rim);
@@ -19,8 +37,7 @@
   backdrop-filter: var(--lumyn-glass-filter);
   box-shadow: inset 0 1px 0 var(--glass-edge), inset 1px 0 0 rgb(255 255 255 / .09), inset -1px -1px 0 rgb(255 255 255 / .05), 0 16px 40px -20px rgb(0 0 0 / .55);
 }
-.lumyn-mega-menu { --glass-surface: rgb(5 5 5 / .82); --glass-edge: rgb(255 255 255 / .30); --glass-rim: rgb(255 255 255 / .12); position: relative; }
-:is(.lumyn-mega-menu, .mobile-nav-glass, .lumyn-mobile-sheet)::before {
+.mobile-nav-glass::before {
   content: "";
   position: absolute;
   inset: 0;

@@ -62,12 +62,25 @@ test("public CTAs share the Mira pill shape while code login stays a plain anima
     "--mira-pill-height: 50px",
     "--mira-pill-radius: 32px",
     "--mira-pill-padding: 24px",
+    "--mira-compact-height: 32px",
+    "--mira-compact-padding: 12px",
     "rgb(255 255 255 / .14)",
     "letter-spacing: -.43px",
     "gap: 6px",
   ]) assert.ok(pillCss.includes(token) || glassCss.includes(token), token)
-  assert.match(pillCss, /\.public-glass-button,\s*\.welcome-secondary/)
+  assert.match(pillCss, /\.public-glass-button\[data-size="lg"\],\s*\.welcome-secondary/)
+  assert.match(pillCss, /\.public-glass-button\[data-size="sm"\]\s*\{[^}]*height:\s*var\(--mira-compact-height\)/)
   assert.match(pillCss, /\.welcome-secondary:not\(:disabled\):hover\s*>\s*svg/)
   assert.doesNotMatch(pillCss, /\.welcome-secondary::before|\.welcome-secondary::after|backdrop-filter:\s*blur/)
   assert.doesNotMatch(glassCss, /backdrop-filter:\s*blur|radial-gradient|feTurbulence/)
+})
+
+test("side navigation uses a flat Mira surface while the bottom nav keeps its glass", async () => {
+  const css = await readFile(new URL("../src/app/glass-refinement.css", import.meta.url), "utf8")
+  assert.match(css, /--mira-side-fill:/)
+  assert.match(css, /:is\(\.lumyn-mega-menu, \.lumyn-mobile-sheet\)\s*\{[^}]*backdrop-filter:\s*none/)
+  assert.match(css, /:is\(\.lumyn-mega-menu, \.lumyn-mobile-sheet\)::before\s*\{\s*display:\s*none/)
+  assert.match(css, /rgb\(255 255 255 \/ \.28\) -1px -1px 0 0 inset/)
+  assert.doesNotMatch(css, /\.lumyn-mega-menu\s*\{[^}]*backdrop-filter:\s*var\(--lumyn-glass-filter\)/)
+  assert.match(css, /\.mobile-nav-glass\s*\{[^}]*backdrop-filter:\s*var\(--lumyn-glass-filter\)/)
 })
