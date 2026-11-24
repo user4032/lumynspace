@@ -29,7 +29,7 @@ function ImportScene() {
   const author: User = { id: "welcome-showcase-author", username: "olena", name: t("welcome.showcase.authorName"), bio: t("welcome.music.bio"), status: "", joinedAt: "2026-01-01T12:00:00.000Z", followers: 0, following: 0, postsCount: 0, accentColor: "#609b8b" }
   const example: Post = { id: "welcome-import-example", author, content: t("welcome.showcase.exampleText"), media: [], createdAt: "2026-11-23T12:00:00.000Z", lights: 0, lit: false, replies: 0, reposts: 0, reposted: false, mode: "permanent", audience: "public" }
   return <div className="welcome-scene welcome-import-scene" data-import-scene>
-    <div className="welcome-scene-toolbar"><FileJson aria-hidden/><span>{t("welcome.import.toolbar")}</span><span className="welcome-example-label">{t("welcome.example")}</span></div>
+    <div className="welcome-scene-toolbar"><FileJson aria-hidden/><span>{t("welcome.import.toolbar")}</span></div>
     <div className="welcome-scene-switch" aria-label={t("welcome.import.switchAria")}>
       <button type="button" aria-pressed={!after} onClick={() => setAfter(false)}><XSourceLabel label={t("welcome.import.archive")} /></button>
       <button type="button" aria-pressed={after} onClick={() => setAfter(true)}>{t("welcome.import.lumyn")}</button>
@@ -49,7 +49,7 @@ function MusicScene() {
   const t = useT()
   const author: User = { id: "welcome-showcase-author", username: "olena", name: t("welcome.showcase.authorName"), bio: t("welcome.music.bio"), status: "", joinedAt: "2026-01-01T12:00:00.000Z", followers: 0, following: 0, postsCount: 0, accentColor: "#609b8b" }
   return <div className="welcome-scene welcome-music-scene">
-    <div className="welcome-scene-toolbar"><Music2 aria-hidden/><span>{t("welcome.music.toolbar")}</span><span className="welcome-example-label">{t("welcome.example")}</span></div>
+    <div className="welcome-scene-toolbar"><Music2 aria-hidden/><span>{t("welcome.music.toolbar")}</span></div>
     <div className="welcome-music-profile" style={{ ["--accent-user" as string]: "#67a18c" }}>
       <div className="welcome-music-cover"><span>{t("welcome.music.cover")}</span><Music2 aria-hidden/></div>
       <div className="welcome-music-person"><UserAvatar user={author} size="xl"/><div><strong>{author.name}</strong><span>@{author.username}</span></div></div>
@@ -64,7 +64,7 @@ function MusicScene() {
 function DraftScene() {
   const t = useT()
   return <div className="welcome-scene welcome-draft-scene">
-    <div className="welcome-scene-toolbar"><CalendarClock aria-hidden/><span>{t("welcome.drafts.toolbar")}</span><span className="welcome-example-label">{t("welcome.example")}</span></div>
+    <div className="welcome-scene-toolbar"><CalendarClock aria-hidden/><span>{t("welcome.drafts.toolbar")}</span></div>
     <div className="welcome-draft-timeline">
       <div className="welcome-draft-row"><span className="welcome-timeline-dot"/><div><span>{t("welcome.drafts.now")}</span><h3>{t("welcome.drafts.nowTitle")}</h3><p>{t("welcome.drafts.nowBody")}</p></div><FileJson aria-hidden/></div>
       <div className="welcome-draft-row"><span className="welcome-timeline-dot is-scheduled"/><div><span>{t("welcome.drafts.scheduled")}</span><h3>{t("welcome.drafts.scheduledTitle")}</h3><p>{t("welcome.drafts.scheduledBody")}</p></div><CalendarClock aria-hidden/></div>
@@ -78,7 +78,7 @@ function DeviceScene() {
   const t = useT()
   const [state, setState] = useState<"pending" | "approved" | "rejected">("pending")
   return <div className="welcome-scene welcome-device-scene" data-device-demo>
-    <div className="welcome-scene-toolbar"><QrCode aria-hidden/><span>{t("welcome.devices.toolbar")}</span><span className="welcome-example-label">{t("welcome.devices.demo")}</span></div>
+    <div className="welcome-scene-toolbar"><QrCode aria-hidden/><span>{t("welcome.devices.toolbar")}</span></div>
     <div className="welcome-device-card">
       <div className="welcome-device-icons"><Laptop aria-hidden/><ArrowRight aria-hidden/><Smartphone aria-hidden/></div>
       <h3>{t("welcome.devices.question")}</h3><p>{t("welcome.devices.device")}</p>

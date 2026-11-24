@@ -67,7 +67,7 @@ export function DesktopMenu() {
             <div className="mt-auto px-7 pt-2 pb-7"><Link href="/?compose=1" className="flex min-h-12 items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 px-4 font-semibold transition-colors hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><PenSquare className="size-5" />{t("nav.newPost")}<ArrowUpRight className="ml-auto size-4 text-muted-foreground" /></Link></div>
           </div>
         </nav>
-        <div className="flex items-center justify-between border-t border-foreground/10 bg-foreground/[0.025] px-7 py-4 text-xs text-muted-foreground"><span>Спокійний простір для твоїх ідей</span><span className="desktop-only">Довідка · F1</span></div>
+        <div className="desktop-only items-center justify-end border-t border-foreground/10 bg-foreground/[0.025] px-7 py-4 text-xs text-muted-foreground">Довідка · F1</div>
       </PopoverContent>
     </Popover>
   </div>
