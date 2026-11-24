@@ -11,6 +11,7 @@ export const metadata = pageMeta(
 export default function GuidelinesPage() {
   return (
     <LegalPage
+      variant="document"
       title="Правила спільноти"
       updated="4 листопада 2026 р."
       intro="Ці правила — не для юристів, а для людей. Одна фраза на них: поважайте одне одного. Решта — пояснення, що це означає на практиці і що робимо ми, коли щось іде не так."
