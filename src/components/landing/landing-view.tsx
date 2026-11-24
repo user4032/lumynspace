@@ -195,6 +195,7 @@ function Waitlist() {
     <form id="waitlist" onSubmit={submit} className="rounded-2xl border bg-card p-6">
       <SectionLabel>{t("waitlist.label")}</SectionLabel>
       <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">{t("waitlist.title")}</h2>
+      <p className="mt-2 text-sm text-muted-foreground">{t("welcome.inviteHint")} <Link className="underline underline-offset-4" href="/onboarding">{t("welcome.loginCode")}</Link></p>
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <div className="relative">
           <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">@</span>
@@ -280,12 +281,10 @@ export function LandingContent() {
             {account.status === "signed-in" && <Button asChild size="lg" className="group/enter rounded-full px-6"><Link href="/">{t("welcome.enter")} <ArrowRight className="transition-transform group-hover/enter:translate-x-1 motion-reduce:transition-none" /></Link></Button>}
             {account.status === "guest" && <>
             <Button size="lg" className="public-glass-button rounded-full px-6" asChild>
-              <a href="#waitlist">
-                {t("pub.reserve")} <ArrowRight />
-              </a>
+              <Link href="/demo">{t("welcome.browseFeed")} <ArrowRight /></Link>
             </Button>
             <Button size="lg" variant="secondary" className="welcome-secondary rounded-full px-6" asChild>
-              <Link href="/onboarding">{t("welcome.loginCode")}<ArrowRight aria-hidden /></Link>
+              <a href="#waitlist">{t("pub.reserve")}</a>
             </Button>
             </>}
           </div>

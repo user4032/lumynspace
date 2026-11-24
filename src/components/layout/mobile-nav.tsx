@@ -3,7 +3,8 @@
 import Link from "next/link"
 import { Suspense, type CSSProperties } from "react"
 import { usePathname } from "next/navigation"
-import { Clapperboard, House, MessageCircle, Search, User } from "lucide-react"
+import { Clapperboard, MessageCircle, Search, User } from "lucide-react"
+import { LogoMark } from "@/components/logo"
 import { cn } from "@/lib/utils"
 import { isActive } from "./nav-items"
 import { useUnreadCounts } from "@/hooks/useUnreadCounts"
@@ -30,7 +31,7 @@ function MobileNavInner({ pathname }: { pathname: string | null }) {
   const { open: searchOpen, setOpen: setSearchOpen } = useCommandMenu()
   const t = useT()
   const items = [
-    { href: "/", label: t("nav.home"), icon: House },
+    { href: "/", label: t("nav.home"), icon: LogoMark },
     { href: "/clips", label: t("nav.clips"), icon: Clapperboard },
     { href: "/explore", label: t("common.search"), icon: Search, search: true },
     { href: "/messages", label: t("nav.messages"), icon: MessageCircle, badge: unread.messages },
@@ -44,7 +45,7 @@ function MobileNavInner({ pathname }: { pathname: string | null }) {
       aria-label={t("nav.mobileAria")}
       className="mobile-nav-dock fixed inset-x-0 z-40 px-3 md:hidden"
     >
-      <ul className="mobile-nav-glass mx-auto grid h-[72px] max-w-md grid-cols-5 items-center p-1.5" style={{ "--active-index": Math.max(0, activeIndex) } as CSSProperties}>
+      <ul className="mobile-nav-glass mx-auto grid h-16 max-w-sm grid-cols-5 items-center p-1.5" style={{ "--active-index": Math.max(0, activeIndex) } as CSSProperties}>
         <li aria-hidden="true" className="mobile-nav-selection" data-visible={activeIndex >= 0} />
         {items.map((item, index) => {
           const active = activeIndex === index
@@ -58,6 +59,11 @@ function MobileNavInner({ pathname }: { pathname: string | null }) {
             <li key={item.href} className="relative z-10 min-w-0">
               {item.search ? <button type="button" className={className} aria-label={item.label} aria-haspopup="dialog" aria-expanded={searchOpen} onClick={() => setSearchOpen(true)}>{contents}</button> : <Link
                 href={item.href}
+                onClick={item.href === "/" && pathname === "/" ? event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                  event.preventDefault()
+                  window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })
+                } : undefined}
                 aria-label={item.badge ? `${item.label} · ${item.badge}` : item.label}
                 aria-current={active ? "page" : undefined}
                 className={className}

@@ -8,6 +8,7 @@ import { useInfiniteFeed } from "@/hooks/useInfiniteFeed"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
+import { FirstFollows } from "./first-follows"
 import { Composer } from "./composer"
 import { FeedTuner } from "./feed-tuner"
 import { StoriesBar } from "@/components/stories/stories-bar"
@@ -172,6 +173,7 @@ export function Feed() {
     viewerActions.setCalm({ feedTab:value })
     void saveCalmPreferences({ feedTab:value }).then(result => { if (!result.ok) toast.error("Вкладку змінено, але зберегти вибір в акаунті не вдалося") })
   },[])
+  const [followVersion, setFollowVersion] = useState(0)
   const [tunerOpen, setTunerOpen] = useState(false)
   const tunerCtx = useMemo(
     () => ({
@@ -204,7 +206,8 @@ export function Feed() {
           </AnimatePresence>
         </div>
       </div>
-      <FeedList key={tab} tab={tab} />
+      {!followVersion && <FirstFollows onFollow={() => { setFollowVersion(1); setTab("following") }} />}
+      <FeedList key={`${tab}-${followVersion}`} tab={tab} />
     </FeedTunerContext.Provider>
   )
 }

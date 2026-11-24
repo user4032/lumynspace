@@ -127,7 +127,7 @@ export function PostDetail({ post, replies: initialReplies, guest = false }: { p
               <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-subtle/60 p-4">
                 <p className="text-sm text-muted-foreground">Відповідати, світити й зберігати — після входу.</p>
                 <Button asChild size="sm" className="rounded-full">
-                  <Link href="/login">Увійти в Lumyn</Link>
+                  <Link href={`/login?next=${encodeURIComponent(`/post/${post.id}?reply=1`)}`}>Відповісти в Lumyn</Link>
                 </Button>
               </div>
             ) : (
@@ -169,7 +169,7 @@ export function PostDetail({ post, replies: initialReplies, guest = false }: { p
               <Composer
                 compact
                 replyTo={post.id}
-                focusSignal={replyFocus}
+                focusSignal={replyFocus + (searchParams.get("reply") === "1" ? 1 : 0)}
                 placeholder={`Відповісти @${post.author.username}…`}
                 submitLabel="Відповісти"
                 onPublish={(p) => setReplies((r) => [p, ...r])}
