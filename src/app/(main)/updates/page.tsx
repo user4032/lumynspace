@@ -3,6 +3,7 @@ import { Suspense } from "react"
 import Link from "next/link"
 import { ArrowRight, Newspaper, PenLine } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { BackButton } from "@/components/layout/back-button"
 import { getPublishedUpdates } from "@/lib/update-queries"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { UPDATE_PAGE_SIZE, updateCategories, updateDate, updateExcerpt, updatePage } from "@/lib/updates"
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 
 export default function UpdatesPage({ searchParams }: PageProps<"/updates">) {
   return <div className="px-4 py-8 sm:px-6">
+    <BackButton className="mb-5" />
     <div className="mb-8 pb-3">
       <span className="mb-4 inline-flex items-center gap-2 rounded-full bg-brand/10 px-3 py-1 text-xs font-medium text-brand"><Newspaper className="size-3.5" /> Щоденник Lumyn</span>
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Стаємо кращими разом.</h1>

@@ -7,15 +7,17 @@ export function LegalPage({
   updated,
   intro,
   children,
+  variant = "standard",
 }: {
   title: string
   updated: string
   intro?: string
   children: React.ReactNode
+  variant?: "standard" | "document"
 }) {
   return (
     <LegalShell>
-      <div className="mx-auto max-w-5xl px-5 py-12 sm:py-16">
+      <div className={`mx-auto max-w-5xl px-5 py-12 sm:py-16 ${variant === "document" ? "legal-document" : ""}`}>
         <header className="max-w-2xl">
           <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">{title}</h1>
           <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border bg-subtle/60 px-3 py-1 text-xs text-muted-foreground">
@@ -26,7 +28,7 @@ export function LegalPage({
         </header>
 
         <div className="mt-10 grid gap-10 lg:grid-cols-[220px_minmax(0,1fr)]">
-          <LegalToc />
+          {variant !== "document" && <LegalToc />}
           <div
             data-legal-content
             className="group max-w-2xl text-[15px] leading-7 text-foreground/80

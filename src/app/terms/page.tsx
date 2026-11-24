@@ -11,6 +11,7 @@ export const metadata = pageMeta(
 export default function TermsPage() {
   return (
     <LegalPage
+      variant="document"
       title="Умови використання"
       updated="24 жовтня 2026 р."
       intro="Домовленість між вами та Lumyn людською мовою: акаунт, ваш контент, вік 16+ і що буває при порушеннях. Читається за 3 хвилини."

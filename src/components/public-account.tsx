@@ -33,7 +33,7 @@ export function ReturnToApp() {
 
 export function PublicAccountMenu() {
   const { status, user } = usePublicAccount()
-  return status === "signed-in" && user ? <AccountMenu user={user} showName /> : null
+  return status === "signed-in" && user ? <AccountMenu user={user} showName /> : status === "loading" ? <span className="public-account-loading" aria-hidden="true"/> : null
 }
 
 export function TryLumynButton() {

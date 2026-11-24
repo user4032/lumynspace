@@ -3,6 +3,7 @@ import { Suspense } from "react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
+import { BackButton } from "@/components/layout/back-button"
 import { ArticleBody } from "@/components/updates/article-body"
 import { RichText } from "@/components/feed/rich-text"
 import { getPublishedUpdate } from "@/lib/update-queries"
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/updates/[id]">): 
 
 export default function UpdatePage({ params }: PageProps<"/updates/[id]">) {
   return <div className="px-4 py-8 sm:px-6">
-    <Link href="/updates" className="mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Усі оновлення</Link>
+    <div className="mb-8 flex items-center gap-3"><BackButton/><Link href="/updates" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Усі оновлення</Link></div>
     <Suspense fallback={<p className="text-sm text-muted-foreground">Завантаження статті…</p>}><Article params={params} /></Suspense>
   </div>
 }

@@ -76,7 +76,7 @@ export function LegalShellContent({ children }: { children: React.ReactNode }) {
         <div className="mx-auto grid max-w-5xl gap-8 px-5 py-12 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <Logo />
-            <p className="mt-3 max-w-56 text-[13px] leading-relaxed text-muted-foreground">
+            <p className="mt-3 max-w-64 text-base leading-relaxed text-muted-foreground">
               {t("pub.footer.tagline")}
             </p>
           </div>

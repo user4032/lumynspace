@@ -27,11 +27,14 @@ export function LegalToc() {
       const heads = [...root.querySelectorAll("h2")]
       const list: Item[] = []
       for (const h of heads) {
-        let id = slug(h.textContent ?? "")
+        const clean = h.cloneNode(true) as HTMLElement
+        clean.querySelectorAll("[data-toc-link]").forEach(link => link.remove())
+        const text = clean.textContent?.trim() ?? ""
+        let id = slug(text)
         while (seen.has(id)) id = `${id}-2`
         seen.add(id)
         h.id = id
-        list.push({ id, text: h.textContent ?? "" })
+        list.push({ id, text })
       }
       setItems(list)
 
@@ -41,8 +44,9 @@ export function LegalToc() {
         a.href = `#${h.id}`
         a.dataset.tocLink = ""
         a.setAttribute("aria-label", "Посилання на розділ")
+        a.setAttribute("data-toc-link", "")
         a.className =
-          "ml-2 inline-flex align-middle text-transparent transition-colors group-hover:text-muted-foreground hover:text-foreground!"
+          "legal-heading-anchor ml-2 inline-flex align-middle"
         a.textContent = "#"
         h.appendChild(a)
       }
@@ -60,6 +64,7 @@ export function LegalToc() {
     return () => {
       cancelAnimationFrame(raf)
       observer?.disconnect()
+      document.querySelectorAll("[data-legal-content] [data-toc-link]").forEach(link => link.remove())
     }
   }, [])
 

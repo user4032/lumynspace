@@ -1,0 +1,33 @@
+:root { --header-solid: #fff; --header-glass: rgb(255 255 255 / .76); }
+.dark { --header-solid: #000; --header-glass: rgb(0 0 0 / .72); }
+.welcome-header,
+html[data-lumyn-desktop] .welcome-header.desktop-glass {
+  background: var(--header-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  transition: background-color 180ms ease-out, box-shadow 180ms ease-out;
+}
+.welcome-header[data-scrolled=true],
+html[data-lumyn-desktop] .welcome-header.desktop-glass[data-scrolled=true] {
+  background: var(--header-glass);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), inset 0 -1px 0 color-mix(in srgb, var(--foreground) 7%, transparent);
+}
+.legal-heading-anchor { opacity: 0; text-decoration: none !important; transition: opacity 120ms ease-out; }
+h2:hover > .legal-heading-anchor, .legal-heading-anchor:focus-visible { opacity: 1; }
+.legal-document { max-width: 1000px; padding-block: clamp(48px, 7vw, 104px); }
+.legal-document > header { max-width: 840px; }
+.legal-document h1 { font-size: clamp(40px, 6vw, 72px); font-weight: 500; line-height: 1.08; letter-spacing: -.045em; }
+.legal-document > div { display: block; margin-top: 56px; }
+.legal-document [data-legal-content] { max-width: 800px; font-size: 16px; line-height: 1.85; }
+.legal-document [data-legal-content] h2 { margin-top: 48px; margin-bottom: 16px; font-size: 24px; line-height: 1.35; font-weight: 500; }
+.public-account-loading { width: 96px; height: 32px; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 4%, transparent); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .welcome-header[data-scrolled=true] { background: var(--header-solid); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .welcome-header[data-scrolled=true], html[data-lumyn-desktop] .welcome-header.desktop-glass[data-scrolled=true] { background: var(--header-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) { .welcome-header, .legal-heading-anchor { transition: none; } }

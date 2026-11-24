@@ -37,7 +37,7 @@ export default async function AboutPage() {
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <TryLumynButton />
-            <Button asChild size="lg" variant="outline" className="rounded-full px-6">
+            <Button asChild size="lg" variant="outline" className="public-glass-button rounded-full px-6">
               <Link href="/guidelines">{t("about.guidelines")}</Link>
             </Button>
           </div>
