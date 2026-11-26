@@ -35,6 +35,7 @@ import { useI18n } from "@/lib/i18n/context"
 import { useMe } from "@/lib/viewer-store"
 import { plainPostLinkPreviewId } from "@/lib/link-embeds"
 import { PostLinkPreviewCard } from "./post-link-preview-card"
+import { PostImage } from "./post-image"
 
 export function PostMediaView({ post }: { post: Post }) {
   const { t } = useI18n()
@@ -66,14 +67,12 @@ export function PostMediaView({ post }: { post: Post }) {
                 }}
                 className="block w-full cursor-zoom-in"
               >
-                <Image
+                <PostImage
                   src={m.url}
                   unoptimized={m.url.startsWith("/api/media/")}
                   alt={m.alt ?? ""}
                   width={m.width ?? 1200}
                   height={m.height ?? 800}
-                  sizes="(max-width: 768px) 100vw, 680px"
-                  className="max-h-[80vh] w-full object-contain bg-black/5 transition-transform duration-500 ease-out hover:scale-[1.01]"
                 />
               </button>
             </div>

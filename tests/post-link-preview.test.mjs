@@ -50,24 +50,23 @@ test("post link detection accepts canonical and relative Lumyn post links", asyn
   assert.equal(plainPostLinkPreviewId({ ...source, id: SELF_ID, buildContext: {} }), null)
 })
 
-test("link preview card uses the current share image in a media-like frame", async () => {
+test("link preview reuses the media image markup without the photo widget", async () => {
   const { AppRouterContext } = await import("next/dist/shared/lib/app-router-context.shared-runtime.js")
-  const { I18nProvider } = await import("../src/lib/i18n/context.tsx")
   const { PostLinkPreviewCard } = await import("../src/components/feed/post-link-preview-card.tsx")
   const router = { bfcacheId: "test", back() {}, forward() {}, refresh() {}, hmrRefresh() {}, push() {}, replace() {}, prefetch() {} }
   const html = renderToStaticMarkup(
     React.createElement(
       AppRouterContext.Provider,
       { value: router },
-      React.createElement(I18nProvider, { locale: "uk" }, React.createElement(PostLinkPreviewCard, { id: LINKED_ID })),
+      React.createElement(PostLinkPreviewCard, { id: LINKED_ID }),
     ),
   )
   assert.match(html, /data-post-link-preview="true"/)
   assert.match(html, new RegExp(`href="/post/${LINKED_ID}"`))
   assert.match(html, new RegExp(`src="/api/og\\?id=${LINKED_ID}&amp;v=3"`))
   assert.match(html, /rounded-xl border bg-muted/)
-  assert.match(html, /Прев’ю посилання/)
-  assert.match(html, /Посилання/)
+  assert.match(html, /max-h-\[80vh\] w-full object-contain bg-black\/5 transition-transform duration-500 ease-out hover:scale-\[1\.01\]/)
+  assert.doesNotMatch(html, /Посилання|Прев’ю посилання|absolute bottom-2|download=/)
 })
 
 test("feed and detail posts render the preview only for plain text posts", async () => {
@@ -113,13 +112,3 @@ test("feed and detail posts render the preview only for plain text posts", async
   }
 })
 
-test("link preview labels exist in every selectable locale and Finnish falls back", async () => {
-  const { messages } = await import("../src/lib/i18n/messages.ts")
-  const { translate } = await import("../src/lib/i18n/translate.ts")
-  for (const locale of ["uk", "en", "ru"]) {
-    assert.ok(messages[locale]["post.linkPreview"]?.length)
-    assert.ok(messages[locale]["post.linkLabel"]?.length)
-  }
-  assert.equal(translate("fi", "post.linkPreview"), messages.en["post.linkPreview"])
-  assert.equal(translate("fi", "post.linkLabel"), messages.en["post.linkLabel"])
-})
