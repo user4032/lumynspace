@@ -18,7 +18,7 @@ export function PostLinkPreviewCard({ id }: { id: string }) {
     >
       <span className="relative block w-full" style={{ aspectRatio: "1200 / 630" }}>
         <Image
-          src={`/api/og?id=${encodeURIComponent(id)}&v=2`}
+          src={`/api/og?id=${encodeURIComponent(id)}&v=3`}
           alt={t("post.linkPreview")}
           width={1200}
           height={630}

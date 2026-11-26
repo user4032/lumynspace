@@ -50,7 +50,7 @@ test("post link detection accepts canonical and relative Lumyn post links", asyn
   assert.equal(plainPostLinkPreviewId({ ...source, id: SELF_ID, buildContext: {} }), null)
 })
 
-test("link preview card uses the share image in a media-like frame", async () => {
+test("link preview card uses the current share image in a media-like frame", async () => {
   const { AppRouterContext } = await import("next/dist/shared/lib/app-router-context.shared-runtime.js")
   const { I18nProvider } = await import("../src/lib/i18n/context.tsx")
   const { PostLinkPreviewCard } = await import("../src/components/feed/post-link-preview-card.tsx")
@@ -64,7 +64,7 @@ test("link preview card uses the share image in a media-like frame", async () =>
   )
   assert.match(html, /data-post-link-preview="true"/)
   assert.match(html, new RegExp(`href="/post/${LINKED_ID}"`))
-  assert.match(html, new RegExp(`src="/api/og\\?id=${LINKED_ID}&amp;v=2"`))
+  assert.match(html, new RegExp(`src="/api/og\\?id=${LINKED_ID}&amp;v=3"`))
   assert.match(html, /rounded-xl border bg-muted/)
   assert.match(html, /Прев’ю посилання/)
   assert.match(html, /Посилання/)

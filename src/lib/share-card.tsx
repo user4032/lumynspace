@@ -33,10 +33,10 @@ export type ShareCard = {
   permanent: boolean
   lifeLabel: string
   life: number
-  lights: string
-  replies: string
-  reposts: string
-  views: string
+  lights: number
+  replies: number
+  reposts: number
+  views: number
   avatar: string | null
   verified: boolean
   site: string
@@ -65,7 +65,7 @@ async function loadPost(id: string): Promise<CardPost | null> {
     lights: row.light_count,
     replies: row.reply_count,
     reposts: row.repost_count,
-    views: typeof views === "number" ? views : 0,
+    views: typeof views === "number" ? views : (row.view_count ?? 0),
     author: {
       name: row.author_display_name || row.author_username,
       username: row.author_username,
@@ -111,10 +111,10 @@ export async function shareCardFor(id: string): Promise<ShareCard | null> {
     permanent,
     lifeLabel: glow ? (permanent ? "назавжди" : remainingLabel(post.expiresAt, now)) : "",
     life,
-    lights: formatCount(post.lights),
-    replies: formatCount(post.replies),
-    reposts: formatCount(post.reposts ?? 0),
-    views: formatCount(post.views ?? 0),
+    lights: post.lights,
+    replies: post.replies,
+    reposts: post.reposts ?? 0,
+    views: post.views ?? 0,
     avatar,
     media: preview ? { image, kind: preview.kind, count: preview.count } : null,
     verified: Boolean(post.author.verified),
@@ -187,144 +187,7 @@ export async function shareCardForProfile(username: string): Promise<ProfileShar
 }
 
 export function ShareCardView({ card, story = false }: { card: ShareCard; story?: boolean }) {
-  if (card.media) return <ShareMediaCard card={card} story={story}/>
-  const pad = story ? 96 : 72
-  return (
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        background: "#050507",
-        color: "#ededed",
-        fontFamily: "Geist",
-        padding: pad,
-        position: "relative",
-      }}
-    >
-      <div
-        style={{
-          position: "absolute",
-          top: story ? -260 : -220,
-          right: story ? -180 : -160,
-          width: story ? 760 : 620,
-          height: story ? 760 : 620,
-          borderRadius: 9999,
-          background: `radial-gradient(closest-side, ${card.accent}, transparent)`,
-          opacity: 0.55,
-          display: "flex",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          bottom: story ? -300 : -260,
-          left: -200,
-          width: 560,
-          height: 560,
-          borderRadius: 9999,
-          background: `radial-gradient(closest-side, ${card.accent}, transparent)`,
-          opacity: 0.25,
-          display: "flex",
-        }}
-      />
-
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 32, fontWeight: 600, letterSpacing: "-0.03em" }}>
-          <svg width="36" height="36" viewBox="0 0 24 24" fill={card.accent}>
-            <path d={MARK} />
-          </svg>
-          Lumyn
-        </div>
-        {card.glow && (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              fontSize: 24,
-              color: "#ffb224",
-              background: "rgba(255,178,36,0.12)",
-              borderRadius: 999,
-              padding: "8px 20px",
-            }}
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffb224">
-              <path d={MARK} />
-            </svg>
-            {card.permanent ? "назавжди" : `Світло · ${card.lifeLabel}`}
-          </div>
-        )}
-      </div>
-
-      <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
-          {card.avatar ? (
-            // eslint-disable-next-line @next/next/no-img-element -- ImageResponse (satori) потребує <img>
-            <img
-              src={card.avatar}
-              alt=""
-              width={story ? 96 : 72}
-              height={story ? 96 : 72}
-              style={{ borderRadius: 999, objectFit: "cover", boxShadow: `0 0 40px ${card.accent}` }}
-            />
-          ) : (
-            <div
-              style={{
-                width: story ? 96 : 72,
-                height: story ? 96 : 72,
-                borderRadius: 999,
-                background: `linear-gradient(135deg, ${card.accent}, #000)`,
-                boxShadow: `0 0 40px ${card.accent}`,
-              }}
-            />
-          )}
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: story ? 42 : 34, fontWeight: 600 }}>
-              {card.name}
-              {card.verified && <VerifiedMarkStatic size={story ? 34 : 28} />}
-            </div>
-            <div style={{ fontSize: story ? 30 : 24, color: "#a1a1a1" }}>{`@${card.handle}`}</div>
-          </div>
-        </div>
-
-        <div
-          style={{
-            marginTop: story ? 56 : 40,
-            fontSize: story ? 58 : 46,
-            lineHeight: 1.28,
-            letterSpacing: "-0.025em",
-            display: "flex",
-          }}
-        >
-          {card.text}
-        </div>
-
-        {card.glow && !card.permanent && (
-          <div style={{ marginTop: 44, display: "flex", width: "100%", height: 8, borderRadius: 999, background: "#1c1c1f" }}>
-            <div style={{ width: `${Math.round(card.life * 100)}%`, height: 8, borderRadius: 999, background: "#ffb224" }} />
-          </div>
-        )}
-
-        <div style={{ marginTop: 40, display: "flex", gap: 40, fontSize: 26, color: "#a1a1a1" }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 10, color: "#ffb224" }}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="#ffb224"><path d={MARK} /></svg>
-            {`${card.lights} світла`}
-          </span>
-          <span>{`${card.replies} відповідей`}</span>
-          <span>{`${card.reposts} репостів`}</span>
-          <span>{`${card.views} переглядів`}</span>
-        </div>
-      </div>
-
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 24, color: "#6b6b70" }}>
-        <span>{card.site}</span>
-        <span>світло замість лайків</span>
-      </div>
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 8, background: card.accent, display: "flex" }} />
-    </div>
-  )
+  return <ShareMediaCard card={card} story={story}/>
 }
 
 export function ProfileShareCardView({ card }: { card: ProfileShareCard }) {
