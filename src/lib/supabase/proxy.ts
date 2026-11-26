@@ -4,10 +4,13 @@ import type { Database } from "@/types/database"
 import { isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env"
 import { sessionRevoked } from "@/lib/device-sessions"
 
+// The rewrite may pass through the proxy again in a production build.
+const missingPagePath = "/404/not-found"
+
 const PUBLIC_PATHS = ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/login", "/auth", "/welcome", "/download", "/api", "/design", "/post", "/embed", "/terms", "/privacy", "/about", "/contact", "/support", "/guidelines", "/updates", "/demo"]
 
 function adminNotFound(request: NextRequest, response: NextResponse) {
-  const missing = NextResponse.rewrite(new URL("/404/not-found", request.url), { status: 404 })
+  const missing = NextResponse.rewrite(new URL(missingPagePath, request.url), { status: 404 })
   missing.headers.set("Cache-Control", "private, no-store")
   missing.headers.set("X-Robots-Tag", "noindex, nofollow")
   response.cookies.getAll().forEach(cookie => missing.cookies.set(cookie))
@@ -19,6 +22,7 @@ const CRAWLER_RE =
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request })
+  if (request.nextUrl.pathname === missingPagePath) return response
   const adminPath = /^\/admin(?:\/|$)/i.test(request.nextUrl.pathname)
   if (!isSupabaseConfigured) return adminPath ? adminNotFound(request, response) : response
 

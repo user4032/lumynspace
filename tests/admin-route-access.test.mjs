@@ -11,6 +11,8 @@ test('admin routes fail closed before rendering for guests, non-admins, RPC erro
  mock('@supabase/ssr',{createServerClient:()=>client})
  try{
   const {NextRequest}=await import('next/server'),{updateSession}=await import('../src/lib/supabase/proxy.ts')
+  const rewritten=await updateSession(new NextRequest('https://lumyn.invalid/404/not-found'))
+  assert.equal(rewritten.headers.get('x-middleware-next'),'1')
   for(const path of ['/admin','/admin/users','/admin/report','/admin/support/ticket','/admin/accessories','/admin/anything','/ADMIN/reports']){
    const response=await updateSession(new NextRequest('https://lumyn.invalid'+path))
    assert.equal(response.status,404);assert.equal(new URL(response.headers.get('x-middleware-rewrite')).pathname,'/404/not-found');assert.match(response.headers.get('cache-control'),/no-store/);assert.equal(response.headers.get('location'),null)
