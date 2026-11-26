@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useState, ViewTransition } from "react"
+import { useEffect, useMemo, useState, ViewTransition } from "react"
 import { useSearchParams } from "next/navigation"
 import type { Post } from "@/types"
 import { Quote } from "lucide-react"
@@ -26,6 +26,8 @@ import { CloseFriendsChip, GlowBadge, PermanentBadge } from "./post-meta"
 import { RichText } from "./rich-text"
 import { BuilderPostContext } from "@/components/projects/builder-post-context"
 import { ThreadMute } from "@/components/thread-mute"
+import { plainPostLinkPreviewId } from "@/lib/link-embeds"
+import { PostLinkPreviewCard } from "./post-link-preview-card"
 
 export function PostDetail({ post, replies: initialReplies, guest = false }: { post: Post; replies: Post[]; guest?: boolean }) {
   const [replies, setReplies] = useState(initialReplies)
@@ -34,6 +36,7 @@ export function PostDetail({ post, replies: initialReplies, guest = false }: { p
   const [editing, setEditing] = useState(false)
   const [edited, setEdited] = useState<Post | null>(null)
   const shown = edited ?? post
+  const previewPostId = useMemo(() => plainPostLinkPreviewId(shown), [shown])
   const searchParams = useSearchParams()
   const [quoteMode, setQuoteMode] = useState(searchParams.get("quote") === "1")
   const light = usePostLight(post, () => setFlash((f) => f + 1))
@@ -104,6 +107,7 @@ export function PostDetail({ post, replies: initialReplies, guest = false }: { p
                     <RichText text={shown.content} />
                   </p>
                 )}
+                {previewPostId && <PostLinkPreviewCard id={previewPostId} />}
                 <PostMediaView post={post} />
                 {post.quote && <QuotedPost quote={post.quote} />}
               </>

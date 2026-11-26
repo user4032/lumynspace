@@ -3,7 +3,7 @@
 import Link from "next/link"
 import Image from "@/components/media-image"
 import { useRouter } from "next/navigation"
-import { useRef, useState, useTransition, ViewTransition } from "react"
+import { useMemo, useRef, useState, useTransition, ViewTransition } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { Download, Repeat2 } from "lucide-react"
 import type { Post } from "@/types"
@@ -33,6 +33,8 @@ import { PostTextEditor } from "@/components/post-text-editor"
 import { BuilderPostContext } from "@/components/projects/builder-post-context"
 import { useI18n } from "@/lib/i18n/context"
 import { useMe } from "@/lib/viewer-store"
+import { plainPostLinkPreviewId } from "@/lib/link-embeds"
+import { PostLinkPreviewCard } from "./post-link-preview-card"
 
 export function PostMediaView({ post }: { post: Post }) {
   const { t } = useI18n()
@@ -219,6 +221,7 @@ export function PostCard({
   const [expanded, setExpanded] = useState(false)
   const [edited, setEdited] = useState<Post | null>(null)
   const shown = edited ?? post
+  const previewPostId = useMemo(() => plainPostLinkPreviewId(shown), [shown])
   const light = usePostLight(post, () => setFlash((f) => f + 1))
   const { ref: spotRef, onPointerMove } = useSpotlight<HTMLElement>()
   const { views, ref: viewsRef } = usePostViews(post)
@@ -362,6 +365,7 @@ export function PostCard({
                       {expanded ? t("post.collapse") : t("post.showMore")}
                     </button>
                   )}
+                  {previewPostId && <PostLinkPreviewCard id={previewPostId} />}
                   <PostMediaView post={post} />
                   {post.quote && <QuotedPost quote={post.quote} />}
                 </>
