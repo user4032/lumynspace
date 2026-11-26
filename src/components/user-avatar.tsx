@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { hashString } from "@/lib/format"
 import { frameActive } from "@/lib/frames"
+import { accentVars } from "@/lib/accent"
 import { hiResAvatarUrl } from "@/lib/avatar"
 import type { User } from "@/types"
 
@@ -60,6 +61,7 @@ export function UserAvatar({
   frame,
   frameExpiresAt,
   borderless = false,
+  accentColor,
 }: {
   user: Pick<User, "username" | "name" | "avatarUrl" | "online"> & Partial<Pick<User, "frame" | "frameExpiresAt">>
   size?: keyof typeof sizes
@@ -68,6 +70,7 @@ export function UserAvatar({
   frame?: string | null
   frameExpiresAt?: string | null
   borderless?: boolean
+  accentColor?: string
 }) {
   const [broken, setBroken] = useState<string | null>(null)
   const rawAvatar = user.avatarUrl ?? null
@@ -89,8 +92,9 @@ export function UserAvatar({
   }, [])
   const effFrame = frame ?? user.frame ?? null
   const activeFrame = effFrame && frameActive(effFrame, nowMs ? (frameExpiresAt ?? user.frameExpiresAt) : null) ? effFrame : null
+  const frameStyle = accentColor ? accentVars(accentColor) : undefined
   const avatar = (
-    <span className={cn("relative inline-flex shrink-0", sizes[size], className)}>
+    <span className={cn("relative inline-flex shrink-0", sizes[size], className)} style={frameStyle}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element -- аватари з будь-яких доменів (GitHub, Google)
         <img
@@ -117,7 +121,7 @@ export function UserAvatar({
   )
   if (!activeFrame) return avatar
   return (
-    <span className={cn("avatar-frame shrink-0", `frame-${activeFrame}`)}>
+    <span className={cn("avatar-frame shrink-0", `frame-${activeFrame}`)} style={frameStyle}>
       <span className="avatar-inner">{avatar}</span>
       {showOnline && user.online && (
         <span

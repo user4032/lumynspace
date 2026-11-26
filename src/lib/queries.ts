@@ -5,6 +5,7 @@ import { mapChatMessage } from "@/lib/chat-message-tools"
 import type { ChatAttachment, Community, CommunityRole, Conversation, Notification, Post, Trend, User } from "@/types"
 import type { CommunityMemberRow, CommunityRow, ConversationMemberRow, FeedPostRow, MessageRow, NotificationRow } from "@/types/database"
 import { hashString } from "@/lib/format"
+import { groupPeerReadAt } from "@/lib/chat-read-receipts"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { mapFeedRow, resolveFeedRows, withCommunityMeta } from "@/lib/feed-map"
 import { PUBLIC_PROFILE_COLUMNS, profileRowToUser, type PublicProfileRow } from "@/lib/profiles"
@@ -365,7 +366,7 @@ export async function listConversations(): Promise<{ meId: string | null; conver
   const ids = myRows.map((r) => r.conversation_id)
   const [convRes, membersRes, messagesRes, preferencesRes] = await Promise.all([
     supabase.from("conversations").select("id, is_group, title, created_by, saved_for, description, avatar_url").in("id", ids),
-    supabase.from("conversation_members").select("conversation_id, user_id, last_read_at").in("conversation_id", ids).neq("user_id", me),
+    supabase.from("conversation_members").select("conversation_id, user_id, last_read_at, joined_at").in("conversation_id", ids).neq("user_id", me),
     supabase
       .from("messages")
       .select("*")
@@ -376,7 +377,7 @@ export async function listConversations(): Promise<{ meId: string | null; conver
   ])
   const convs = (convRes.data ?? []) as { id: string; is_group: boolean; title: string | null; created_by: string; saved_for: string | null; description: string; avatar_url: string | null }[]
   const convById = new Map(convs.map((c) => [c.id, c]))
-  const others = (membersRes.data ?? []) as Pick<ConversationMemberRow, "conversation_id" | "user_id" | "last_read_at">[]
+  const others = (membersRes.data ?? []) as Pick<ConversationMemberRow, "conversation_id" | "user_id" | "last_read_at" | "joined_at">[]
   const { data: profRows } = others.length
     ? await supabase.from("profiles").select(PUBLIC_PROFILE_COLUMNS).in("id", [...new Set(others.map((o) => o.user_id))])
     : { data: [] }
@@ -395,7 +396,8 @@ export async function listConversations(): Promise<{ meId: string | null; conver
     const unread = messages.filter((m) => m.senderId !== me && Date.parse(m.createdAt) > Date.parse(r.last_read_at)).length
     if (conv.saved_for === me) return [{ id: conv.id, user: { ...LIVE_PLACEHOLDER_USER, id: me, username: "", name: "Збережене" }, messages, unread: 0, saved: true, createdBy: me }]
     if (conv.is_group) {
-      return [{ id: r.conversation_id, user: memberUsers[0] ?? LIVE_PLACEHOLDER_USER, messages, unread, lastReadAt: r.last_read_at, createdBy: conv.created_by, group: { title: conv.title ?? "Група", members: memberUsers, description: conv.description, avatarUrl: conv.avatar_url } }]
+      const peerReadAt = groupPeerReadAt(otherMembers, msgs.filter(m => m.conversation_id === r.conversation_id), me)
+      return [{ id: r.conversation_id, user: memberUsers[0] ?? LIVE_PLACEHOLDER_USER, messages, unread, lastReadAt: r.last_read_at, peerReadAt, createdBy: conv.created_by, group: { title: conv.title ?? "Група", members: memberUsers, description: conv.description, avatarUrl: conv.avatar_url } }]
     }
     const user = memberUsers[0]
     if (!user) return []
@@ -456,6 +458,12 @@ export async function getConversationThread(key: string, list: Conversation[]): 
   if (!user) return null
   const me = await myId(supabase)
   if (!me || me === user.id) return null
+  // Resolve the idempotent UUID on open so the composer, subscriptions and
+  // sidebar all use the final conversation id before the first message is sent.
+  const { data: started, error: startError } = await supabase.rpc("start_direct_conversation", { other_user: user.id })
+  if (!startError && typeof started === "string" && UUID_RE.test(started)) {
+    return { id: started, user, messages: [], unread: 0, peerReadAt: null }
+  }
   return { id: user.username, user, messages: [], unread: 0 }
 }
 

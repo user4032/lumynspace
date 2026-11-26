@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { safeReturnPath } from "@/lib/auth-assurance"
+import { signupReturnPath } from "@/lib/onboarding"
 import {desktopCallbackUrl} from "@/lib/desktop-auth"
 
 export async function GET(request: NextRequest) {
@@ -20,8 +21,8 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code")
   const tokenHash = searchParams.get("token_hash")
   const type = searchParams.get("type")
-  const nextParam = searchParams.get("next") ?? (type === "signup" ? "/onboarding" : "/")
-  const next = safeReturnPath(nextParam)
+  const nextParam = searchParams.get("next")
+  const next = type === "signup" ? signupReturnPath(nextParam) : safeReturnPath(nextParam ?? "/")
 
   const supabase = await getSupabaseServerClient({ allowPendingMfa: true })
   if (supabase) {

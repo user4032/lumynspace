@@ -13,7 +13,9 @@ import { useChatDraftPreviews } from "./use-chat-draft"
 import { useConversationPreferences } from "./use-conversation-preferences"
 import { emptyConversationPreference, type ConversationPreferenceAction } from "@/lib/chat-organization"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import type { Conversation } from "@/types"
+import type { Conversation, Message } from "@/types"
+import { OUTBOX_SENT, type OutboxSent } from "@/lib/chat-outbox"
+import { shouldRefreshForMessageInsert } from "@/lib/chat-realtime"
 import { Button } from "@/components/ui/button"
 import { UserAvatar } from "@/components/user-avatar"
 import { timeAgo } from "@/lib/format"
@@ -60,6 +62,17 @@ export function ConversationList({ conversations, activeId, meId = "u_me" }: { c
   const drafts = useChatDraftPreviews(meId, conversations)
   const [activeUnread, setActiveUnread] = useState<{ id: string; count: number } | null>(null)
   useEffect(() => { const received = (event: Event) => { const detail = (event as CustomEvent<{ owner: string; conversation: string; count: number }>).detail; if (detail?.owner === meId && detail.conversation === activeId) setActiveUnread({ id: detail.conversation, count: detail.count }) }; window.addEventListener("lumyn:chat-unread", received); return () => window.removeEventListener("lumyn:chat-unread", received) }, [meId, activeId])
+  const [sentPreviews, setSentPreviews] = useState<Record<string, Pick<Message, "senderId" | "content" | "createdAt" | "attachments">>>({})
+  useEffect(() => {
+    const sent = (event: Event) => {
+      const detail = (event as CustomEvent<OutboxSent>).detail
+      if (detail?.ownerId !== meId || !detail.conversationId || !detail.message?.id) return
+      const { senderId, content, createdAt, attachments } = detail.message
+      setSentPreviews(current => ({ ...current, [detail.conversationId]: { senderId, content, createdAt, attachments } }))
+    }
+    window.addEventListener(OUTBOX_SENT, sent)
+    return () => window.removeEventListener(OUTBOX_SENT, sent)
+  }, [meId])
   const saved = conversations.find(c => c.saved)
   const openSaved = async () => {
     if (openingSaved) return
@@ -71,13 +84,15 @@ export function ConversationList({ conversations, activeId, meId = "u_me" }: { c
   }
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (refreshTimer.current) clearTimeout(refreshTimer.current) }, [])
-  useRealtime<{ id: string }>({
+  const scheduleRefresh = () => {
+    if (refreshTimer.current) clearTimeout(refreshTimer.current)
+    refreshTimer.current = setTimeout(() => { if (navigator.onLine) router.refresh() }, 400)
+  }
+  useRealtime<{ id: string; conversation_id?: string; sender_id?: string }>({
     table: "messages",
     enabled: !isMockMode,
-    onInsert: () => {
-      if (refreshTimer.current) clearTimeout(refreshTimer.current)
-      refreshTimer.current = setTimeout(() => { if(navigator.onLine)router.refresh() }, 400)
-    },
+    onInsert: row => { if (shouldRefreshForMessageInsert(row, activeId, meId)) scheduleRefresh() },
+    onDelete: () => scheduleRefresh(),
   })
   const q = query.trim().toLowerCase()
   const matching = q
@@ -116,7 +131,9 @@ export function ConversationList({ conversations, activeId, meId = "u_me" }: { c
         {(!archiveView || q) && (!q || "збережене нотатки saved".includes(q)) && <li className="mb-1"><button type="button" onClick={() => void openSaved()} disabled={openingSaved} aria-current={Boolean(saved && activeId === saved.id) || activeId === "saved" ? "page" : undefined} className={cn("flex w-full items-center gap-3 rounded-md px-2.5 py-2.5 text-left transition-colors", Boolean(saved && activeId === saved.id) || activeId === "saved" ? "bg-muted" : "hover:bg-subtle")}><span className="grid size-10 shrink-0 place-items-center rounded-full border bg-subtle">{openingSaved ? <Loader2 className="size-5 animate-spin"/> : <Bookmark className="size-5"/>}</span><span className="min-w-0"><span className="block text-sm font-medium">Збережене</span><span className="block truncate text-[13px] text-muted-foreground">Ваші нотатки, файли й повідомлення</span></span></button></li>}
         {shown.length === 0 && conversations.length > 0 && <li className="px-3 py-8 text-center text-sm text-muted-foreground">{q ? "Розмов не знайдено" : archiveView ? "В архіві поки немає розмов" : archiveCount ? "Усі розмови в архіві" : t("chat.noConversations")}</li>}
         {shown.map((c) => {
-          const last = c.messages[c.messages.length - 1]
+          const serverLast = c.messages[c.messages.length - 1]
+          const sentPreview = sentPreviews[c.id]
+          const last = sentPreview && (!serverLast || sentPreview.createdAt >= serverLast.createdAt) ? sentPreview : serverLast
           const active = c.id === activeId
           const unread = active && activeUnread?.id === c.id ? activeUnread.count : c.unread
           const preference = preferenceFor(c.id)

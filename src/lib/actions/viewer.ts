@@ -1,6 +1,7 @@
 "use server"
 
 import { getSupabaseServerClient } from "@/lib/supabase/server"
+import { getSupabaseServiceClient } from "@/lib/supabase/service"
 import type { BannerStyle, DmPolicy, FeedPrefs, ReportReason } from "@/types"
 import type { Json, ProfileRow, ReportTarget } from "@/types/database"
 import type { ActionResult } from "./posts"
@@ -8,6 +9,14 @@ import { isStatusIconKey } from "@/components/status-icon"
 import { validBirthYear } from "@/lib/birth-year"
 import { readProfileTheme, type ProfileTheme } from "@/lib/profile-theme"
 import { profileWebsite } from "@/lib/profile-details"
+import {
+  INVITE_CODE_RE,
+  INVITE_FORMAT_MESSAGE,
+  INVITE_INVALID_MESSAGE,
+  INVITE_REQUIRED_MESSAGE,
+  normalizeInviteCode,
+  type OnboardingField,
+} from "@/lib/onboarding"
 
 const mockDelay = (ms = 250) => new Promise((r) => setTimeout(r, ms))
 
@@ -257,15 +266,52 @@ export async function reserveHandle(handle: string, email: string): Promise<Acti
   return data ? { ok: true } : { ok: false, error: "Нік зайнятий або на цю пошту вже є бронь" }
 }
 
-const ONBOARDING_ERRORS: Record<string, string> = {
-  "invite required": "Потрібен інвайт-код",
-  "invalid invite": "Інвайт недійсний або вже використаний",
-  "username taken": "Цей нік уже зайнятий",
-  "username reserved": "Цей нік заброньовано на іншу пошту",
-  "invalid username": "Нік: 3–24 символи, латиниця, цифри, _",
-  "already onboarded": "Ви вже пройшли онбординг",
-  "min age": "Lumyn доступний з 16 років",
-  "birth_year can be set only once": "Рік народження вже вказано",
+type OnboardingResult<T = undefined> = ActionResult<T> & { field?: OnboardingField }
+
+const ONBOARDING_ERRORS: Record<string, { message: string; field: OnboardingField }> = {
+  "invite required": { message: INVITE_REQUIRED_MESSAGE, field: "inviteCode" },
+  "invalid invite": { message: INVITE_INVALID_MESSAGE, field: "inviteCode" },
+  "username taken": { message: "Цей нік уже зайнятий", field: "username" },
+  "username reserved": { message: "Цей нік заброньовано на іншу пошту", field: "username" },
+  "invalid username": { message: "Нік: 3–24 символи, латиниця, цифри, _", field: "username" },
+  "already onboarded": { message: "Ви вже пройшли онбординг", field: null },
+  "min age": { message: "Lumyn доступний з 16 років", field: "birthYear" },
+  "birth_year can be set only once": { message: "Рік народження вже вказано", field: "birthYear" },
+}
+
+function onboardingFailure(key: string): { ok: false; error: string; field?: OnboardingField } {
+  const entry = ONBOARDING_ERRORS[key]
+  return entry ? { ok: false, error: entry.message, field: entry.field } : { ok: false, error: key }
+}
+
+/**
+ * Read-only invite lookup for the invite step. RLS hides other people's invites,
+ * so this uses the server-only service client and never consumes the code.
+ */
+export async function checkInviteCode(code: string): Promise<OnboardingResult<{ valid: boolean }>> {
+  const normalized = normalizeInviteCode(code)
+  if (!INVITE_CODE_RE.test(normalized)) return { ok: false, error: INVITE_FORMAT_MESSAGE, field: "inviteCode" }
+  const supabase = await getSupabaseServerClient()
+  if (!supabase) {
+    const { DEMO_INVITE_CODES } = await import("@/lib/mock-data")
+    await mockDelay(220)
+    return { ok: true, data: { valid: DEMO_INVITE_CODES.includes(normalized) } }
+  }
+  const { data: claims } = await supabase.auth.getClaims()
+  const userId = claims?.claims?.sub
+  if (!userId) return { ok: false, error: "Не вдалося перевірити інвайт. Увійдіть ще раз.", field: "inviteCode" }
+
+  const service = getSupabaseServiceClient()
+  if (!service) return { ok: false, error: "Не вдалося перевірити інвайт. Спробуйте ще раз.", field: "inviteCode" }
+  const { data, error } = await service
+    .from("invites")
+    .select("code")
+    .eq("code", normalized)
+    .is("used_by", null)
+    .neq("inviter_id", userId)
+    .maybeSingle()
+  if (error) return { ok: false, error: "Не вдалося перевірити інвайт. Спробуйте ще раз.", field: "inviteCode" }
+  return { ok: true, data: { valid: Boolean(data) } }
 }
 
 export async function completeOnboarding(input: {
@@ -273,28 +319,28 @@ export async function completeOnboarding(input: {
   birthYear: number
   inviteCode: string
   accentColor: string
-}): Promise<ActionResult> {
+}): Promise<OnboardingResult> {
   const username = input.username.trim().toLowerCase()
-  if (!HANDLE_RE.test(username)) return { ok: false, error: ONBOARDING_ERRORS["invalid username"] }
-  if (!validBirthYear(input.birthYear)) return { ok: false, error: "Вкажіть коректний рік народження. Lumyn доступний з 16 років" }
+  if (!HANDLE_RE.test(username)) return onboardingFailure("invalid username")
+  if (!validBirthYear(input.birthYear))
+    return { ok: false, error: "Вкажіть коректний рік народження. Lumyn доступний з 16 років", field: "birthYear" }
   const supabase = await getSupabaseServerClient()
   if (!supabase) {
     const { DEMO_INVITE_CODES, takenHandles } = await import("@/lib/mock-data")
     await mockDelay(700)
-    if (takenHandles.has(username)) return { ok: false, error: ONBOARDING_ERRORS["username taken"] }
-    if (!DEMO_INVITE_CODES.includes(input.inviteCode.trim().toUpperCase()))
-      return { ok: false, error: ONBOARDING_ERRORS["invalid invite"] }
+    if (takenHandles.has(username)) return onboardingFailure("username taken")
+    if (!DEMO_INVITE_CODES.includes(normalizeInviteCode(input.inviteCode))) return onboardingFailure("invalid invite")
     return { ok: true, mock: true }
   }
   const { error } = await supabase.rpc("complete_onboarding", {
     p_username: username,
     p_birth_year: input.birthYear,
-    p_invite_code: input.inviteCode.trim().toUpperCase() || null,
+    p_invite_code: normalizeInviteCode(input.inviteCode) || null,
     p_accent: input.accentColor,
   })
   if (error) {
     const key = Object.keys(ONBOARDING_ERRORS).find((k) => error.message.includes(k))
-    return { ok: false, error: key ? ONBOARDING_ERRORS[key] : error.message }
+    return key ? onboardingFailure(key) : { ok: false, error: error.message }
   }
   return { ok: true }
 }

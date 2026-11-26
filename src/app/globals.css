@@ -93,6 +93,8 @@
   --close: #0f9d58;
   --accent-user: var(--brand);
   --accent-user-fg: var(--brand-foreground);
+  --frame-track: color-mix(in oklab, var(--foreground) 13%, var(--background));
+  --frame-track-strong: color-mix(in oklab, var(--foreground) 24%, var(--background));
 
   --sh-class: #7c3aed;
   --sh-identifier: #171411;
@@ -132,6 +134,8 @@
   --close: #3ddc84;
   --accent-user: var(--brand);
   --accent-user-fg: var(--brand-foreground);
+  --frame-track: color-mix(in oklab, var(--foreground) 18%, var(--background));
+  --frame-track-strong: color-mix(in oklab, var(--foreground) 32%, var(--background));
 
   --sh-class: #c4b5fd;
   --sh-identifier: #ece8e2;
@@ -491,17 +495,49 @@
   pointer-events: none;
 }
 
-.frame-light { --frame-gradient: conic-gradient(from 140deg, #7c5cff, #4f8cff, #7af0ff, #7c5cff); }
+/* Half of the ring follows the user accent; the other half is a theme-aware track. */
+.frame-light {
+  --frame-gradient: conic-gradient(
+    from 135deg,
+    color-mix(in oklab, var(--accent-user, var(--brand)) 84%, var(--accent-user-fg, var(--foreground))) 0deg,
+    var(--accent-user, var(--brand)) 180deg,
+    var(--frame-track) 180deg,
+    var(--frame-track-strong) 270deg,
+    var(--frame-track) 360deg
+  );
+}
 .frame-glow {
-  --frame-gradient: conic-gradient(from 0deg, #f59e0b, #f43f5e, #fb923c, #f59e0b);
+  --frame-gradient: conic-gradient(
+    from 0deg,
+    var(--accent-user, var(--brand)) 0deg,
+    color-mix(in oklab, var(--accent-user, var(--brand)) 76%, var(--accent-user-fg, var(--foreground))) 180deg,
+    var(--frame-track) 180deg,
+    var(--frame-track-strong) 270deg,
+    var(--frame-track) 360deg
+  );
 }
 .frame-glow::before { animation: frame-glow-warm 2.4s ease-in-out infinite; }
 .frame-aurora {
-  --frame-gradient: conic-gradient(from 0deg, #10b981, #22d3ee, #a78bfa, #10b981);
+  --frame-gradient: conic-gradient(
+    from 45deg,
+    color-mix(in oklab, var(--accent-user, var(--brand)) 72%, var(--accent-user-fg, var(--foreground))) 0deg,
+    var(--accent-user, var(--brand)) 90deg,
+    var(--accent-user, var(--brand)) 180deg,
+    var(--frame-track) 180deg,
+    var(--frame-track-strong) 270deg,
+    var(--frame-track) 360deg
+  );
 }
 .frame-aurora::before { animation: frame-spin 7s linear infinite; }
 .frame-star {
-  --frame-gradient: conic-gradient(from 0deg, #7c5cff, #ec4899, #22d3ee, #7c5cff);
+  --frame-gradient: conic-gradient(
+    from 90deg,
+    color-mix(in oklab, var(--accent-user, var(--brand)) 80%, var(--accent-user-fg, var(--foreground))) 0deg,
+    var(--accent-user, var(--brand)) 180deg,
+    var(--frame-track) 180deg,
+    var(--frame-track-strong) 270deg,
+    var(--frame-track) 360deg
+  );
 }
 .frame-star::before { animation: frame-spin 5s linear infinite, frame-glow-violet 4s ease-in-out infinite; }
 .frame-star::after {

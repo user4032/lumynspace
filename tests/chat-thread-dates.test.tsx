@@ -36,5 +36,8 @@ test("the actual chat renders separate date headings and restarts the sender at 
     assert.ok(render([{ ...own, delivery: "failed" }]).includes('data-message-delivery="failed"'))
     assert.ok(!render(messages).includes('data-message-delivery='), "incoming bubbles do not claim the sender's delivery status")
     assert.ok(!render([own], { saved: true, peerReadAt: own.createdAt }).includes('data-message-delivery="read"'), "Saved has no fictitious peer reader")
+    const group = { title: "Команда", members: [{ ...user, id: "peer-1", username: "peer1", name: "Друг" }] }
+    assert.ok(!render([own], { group }).includes('data-message-delivery="read"'), "a group without a peer watermark stays unread")
+    assert.ok(render([own], { group, peerReadAt: own.createdAt }).includes('data-message-delivery="read"'), "a group peer acknowledgement marks the author's message read")
   } finally { if (previous) require.cache[guard] = previous; else delete require.cache[guard] }
 })

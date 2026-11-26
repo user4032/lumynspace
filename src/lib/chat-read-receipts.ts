@@ -21,6 +21,46 @@ export function newerReadAt(current?: string | null, next?: string | null): stri
   return previous === null || incoming > previous ? next! : current!
 }
 
+export type ChatReadMember = { user_id: string; last_read_at: string; joined_at?: string | null }
+
+/** A member row is read evidence only when its watermark advanced after joining and the message existed while they were a member. */
+export function canTrustMemberRead(member: Pick<ChatReadMember, "last_read_at" | "joined_at">, messageAt?: string | null): boolean {
+  const read = readStamp(member.last_read_at)
+  if (read === null) return false
+  const joined = readStamp(member.joined_at)
+  if (joined !== null && read <= joined) return false
+  if (messageAt && joined !== null) {
+    const sent = readStamp(messageAt)
+    if (sent !== null && joined > sent) return false
+  }
+  return true
+}
+
+/**
+ * Group watermark from any other member who could have read each outgoing message.
+ * Returning the message timestamp keeps cumulative watermark semantics without
+ * promoting a late joiner's join-time default to a read receipt.
+ */
+export function groupPeerReadAt(
+  members: readonly ChatReadMember[],
+  messages: readonly { sender_id: string; created_at: string }[],
+  senderId: string,
+): string | null {
+  let result: string | null = null
+  for (const message of messages) {
+    if (message.sender_id !== senderId) continue
+    const sent = readStamp(message.created_at)
+    if (sent === null) continue
+    const read = members.some(member => {
+      if (member.user_id === senderId || !canTrustMemberRead(member, message.created_at)) return false
+      const watermark = readStamp(member.last_read_at)
+      return watermark !== null && watermark >= sent
+    })
+    if (read) result = newerReadAt(result, message.created_at)
+  }
+  return result
+}
+
 export function observeChatReads(root: HTMLElement, initialReadAt: string | undefined, onRead: (id: string) => Promise<{ ok: boolean }>) {
   let watermark = readStamp(initialReadAt) ?? BigInt(0)
   let disposed = false, running = false

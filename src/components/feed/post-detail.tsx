@@ -62,7 +62,7 @@ export function PostDetail({ post, replies: initialReplies, guest = false }: { p
           <LightFlash flash={flash} />
           <div className="flex items-center gap-3">
             <Link href={`/${post.author.username}`}>
-              <UserAvatar user={post.author} size="lg" />
+              <UserAvatar user={post.author} size="lg" accentColor={post.author.accentColor} />
             </Link>
             <div className="min-w-0 flex-1">
               <Link href={`/${post.author.username}`} className="flex items-center gap-1 font-semibold hover:underline">

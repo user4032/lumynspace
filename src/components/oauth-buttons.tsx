@@ -10,6 +10,7 @@ import { isSupabaseConfigured } from "@/lib/env"
 import { useT } from "@/lib/i18n/context"
 import {beginLoginAttempt,clearLoginAttempt,type LoginMethod} from "@/lib/recent-login"
 import {desktopBridge} from "@/lib/desktop-bridge"
+import {signupReturnPath} from "@/lib/onboarding"
 
 type Provider = "github" | "google"
 
@@ -21,7 +22,7 @@ export async function startOAuthSignIn(provider:Provider){
   if(!supabase)throw new Error("auth_unavailable")
   beginLoginAttempt(provider)
   const callback=new URL("/auth/callback",window.location.origin)
-  callback.searchParams.set("next",new URLSearchParams(window.location.search).get("next")??"/")
+  callback.searchParams.set("next",signupReturnPath(new URLSearchParams(window.location.search).get("next")))
   const desktop=desktopBridge()
   if(desktop){callback.searchParams.set("desktop_port",String(desktop.port));callback.searchParams.set("desktop_state",desktop.state)}
   const {data,error}=await supabase.auth.signInWithOAuth({provider,options:{redirectTo:callback.href,...(desktop?{skipBrowserRedirect:true}:{})}})

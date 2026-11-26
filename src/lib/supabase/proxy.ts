@@ -3,11 +3,22 @@ import { createServerClient } from "@supabase/ssr"
 import type { Database } from "@/types/database"
 import { isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env"
 import { sessionRevoked } from "@/lib/device-sessions"
+import { isOnboardingExitPath, isPublicAssetOrApi, onboardingGuardRedirect } from "@/lib/onboarding"
 
 // The rewrite may pass through the proxy again in a production build.
 const missingPagePath = "/404/not-found"
 
 const PUBLIC_PATHS = ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/login", "/auth", "/welcome", "/download", "/api", "/design", "/post", "/embed", "/terms", "/privacy", "/about", "/contact", "/support", "/guidelines", "/updates", "/demo"]
+
+function redirectTo(request: NextRequest, response: NextResponse, path: string, search = "") {
+  const url = request.nextUrl.clone()
+  url.pathname = path
+  url.search = search
+  url.hash = ""
+  const redirect = NextResponse.redirect(url)
+  response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
+  return redirect
+}
 
 function adminNotFound(request: NextRequest, response: NextResponse) {
   // TLS terminates at the reverse proxy; the rewrite must stay on the internal HTTP listener.
@@ -60,6 +71,25 @@ export async function updateSession(request: NextRequest) {
       const redirect = NextResponse.redirect(url)
       response.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie))
       return redirect
+    }
+  }
+  if (data?.claims?.sub && !isPublicAssetOrApi(path) && !isOnboardingExitPath(path)) {
+    // Authoritative gate: a session alone does not mean the profile is usable.
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("onboarded_at, username")
+      .eq("id", data.claims.sub)
+      .maybeSingle()
+    // An unreadable profile cannot prove onboarding, so non-onboarding paths
+    // fall back to /onboarding (which is exempt, so this cannot loop).
+    if (profileError) {
+      if (path !== "/onboarding") return redirectTo(request, response, "/onboarding")
+    } else {
+      const target = onboardingGuardRedirect(
+        path,
+        profile ? { onboardedAt: profile.onboarded_at, username: profile.username } : null
+      )
+      if (target) return redirectTo(request, response, target)
     }
   }
   if (adminPath) {

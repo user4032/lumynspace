@@ -115,7 +115,7 @@ export default function FramesPage() {
       <div className="space-y-4 px-4 py-5 sm:px-5">
         {active && activeInfo ? (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-subtle/50 p-4">
-            <UserAvatar user={me} size="lg" frame={active} frameExpiresAt={mine.expiresAt} />
+            <UserAvatar user={me} size="lg" frame={active} frameExpiresAt={mine.expiresAt} accentColor={me.accentColor} />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium">
                 Активна: {activeInfo.name}
@@ -167,6 +167,7 @@ export default function FramesPage() {
                       size="xl"
                       frame={o.frame}
                       frameExpiresAt={o.expires_at ?? "2099-01-01"}
+                      accentColor={me.accentColor}
                       className="shrink-0"
                     />
                     <div className="min-w-0 flex-1">
@@ -206,7 +207,7 @@ export default function FramesPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               {FRAMES_SEASONAL.map((f) => (
                 <div key={f.key} className="flex items-center gap-4 rounded-xl border border-brand/30 bg-subtle/40 p-4">
-                  <UserAvatar user={me} size="xl" frame={f.key} frameExpiresAt="2099-01-01" className="shrink-0" />
+                  <UserAvatar user={me} size="xl" frame={f.key} frameExpiresAt="2099-01-01" accentColor={me.accentColor} className="shrink-0" />
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1.5 text-sm font-semibold">
                       {f.name}
@@ -228,7 +229,7 @@ export default function FramesPage() {
         <div className="grid gap-3 sm:grid-cols-2">
           {FRAMES.map((f) => (
             <div key={f.key} className="flex items-center gap-4 rounded-xl border bg-subtle/40 p-4">
-              <UserAvatar user={me} size="xl" frame={f.key} frameExpiresAt="2099-01-01" className="shrink-0" />
+              <UserAvatar user={me} size="xl" frame={f.key} frameExpiresAt="2099-01-01" accentColor={me.accentColor} className="shrink-0" />
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 text-sm font-semibold">
                   {f.name}

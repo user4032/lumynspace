@@ -105,7 +105,7 @@ export function QuotedPost({ quote }: { quote: NonNullable<Post["quote"]> }) {
       className="mt-3 block rounded-xl border px-3 py-2.5 transition-colors hover:bg-subtle/60"
     >
       <span className="flex items-center gap-1.5 text-[13px]">
-        <UserAvatar user={quote.author} size="md" className="size-5" />
+        <UserAvatar user={quote.author} size="md" className="size-5" accentColor={quote.author.accentColor} />
         <span className="truncate font-semibold">{quote.author.name}</span>
         {quote.author.verified && <VerifiedBadge className="size-3.5" />}
         <span className="truncate text-muted-foreground">@{quote.author.username}</span>
@@ -276,7 +276,7 @@ export function PostCard({
                 <span className="inline-flex shrink-0 -space-x-2">
                   {reposters.slice(0, 3).map((person) => (
                     <Hint key={person.id} content={person.name}><Link href={`/${person.username}`} aria-label={t("post.repostedBy", { name: person.name })} className="rounded-full ring-2 ring-card">
-                      <UserAvatar user={person} size="md" className="size-5" />
+                      <UserAvatar user={person} size="md" className="size-5" accentColor={person.accentColor} />
                     </Link></Hint>
                   ))}
                 </span>
@@ -302,7 +302,7 @@ export function PostCard({
 
         <div className="flex gap-3">
           <Link href={`/${post.author.username}`} className="h-fit shrink-0 rounded-full">
-            <UserAvatar user={post.author} size="lg" />
+            <UserAvatar user={post.author} size="lg" accentColor={post.author.accentColor} />
           </Link>
 
           <div className="min-w-0 flex-1">

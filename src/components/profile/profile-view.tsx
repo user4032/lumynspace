@@ -203,7 +203,7 @@ export function ProfileView({
               className="absolute -inset-1.5 rounded-full opacity-70 blur-md"
               style={{ background: "conic-gradient(from 140deg, var(--accent-user), transparent 40%, var(--accent-user))" }}
             />
-            <UserAvatar user={user} size="2xl" className="relative size-[108px] rounded-full ring-4 ring-background" showOnline={!isBlocked} />
+            <UserAvatar user={user} size="2xl" className="relative size-[108px] rounded-full ring-4 ring-background" showOnline={!isBlocked} accentColor={accent} />
           </span>
           <div className="flex items-center gap-2 pt-3">
             {isMe ? (
@@ -437,7 +437,7 @@ export function ProfileView({
               {friends.map((f) => (
                 <li key={f.id} className="flex items-center gap-3 border-b px-4 py-3">
                   <Link href={`/${f.username}`} className="flex min-w-0 flex-1 items-center gap-3">
-                    <UserAvatar user={f} size="lg" showOnline />
+                    <UserAvatar user={f} size="lg" showOnline accentColor={f.accentColor} />
                     <span className="min-w-0">
                       <span className="flex items-center gap-1 text-sm font-medium">
                         {f.name} {f.verified && <VerifiedBadge className="size-3.5" />}

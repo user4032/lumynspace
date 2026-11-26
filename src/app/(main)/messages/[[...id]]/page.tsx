@@ -57,6 +57,7 @@ async function Thread({ params }: { params: PageProps<"/messages/[[...id]]">["pa
     conversations = live.conversations
     meId = live.meId ?? ""
     conversation = key ? await getConversationThread(key, conversations) : undefined
+    if (conversation && !conversations.some(item => item.id === conversation!.id)) conversations = [conversation, ...conversations]
   } else {
     conversations = mockConversations
     meId = currentUser.id

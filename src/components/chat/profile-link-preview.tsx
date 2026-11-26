@@ -69,6 +69,7 @@ function ProfileEmbedCard({ url }: { url: string }) {
         <UserAvatar
           user={{ username: data.username, name: data.name, avatarUrl: data.avatarUrl, frame: data.frame, frameExpiresAt: data.frameExpiresAt }}
           size="lg"
+          accentColor={data.accentColor}
         />
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-1">

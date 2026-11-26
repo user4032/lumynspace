@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { assuranceDecision, safeReturnPath } from "@/lib/auth-assurance"
+import { signupReturnPath } from "@/lib/onboarding"
 import { AnimatePresence, motion } from "framer-motion"
 import { ArrowLeft, Loader2, MailCheck } from "lucide-react"
 import { toast } from "sonner"
@@ -54,6 +55,7 @@ export function EmailAuthForm({ mode: tab = "login", initialEmail="", lastUsed=f
   const mode: "login" | "signup" | "reset" = resetMode ? "reset" : tab
 
   const next = safeReturnPath(params.get("next"))
+  const signupNext = signupReturnPath(params.get("next"))
   const shownError = errorKey ?? (params.get("error") === "auth" ? "login.oauthFailed" : null)
 
   const verifyEmailCode = async (e: React.FormEvent) => {
@@ -70,7 +72,7 @@ export function EmailAuthForm({ mode: tab = "login", initialEmail="", lastUsed=f
     setPending(false)
     if (verifyError) return setErrorKey("login.codeError")
     router.refresh()
-    router.push(sentType === "recovery" ? "/auth/reset" : next)
+    router.push(sentType === "recovery" ? "/auth/reset" : sentType === "signup" ? signupNext : next)
   }
 
   const resendEmailCode = async () => {
@@ -168,14 +170,14 @@ export function EmailAuthForm({ mode: tab = "login", initialEmail="", lastUsed=f
     const { data, error: err } = await supabase.auth.signUp({
       email: mail,
       password,
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(signupNext)}` },
     })
     setPending(false)
     if (err) {clearLoginAttempt();return setErrorKey(humanError(err.message))}
     if (data.session) {
       toast.success(t("login.toast.created"))
       router.refresh()
-      router.push("/onboarding")
+      router.push(signupNext)
     } else {
       setSentType("signup")
       setSent(true)

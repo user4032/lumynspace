@@ -5,7 +5,7 @@ import { useRealtime } from "@/hooks/useRealtime"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { markConversationRead, syncChatNotifications } from "@/lib/actions/social"
 import { refreshUnread } from "@/hooks/useUnreadCounts"
-import { messageDeliveryState, newerReadAt, observeChatReads } from "@/lib/chat-read-receipts"
+import { canTrustMemberRead, groupPeerReadAt, messageDeliveryState, newerReadAt, observeChatReads, type ChatReadMember } from "@/lib/chat-read-receipts"
 import { isMockMode } from "@/lib/env"
 import type { Conversation, Message } from "@/types"
 
@@ -14,9 +14,11 @@ export function useChatReceipts(conversation: Conversation, meId: string, messag
   const [ownReadAt, setOwnReadAt] = useState<string | null>(null)
   const [unread, setUnread] = useState({ count: conversation.unread, first: conversation.firstUnread ?? null })
   const peerReadAt = newerReadAt(conversation.peerReadAt, receivedReadAt)
-  const direct = persisted && !conversation.group && !conversation.saved
-  const latestOutgoing = useMemo(() => messages.filter(m => m.senderId === meId && !m.delivery).reduce<string | null>((latest, message) => newerReadAt(latest, message.createdAt), null), [messages, meId])
-  const waitingForRead = Boolean(direct && latestOutgoing && messageDeliveryState({ createdAt: latestOutgoing }, peerReadAt) === "sent")
+  const tracksReads = persisted && !conversation.saved
+  const isGroup = Boolean(conversation.group)
+  const outgoingRows = useMemo(() => messages.filter(m => m.senderId === meId && !m.delivery).map(m => ({ sender_id: m.senderId, created_at: m.createdAt })), [messages, meId])
+  const latestOutgoing = useMemo(() => outgoingRows.reduce<string | null>((latest, row) => newerReadAt(latest, row.created_at), null), [outgoingRows])
+  const waitingForRead = Boolean(tracksReads && latestOutgoing && messageDeliveryState({ createdAt: latestOutgoing }, peerReadAt) === "sent")
   useEffect(() => {
     if (isMockMode || !persisted || conversation.saved) return
     let active = true, running = false
@@ -30,14 +32,26 @@ export function useChatReceipts(conversation: Conversation, meId: string, messag
     return () => { active=false; clearTimeout(timer); window.removeEventListener("focus",sync); window.removeEventListener("online",sync); document.removeEventListener("visibilitychange",sync) }
   },[conversation.id,conversation.saved,persisted])
 
-  useRealtime<{ conversation_id: string; user_id: string; last_read_at: string }>({
+  useRealtime<ChatReadMember & { conversation_id: string }>({
     table: "conversation_members", filter: `conversation_id=eq.${conversation.id}`, enabled: !isMockMode && persisted,
     onInsert: () => {},
-    onUpdate: row => { if (row.conversation_id !== conversation.id) return; if (row.user_id === meId) setOwnReadAt(current => newerReadAt(current, row.last_read_at)); else if (direct && row.user_id === conversation.user.id) setReceivedReadAt(current => newerReadAt(current, row.last_read_at)) },
+    onUpdate: row => {
+      if (row.conversation_id !== conversation.id) return
+      if (row.user_id === meId) { setOwnReadAt(current => newerReadAt(current, row.last_read_at)); return }
+      if (!tracksReads) return
+      if (!isGroup) {
+        if (row.user_id !== conversation.user.id) return
+        if (!canTrustMemberRead(row, latestOutgoing)) return
+        setReceivedReadAt(current => newerReadAt(current, row.last_read_at))
+        return
+      }
+      const readAt = groupPeerReadAt([row], outgoingRows, meId)
+      if (readAt) setReceivedReadAt(current => newerReadAt(current, readAt))
+    },
   })
 
   useEffect(() => {
-    if (isMockMode || !direct || !latestOutgoing) return
+    if (isMockMode || !tracksReads || !latestOutgoing) return
     const client = getSupabaseBrowserClient()
     if (!client) return
     let disposed = false, running = false
@@ -45,15 +59,27 @@ export function useChatReceipts(conversation: Conversation, meId: string, messag
       if (disposed || running || document.visibilityState !== "visible" || !navigator.onLine) return
       running = true
       try {
-        const { data, error } = await client.from("conversation_members").select("last_read_at").eq("conversation_id", conversation.id).eq("user_id", conversation.user.id).abortSignal(AbortSignal.timeout(10000)).maybeSingle()
-        if (!disposed && !error && data) setReceivedReadAt(current => newerReadAt(current, data.last_read_at))
+        let query = client.from("conversation_members").select("user_id, last_read_at, joined_at").eq("conversation_id", conversation.id).neq("user_id", meId)
+        if (!isGroup) query = query.eq("user_id", conversation.user.id)
+        const { data, error } = await query.abortSignal(AbortSignal.timeout(10000))
+        if (disposed || error || !data) return
+        const rows = data as ChatReadMember[]
+        if (isGroup) {
+          const readAt = groupPeerReadAt(rows, outgoingRows, meId)
+          if (readAt) setReceivedReadAt(current => newerReadAt(current, readAt))
+        } else {
+          for (const row of rows) {
+            if (!canTrustMemberRead(row, latestOutgoing)) continue
+            setReceivedReadAt(current => newerReadAt(current, row.last_read_at))
+          }
+        }
       } catch {} finally { running = false }
     }
     void refresh()
     const timer = waitingForRead ? setInterval(() => void refresh(), 4000) : undefined
     window.addEventListener("online", refresh); window.addEventListener("focus", refresh); document.addEventListener("visibilitychange", refresh)
     return () => { disposed = true; clearInterval(timer); window.removeEventListener("online", refresh); window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", refresh) }
-  }, [conversation.id, conversation.user.id, direct, latestOutgoing, waitingForRead])
+  }, [conversation.id, conversation.user.id, meId, tracksReads, isGroup, latestOutgoing, outgoingRows, waitingForRead])
 
   const newestIncoming = useMemo(() => messages.filter(message => message.senderId !== meId).reduce<string | null>((at, message) => newerReadAt(at, message.createdAt), null), [messages, meId])
   const hasUnread = unread.count > 0

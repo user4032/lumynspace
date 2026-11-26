@@ -14,10 +14,18 @@ import { UserAvatar } from "@/components/user-avatar"
 import { VerifiedBadge } from "@/components/verified-badge"
 import { BannerArt } from "@/components/profile/profile-banner"
 import { ACCENTS, accentVars } from "@/lib/accent"
-import { checkHandle, completeOnboarding, getOnboardingStatus } from "@/lib/actions/viewer"
+import { checkHandle, checkInviteCode, completeOnboarding, getOnboardingStatus } from "@/lib/actions/viewer"
 import { getSuggestedPeople, toggleFollow, type SuggestedUser } from "@/lib/actions/social"
+import {
+  INVITE_CODE_RE,
+  INVITE_INVALID_MESSAGE,
+  canAdvanceInvite,
+  inviteStepError,
+  normalizeInviteCode,
+  type InviteCheck,
+} from "@/lib/onboarding"
 import { isMinor, useMe, viewerActions } from "@/lib/viewer-store"
-import { currentUser, users as mockUsers } from "@/lib/mock-data"
+import { DEMO_INVITE_CODES, currentUser, users as mockUsers } from "@/lib/mock-data"
 import { isMockMode } from "@/lib/env"
 import { cn } from "@/lib/utils"
 import { useCalendarYear } from "@/hooks/useCalendarYear"
@@ -25,7 +33,6 @@ import { validBirthYear } from "@/lib/birth-year"
 
 const STEPS = ["Нік", "Вік", "Інвайт", "Акцент", "Кого читати"]
 const HANDLE_RE = /^[a-z0-9_]{3,24}$/
-const CODE_RE = /^[A-Z0-9]{4}-[A-Z0-9]{4}$/
 
 type HandleState = "idle" | "checking" | "free" | "taken" | "bad"
 
@@ -47,9 +54,11 @@ export function OnboardingView() {
   const [handleState, setHandleState] = useState<HandleState>("idle")
   const [year, setYear] = useState("")
   const [code, setCode] = useState("")
+  const [inviteVerification, setInviteVerification] = useState<{ code: string; valid: boolean; error?: string } | null>(null)
   const [accent, setAccent] = useState(ACCENTS[0].value)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  const [, startInviteCheck] = useTransition()
   const checkId = useRef(0)
   const me = useMe()
   const [inviteRequired, setInviteRequired] = useState(true)
@@ -101,6 +110,28 @@ export function OnboardingView() {
     }
   }, [handle])
 
+  const normalizedCode = normalizeInviteCode(code)
+
+  useEffect(() => {
+    if (!normalizedCode || !INVITE_CODE_RE.test(normalizedCode) || isMockMode) return
+    let cancelled = false
+    const timer = setTimeout(() => {
+      startInviteCheck(async () => {
+        const res = await checkInviteCode(normalizedCode)
+        if (cancelled) return
+        setInviteVerification({
+          code: normalizedCode,
+          valid: Boolean(res.ok && res.data?.valid),
+          error: res.ok ? undefined : res.error,
+        })
+      })
+    }, 300)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [normalizedCode, startInviteCheck])
+
   const go = (next: number) => {
     setError(null)
     setDir(next > step ? 1 : -1)
@@ -130,21 +161,37 @@ export function OnboardingView() {
     }
   }, [step])
 
-  const codeOk = inviteRequired ? CODE_RE.test(code) : code === "" || CODE_RE.test(code)
-  const canNext = [handleState === "free", yearValid, codeOk, true, true][step]
+  const codeCheck: InviteCheck =
+    !normalizedCode || !INVITE_CODE_RE.test(normalizedCode)
+      ? { code: normalizedCode, status: "idle" }
+      : isMockMode
+        ? { code: normalizedCode, status: DEMO_INVITE_CODES.includes(normalizedCode) ? "valid" : "invalid", error: DEMO_INVITE_CODES.includes(normalizedCode) ? undefined : INVITE_INVALID_MESSAGE }
+        : inviteVerification?.code === normalizedCode
+          ? {
+              code: normalizedCode,
+              status: inviteVerification.valid ? "valid" : "invalid",
+              error: inviteVerification.error ?? (inviteVerification.valid ? undefined : INVITE_INVALID_MESSAGE),
+            }
+          : { code: normalizedCode, status: "checking" }
+  const inviteGate = { code, inviteRequired, check: codeCheck }
+  const codeError = step === 2 ? inviteStepError(inviteGate) : null
+  const canNext = [handleState === "free", yearValid, canAdvanceInvite(inviteGate), true, true][step]
 
   const finish = () => {
     setError(null)
     startTransition(async () => {
       const res = await completeOnboarding({ username: handle, birthYear: yearNum, inviteCode: code, accentColor: accent })
       if (!res.ok) {
-        if (res.error?.includes("Інвайт")) go(2)
-        else if (res.error?.includes("нік")) go(0)
+        if (res.field === "inviteCode") go(2)
+        else if (res.field === "username") go(0)
+        else if (res.field === "birthYear") go(1)
         setError(res.error ?? "Щось пішло не так")
         return
       }
-      viewerActions.completeOnboarding({ username: handle.trim().toLowerCase(), accentColor: accent, birthYear: yearNum })
-      router.push(`/${handle.trim().toLowerCase()}`)
+      const username = handle.trim().toLowerCase()
+      viewerActions.completeOnboarding({ username, accentColor: accent, birthYear: yearNum })
+      router.replace(`/${username}`)
+      router.refresh()
     })
   }
 
@@ -283,13 +330,18 @@ export function OnboardingView() {
                       autoCapitalize="characters"
                       value={code}
                       maxLength={9}
+                      aria-invalid={Boolean(codeError)}
+                      aria-describedby={codeError ? "code-error" : undefined}
                       onChange={(e) => {
-                        const raw = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8)
-                        setCode(raw.length > 4 ? `${raw.slice(0, 4)}-${raw.slice(4)}` : raw)
+                        setError(null)
+                        setCode(normalizeInviteCode(e.target.value))
                       }}
                       placeholder="XXXX-XXXX"
-                      className="h-11 pl-9 font-mono text-base tracking-[0.25em]"
+                      className="h-11 pl-9 pr-10 font-mono text-base tracking-[0.25em]"
                     />
+                    {codeCheck.status === "checking" && codeCheck.code === normalizedCode && (
+                      <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+                    )}
                   </div>
                   {inviteRequired ? (
                     <p className="mt-2 text-xs text-muted-foreground">
@@ -379,7 +431,7 @@ export function OnboardingView() {
             </motion.div>
           </AnimatePresence>
 
-          <p className="mt-4 h-5 text-sm text-destructive" role="alert">{error}</p>
+          <p id="code-error" className="mt-4 h-5 text-sm text-destructive" role="alert">{error ?? codeError}</p>
 
           <div className="mt-4 flex items-center gap-3">
             {step > 0 && (

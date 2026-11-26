@@ -8,7 +8,7 @@ import { ChatPoll, CreateChatPoll, useChatPolls } from "./chat-polls"
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSignedUrls, formatBytes } from "@/lib/chat-files"
 import { chatPreviewKind, collectChatFiles } from "@/lib/chat-attachment-picker"
 import { useChatOutbox } from "./chat-outbox-provider"
@@ -272,7 +272,6 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
       const detail = (event as CustomEvent<OutboxSent>).detail
       if (detail.ownerId !== meId || !(detail.conversationId === convId || !isSaved && detail.recipientId === conversation.user.id)) return
       if (!historyContext && !hasMoreAfter) setMessages(rows => rows.some(row => row.id === detail.message.id) ? rows : [...rows, detail.message])
-      if (!isSaved && !isMockMode) router.replace(`/messages/${detail.conversationId}`)
       if (detail.mock && !conversation.saved) {
         timers.push(setTimeout(() => setTyping(true), 700))
         timers.push(setTimeout(() => { setTyping(false); setMessages(rows => [...rows, { id: `mock-${crypto.randomUUID()}`, senderId: conversation.user.id, content: MOCK_REPLIES[replyIdx.current++ % MOCK_REPLIES.length], createdAt: new Date(Math.max(Date.parse(nowISO()), ...rows.map(row => Date.parse(row.createdAt))) + 1).toISOString() }]) }, 2400))
@@ -280,7 +279,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
     }
     window.addEventListener(OUTBOX_SENT, sent)
     return () => { window.removeEventListener(OUTBOX_SENT, sent); timers.forEach(clearTimeout) }
-  }, [meId, convId, isSaved, conversation.user.id, conversation.saved, historyContext, hasMoreAfter, router])
+  }, [meId, convId, isSaved, conversation.user.id, conversation.saved, historyContext, hasMoreAfter])
 
   useEffect(() => {
     scrollToLatest()
@@ -305,7 +304,8 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
   }>({
     table: "messages",
     filter: `conversation_id=eq.${convId}`,
-    enabled: !isMockMode && isSaved,
+    // UUID conversation ids cover every persisted chat (direct, group and saved).
+    enabled: !isMockMode,
     onInsert: (row) => {
       setUnreadArrival(value => value + 1)
       if (historyContext || hasMoreAfter) return
@@ -792,6 +792,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
       <div ref={scrollerRef} data-chat-scroller onWheelCapture={event=>{userScrollUntil.current=performance.now()+1500;if(event.deltaY<0)followLatest.current=false}} onTouchMoveCapture={()=>{userScrollUntil.current=performance.now()+1500}} onPointerDownCapture={()=>{userScrollUntil.current=performance.now()+1500}} onKeyDownCapture={event=>{if(["PageUp","PageDown","Home","End","ArrowUp","ArrowDown"].includes(event.key))userScrollUntil.current=performance.now()+1500}} onScroll={event => { const element = event.currentTarget; const near=element.scrollHeight-element.clientHeight-element.scrollTop<80; setNearLatest(near && !hasMoreAfter && !historyContext); if(near && !hasMoreAfter && !historyContext)followLatest.current=true;else if(performance.now()<userScrollUntil.current)followLatest.current=false; if(performance.now()<userScrollUntil.current) { if(element.scrollTop<80) void loadHistoryPage("before"); else if(near) void loadHistoryPage("after") } }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6">
         <div ref={historyRef} data-chat-history onLoadCapture={scrollToLatest} onLoadedMetadataCapture={scrollToLatest} className="flex min-h-full w-full min-w-0 flex-col justify-end gap-1">
           {hasMoreBefore && <Button variant="ghost" size="sm" className="mx-auto shrink-0" disabled={loadingPage || loadingContext} onClick={() => void loadHistoryPage("before", true)}>{loadingPage ? "Завантаження…" : "Попередні повідомлення"}</Button>}
+          <AnimatePresence initial={false}>
           {timeline.map(({ message: m, day, startsDay, grouped }, i) => {
             const mine = m.senderId === meId;
             const voiceOnly = !m.content.trim() && !!m.attachments?.length && m.attachments.every(attachment => attachment.kind === "audio")
@@ -801,7 +802,15 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
               ? null
               : conversation.group?.members.find((u) => u.id === m.senderId) ?? conversation.user;
             return (
-              <Fragment key={m.id}>
+              <motion.div
+                key={m.id}
+                layout="position"
+                initial={false}
+                exit={reducedMotion
+                  ? { opacity: 0, transition: { duration: 0 } }
+                  : { opacity: 0, scale: 0.96, height: 0, overflow: "hidden", transition: { duration: 0.22, ease: "easeOut" } }}
+                className="flex flex-col"
+              >
               {startsDay && day && <div className="my-4 flex justify-center text-[11px] font-medium text-muted-foreground">
                 <time className="rounded-full bg-muted/60 px-3 py-1" dateTime={day.key}>{day.relative === "today" ? t("chat.today") : day.relative === "yesterday" ? t("activity.yesterday") : day.label}</time>
               </div>}
@@ -930,7 +939,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                   )}
                   <div className="chat-message-time mt-1 flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-[10px] text-muted-foreground tabular-nums">
                     <time dateTime={m.createdAt}>{formatTime(m.createdAt, locale)}{m.editedAt ? ` · ${t("chat.edited")}` : ""}</time>
-                    {mine && <MessageDelivery message={m} peerReadAt={peerReadAt} showRead={!conversation.group && !conversation.saved}/>}
+                    {mine && <MessageDelivery message={m} peerReadAt={peerReadAt} showRead={!conversation.saved}/>}
                   </div>
                   {m.delivery && m.delivery !== "sending" && <div className="mt-1 flex max-w-64 flex-wrap items-center justify-end gap-2 text-[10px]">{m.delivery === "failed" && <button type="button" className="underline underline-offset-2" onClick={() => void outbox?.retry(m.id.slice(6))}>Повторити</button>}<button type="button" className="underline underline-offset-2" onClick={() => void outbox?.cancel(m.id.slice(6))}>Скасувати</button></div>}
 
@@ -1022,9 +1031,10 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                 </div>
               </motion.div>
               </>}
-              </Fragment>
+              </motion.div>
             );
           })}
+          </AnimatePresence>
           {hasMoreAfter && <Button variant="ghost" size="sm" className="mx-auto shrink-0" disabled={loadingPage || loadingContext} onClick={() => void loadHistoryPage("after", true)}>{loadingPage ? "Завантаження…" : "Новіші повідомлення"}</Button>}
           <AnimatePresence>
             {typing && (

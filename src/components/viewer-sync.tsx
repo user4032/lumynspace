@@ -88,7 +88,15 @@ export function ViewerSync() {
         people,
       })
 
-      if (!row.onboarded_at && !window.location.pathname.startsWith("/onboarding")) router.replace("/onboarding")
+      if (row.onboarded_at) {
+        // Defense in depth: proxy also redirects onboarded accounts away from /onboarding.
+        if (window.location.pathname.startsWith("/onboarding")) {
+          router.replace(row.username ? `/${row.username}` : "/")
+          router.refresh()
+        }
+      } else if (!window.location.pathname.startsWith("/onboarding")) {
+        router.replace("/onboarding")
+      }
 
       followsChannel = supabase
         .channel(`follows-sync:${me}`)

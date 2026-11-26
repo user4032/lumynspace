@@ -1,5 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import { existsSync } from "node:fs"
 import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import Module, { createRequire } from "node:module"
@@ -63,10 +64,14 @@ test("link preview reuses the media image markup without the photo widget", asyn
   )
   assert.match(html, /data-post-link-preview="true"/)
   assert.match(html, new RegExp(`href="/post/${LINKED_ID}"`))
-  assert.match(html, new RegExp(`src="/api/og\\?id=${LINKED_ID}&amp;v=3"`))
+  assert.match(html, /src="\/lumyn\.png"/)
   assert.match(html, /rounded-xl border bg-muted/)
   assert.match(html, /max-h-\[80vh\] w-full object-contain bg-black\/5 transition-transform duration-500 ease-out hover:scale-\[1\.01\]/)
   assert.doesNotMatch(html, /Посилання|Прев’ю посилання|absolute bottom-2|download=/)
+})
+
+test("brand preview image is served from public with Linux-safe filename", () => {
+  assert.ok(existsSync(new URL("../public/lumyn.png", import.meta.url)))
 })
 
 test("feed and detail posts render the preview only for plain text posts", async () => {

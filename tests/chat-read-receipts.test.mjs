@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {JSDOM} from 'jsdom'
 import Module,{createRequire} from 'node:module'
-import {messageDeliveryState,newerReadAt,observeChatReads} from '../src/lib/chat-read-receipts.ts'
+import {canTrustMemberRead,groupPeerReadAt,messageDeliveryState,newerReadAt,observeChatReads} from '../src/lib/chat-read-receipts.ts'
 
 test('delivery states require a server acknowledgement and preserve PostgreSQL microsecond boundaries',()=>{
   const createdAt='2026-11-22T12:00:00.123456Z'
@@ -14,6 +14,32 @@ test('delivery states require a server acknowledgement and preserve PostgreSQL m
   assert.equal(messageDeliveryState({createdAt},'2026-11-22T12:00:00.123457Z'),'read')
   assert.equal(newerReadAt(createdAt,'2026-11-22T12:00:00.123455Z'),createdAt,'late events cannot move a read receipt backwards')
   assert.equal(newerReadAt(createdAt,'invalid'),createdAt)
+})
+
+test('group read receipts aggregate eligible peers and exclude self, join-time defaults and late joiners',()=>{
+  const sender='30000000-0000-4000-8000-000000000099'
+  const peer={user_id:'30000000-0000-4000-8000-000000000001',last_read_at:'2026-11-27T12:01:00.123456Z',joined_at:'2026-11-27T11:59:00.000000Z'}
+  const late={user_id:'30000000-0000-4000-8000-000000000002',last_read_at:'2026-11-27T12:05:00.000000Z',joined_at:'2026-11-27T12:02:00.000000Z'}
+  const messages=[{sender_id:sender,created_at:'2026-11-27T12:00:00.123456Z'}]
+  assert.equal(groupPeerReadAt([],messages,sender),null)
+  assert.equal(groupPeerReadAt([{...peer,user_id:sender}],messages,sender),null,'the author is not a peer reader')
+  assert.equal(groupPeerReadAt([{...peer,last_read_at:peer.joined_at}],messages,sender),null,'join-time watermark is not a read')
+  assert.equal(groupPeerReadAt([late],messages,sender),null,'late joiner cannot acknowledge an earlier message')
+  const at=groupPeerReadAt([late,peer],messages,sender)
+  assert.equal(at,messages[0].created_at)
+  assert.equal(messageDeliveryState({createdAt:messages[0].created_at},at),'read')
+  assert.equal(groupPeerReadAt([{...peer,last_read_at:'2026-11-27T12:00:00.123455Z'}],messages,sender),null,'microsecond boundary remains decisive')
+})
+
+test('member watermark validation honours joined_at and timezone offsets',()=>{
+  const joined='2026-11-27T12:00:00.123456Z'
+  assert.equal(canTrustMemberRead({last_read_at:joined,joined_at:joined}),false)
+  assert.equal(canTrustMemberRead({last_read_at:'2026-11-27T12:00:00.123455Z',joined_at:joined}),false)
+  assert.equal(canTrustMemberRead({last_read_at:'2026-11-27T14:00:00.123457+02:00',joined_at:joined}),true)
+  assert.equal(canTrustMemberRead({last_read_at:'2026-11-27T12:00:00.123456+02:00',joined_at:joined}),false)
+  assert.equal(canTrustMemberRead({last_read_at:'2026-11-27T12:01:00Z'}),true,'joined_at unavailable falls back to the watermark')
+  assert.equal(canTrustMemberRead({last_read_at:'2026-11-27T12:01:00Z',joined_at:joined},'2026-11-27T11:59:00Z'),false)
+  assert.equal(canTrustMemberRead({last_read_at:'invalid',joined_at:joined}),false)
 })
 
 test('read acknowledgements stop in hidden, unfocused, covered and offline chats and never include offscreen messages',async()=>{
