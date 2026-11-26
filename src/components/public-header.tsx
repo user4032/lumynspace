@@ -1,5 +1,6 @@
 "use client"
 
+import { Download } from "lucide-react"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
@@ -20,7 +21,7 @@ export function PublicHeader({ reservationHref = "/welcome#waitlist", navigation
     {navigation && <div className="order-last w-full min-w-0 lg:order-none">{navigation}</div>}
     <div className="ml-auto flex items-center gap-2">
       <LanguageSwitcher/><ThemeSwitcher/>
-      <Button variant="outline" size="sm" className="public-glass-button hidden rounded-full sm:inline-flex" asChild><Link href="/download">{t("pub.download")}</Link></Button>
+      <Button variant="outline" size="sm" className="public-glass-button rounded-full max-sm:size-8 max-sm:p-0" asChild><Link href="/download" aria-label={t("pub.download")}><Download className="sm:hidden"/><span className="hidden sm:inline">{t("pub.download")}</span></Link></Button>
       <PublicAccountMenu/>
       {account.status === "guest" && <><Button variant="ghost" size="sm" asChild><Link href="/login">{t("pub.login")}</Link></Button><Button size="sm" className="public-glass-button hidden rounded-full min-[640px]:inline-flex" asChild><a href={reservationHref}>{t("pub.reserve")}</a></Button></>}
     </div>

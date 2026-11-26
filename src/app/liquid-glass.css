@@ -12,7 +12,6 @@
   :root { --lumyn-glass-filter: none; --lumyn-glass-small-filter: none; }
 }
 .lumyn-mega-menu {
-  --foreground:#f3f3f5; --background:#000; --muted-foreground:#a1a1aa; --ring:#d4d4d8;
   isolation:isolate; color:var(--foreground); background:rgb(5 5 7 / 78%); border-color:#ffffff30;
   -webkit-backdrop-filter:var(--lumyn-glass-filter); backdrop-filter:var(--lumyn-glass-filter);
   box-shadow:inset 0 1px 0 #ffffff52,inset 1px 0 0 #ffffff18,inset -1px 0 0 #ffffff0d,inset 0 -1px 0 #ffffff0f,0 24px 64px -20px #0009;

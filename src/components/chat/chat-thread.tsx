@@ -190,6 +190,34 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
   const mentions = useGroupMentions(text, setText, conversation.group?.members, composerRef)
   const convId = conversation.id
   const isSaved = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(convId);
+  // Keep a separate cursor so a live insert cannot skip rows missed while offline.
+  const historyTail = conversation.messages.at(-1)
+  const syncCursor = useRef({ id: historyTail?.id ?? "00000000-0000-0000-0000-000000000000", at: historyTail?.createdAt ?? "1970-01-01T00:00:00Z" })
+  useEffect(() => {
+    if (!isSaved || isMockMode || historyContext || hasMoreAfter) return
+    let active = true, running = false
+    const catchUp = async () => {
+      if (!active || running || !navigator.onLine || document.visibilityState !== "visible") return
+      running = true
+      try {
+        while (active) {
+          const result = await loadChatHistory(convId, syncCursor.current, "after")
+          if (!active || !result.ok) break
+          const rows = result.data.messages, last = rows.at(-1)
+          if (!last) break
+          syncCursor.current = { id: last.id, at: last.createdAt }
+          setMessages(current => mergeChatMessages(current, rows))
+          if (!result.data.more) break
+        }
+      } catch { /* Retry on reconnect or the next visible interval. */ }
+      finally { running = false }
+    }
+    void catchUp()
+    const timer = setInterval(catchUp, 6000)
+    window.addEventListener("online", catchUp)
+    document.addEventListener("visibilitychange", catchUp)
+    return () => { active = false; clearInterval(timer); window.removeEventListener("online", catchUp); document.removeEventListener("visibilitychange", catchUp) }
+  }, [convId, isSaved, historyContext, hasMoreAfter])
   const outbox = useChatOutbox()
   const queued = useMemo(() => (outbox?.items ?? []).filter(item => item.ownerId === meId && (item.conversationId === convId || !isSaved && item.recipientId === conversation.user.id)), [outbox?.items, meId, convId, isSaved, conversation.user.id])
   const previewFiles = useMemo(() => [...localFiles, ...queued.flatMap(item => item.files)], [localFiles, queued])

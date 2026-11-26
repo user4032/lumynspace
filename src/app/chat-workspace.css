@@ -57,3 +57,9 @@
 .dark [data-messages-page] [data-chat-composer] { border-color: transparent; background: rgb(255 255 255 / .04); }
 .dark [data-messages-page] [data-chat-composer]:focus-within { background: rgb(255 255 255 / .06); }
 .dark [data-messages-page] [data-chat-compose-shell] { border-top-width: 0; }
+
+[data-messages-page] :is([data-chat-list],[data-chat-side-panel]) {
+  border-radius: 18px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--border);
+}
+[data-chat-side-panel] > div:first-child, [data-chat-thread] .chat-side-tabs { background-color: var(--background); }
+[data-chat-thread] .chat-side-tabs::before { background: var(--muted); }

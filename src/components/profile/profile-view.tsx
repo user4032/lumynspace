@@ -251,7 +251,7 @@ export function ProfileView({
             }}
           >
             {isStatusIconKey(user.statusIcon) ? (
-              <StatusIcon icon={user.statusIcon} className="size-3.5 text-[var(--accent-user)]" />
+              <StatusIcon icon={user.statusIcon} className="size-3.5 text-current" />
             ) : (
               <Quote className="size-3.5 shrink-0 text-[var(--accent-user)]" />
             )}

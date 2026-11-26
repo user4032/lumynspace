@@ -1,6 +1,7 @@
 "use client"
 
 import { CalmSettings } from "@/components/calm-controls"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Hint } from "@/components/ui/tooltip"
 
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -133,7 +134,7 @@ function StylePreview() {
         <p className="text-xs text-muted-foreground">@{me.username}</p>
         {me.status && (
           <p className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs" style={{ borderColor: "color-mix(in oklab, var(--accent-user) 35%, var(--border))" }}>
-            {isStatusIconKey(me.statusIcon) ? <StatusIcon icon={me.statusIcon} className="size-3 text-[var(--accent-user)]" /> : <Quote className="size-3 shrink-0 text-[var(--accent-user)]" />}
+            {isStatusIconKey(me.statusIcon) ? <StatusIcon icon={me.statusIcon} className="size-3 text-current" /> : <Quote className="size-3 shrink-0 text-current" />}
             <span className="truncate">{me.status}</span>
             {me.statusExpiresAt && <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{statusLeft}</span>}
           </p>
@@ -158,6 +159,7 @@ export function SettingsView() {
   const [location, setLocation] = useState(profile.location ?? me.location ?? "")
   const [website, setWebsite] = useState(profile.website ?? me.website ?? "")
   const [status, setStatus] = useState(profile.status)
+  const [iconsOpen, setIconsOpen] = useState(false)
   const [statusIcon, setStatusIcon] = useState<string | null>(profile.statusIcon ?? null)
   const [expiry, setExpiry] = useState<ExpiryKey>(profile.statusExpiresAt ? "4h" : "never")
   const [track, setTrack] = useState(profile.nowPlaying ?? { title: "", artist: "" })
@@ -227,25 +229,19 @@ export function SettingsView() {
           <div className="grid gap-1.5 sm:col-span-2">
             <Label htmlFor="status">{t("settings.profile.status")}</Label>
             <div className="relative">
-              <Quote className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input id="status" value={status} maxLength={140} onChange={(e) => setStatus(e.target.value)} className="pl-8" placeholder={t("settings.profile.statusPlaceholder")} />
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {STATUS_ICON_KEYS.map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    aria-pressed={statusIcon === k}
-                    onClick={() => {
-                      setStatusIcon(statusIcon === k ? null : k)
-                      if (!status.trim()) setStatus(t(STATUS_LABEL_KEYS[k]))
-                    }}
-                    className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs hover:bg-muted", statusIcon === k && "border-foreground bg-muted")}
-                  >
-                    <StatusIcon icon={k} className="size-3.5" label={t(STATUS_LABEL_KEYS[k])} />
-                    {t(STATUS_LABEL_KEYS[k])}
-                  </button>
-                ))}
-              </div>
+              <Input id="status" value={status} maxLength={140} onChange={e => setStatus(e.target.value)} className="pl-10" placeholder={t("settings.profile.statusPlaceholder")} />
+              <Popover open={iconsOpen} onOpenChange={setIconsOpen}>
+                <PopoverTrigger asChild><button type="button" aria-label={t("settings.profile.status")} className="absolute inset-y-0 left-0 grid w-9 place-items-center text-foreground">
+                  {isStatusIconKey(statusIcon) ? <StatusIcon icon={statusIcon}/> : <Quote className="size-4"/>}
+                </button></PopoverTrigger>
+                <PopoverContent align="start" className="grid w-auto grid-cols-5 gap-1">
+                  {STATUS_ICON_KEYS.map(k => <Hint key={k} content={t(STATUS_LABEL_KEYS[k])}><button type="button" aria-label={t(STATUS_LABEL_KEYS[k])} aria-pressed={statusIcon === k}
+                    className="grid size-10 place-items-center rounded-lg text-foreground hover:bg-muted aria-pressed:bg-muted"
+                    onClick={() => { setStatusIcon(statusIcon === k ? null : k); if (!status.trim()) setStatus(t(STATUS_LABEL_KEYS[k])); setIconsOpen(false) }}>
+                    <StatusIcon icon={k}/>
+                  </button></Hint>)}
+                </PopoverContent>
+              </Popover>
             </div>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Timer className="size-3.5" /> {t("settings.profile.expiresIn")}</span>

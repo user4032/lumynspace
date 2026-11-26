@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import {useRef, useSyncExternalStore} from "react"
+import {useEffect, useRef, useSyncExternalStore} from "react"
 import {useSurfaceMotion} from "@/hooks/use-surface-motion"
 import {ArrowDownToLine,ArrowRight,Check,Copy,ExternalLink,Monitor,RefreshCw,ShieldCheck} from "lucide-react"
 import {Button} from "@/components/ui/button"
@@ -21,12 +21,24 @@ function displayModeChanged(update: () => void) {
 function downloadPlatform() {
   if (matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone) return "installed"
   if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "ios"
+  if (/Android/i.test(navigator.userAgent)) return "android"
   if (/Windows/.test(navigator.userAgent)) return "windows"
   return "browser"
 }
 
 export function DownloadView(){
+  const installPrompt = useRef<(Event & { prompt: () => Promise<void> }) | null>(null)
+  useEffect(() => {
+    function capture(event: Event) {
+      if (typeof (event as { prompt?: unknown }).prompt !== "function") return
+      event.preventDefault()
+      installPrompt.current = event as Event & { prompt: () => Promise<void> }
+    }
+    window.addEventListener("beforeinstallprompt", capture)
+    return () => window.removeEventListener("beforeinstallprompt", capture)
+  }, [])
   const platform = useSyncExternalStore(displayModeChanged, downloadPlatform, () => "loading")
+  const mobile = platform === "ios" || platform === "android"
   const windows = platform === "windows"
   const content=useRef<HTMLDivElement>(null)
   useSurfaceMotion(content,"download")
@@ -39,7 +51,13 @@ export function DownloadView(){
         <p className="download-description">Спілкуйтеся, діліться дописами й повертайтеся до своїх проєктів.</p>
         <div className="download-actions">
           {windows && <Button asChild size="lg" className="public-glass-button download-download"><a href={`/api/download/windows?v=${release.version}`}><ArrowDownToLine/>Завантажити для Windows</a></Button>}
-          {platform === "ios" && <p>У Safari натисніть «Поділитися» → «На початковий екран» → «Додати».</p>}
+          {mobile && <Button asChild size="lg" className="public-glass-button"><a href="#install-phone" onClick={event => {
+            const prompt = installPrompt.current
+            if (!prompt) return
+            event.preventDefault()
+            installPrompt.current = null
+            void prompt.prompt().catch(() => document.getElementById("install-phone")?.scrollIntoView())
+          }}><ArrowDownToLine/>Встановити на телефон</a></Button>}
           <Link href="/" className="download-browser">{platform === "installed" ? "Повернутися у стрічку" : "Відкрити у браузері"} <ArrowRight aria-hidden/></Link>
         </div>
         {windows && <p className="download-meta"><span>Windows 10 / 11 · x64</span><span>Версія {release.version}{size&&` · ${size}`}</span></p>}
@@ -56,7 +74,12 @@ export function DownloadView(){
       <div className="download-section-heading"><h2 id="download-features-title">Звичний Lumyn.<br/>Окреме вікно.</h2><p>Той самий акаунт, ваші дописи й розмови.<br/>Тепер — поруч із рештою ваших програм.</p></div>
       <div className="download-feature-grid">{[{icon:Monitor,title:"Відкривайте одним натисканням",text:"Закріпіть Lumyn на панелі завдань. Розмови та проєкти матимуть власне вікно на робочому столі."},{icon:ShieldCheck,title:"Увійдіть у свій акаунт",text:"Пошта, Google чи GitHub — обирайте звичний спосіб входу. Двофакторний захист працює і в додатку."},{icon:RefreshCw,title:"Отримуйте зміни разом із сайтом",text:"Вебінтерфейс оновлюється разом із Lumyn. Для роботи потрібне підключення до інтернету."}].map(item=><div key={item.title} className="download-feature"><item.icon aria-hidden/><h3>{item.title}</h3><p>{item.text}</p></div>)}</div>
     </section>
-    {platform !== "installed" && <><section data-surface-reveal className="download-install" aria-labelledby="download-install-title">
+    {mobile && <section id="install-phone" className="download-install scroll-mt-20">
+      <div><h2>Встановити на {platform === "ios" ? "iPhone або iPad" : "Android"}</h2><ol className="download-steps">
+        {(platform === "ios" ? ["Відкрийте Lumyn у Safari.", "Натисніть «Поділитися» та виберіть «На початковий екран».", "Підтвердьте «Додати» й відкрийте Lumyn з іконки."]
+          : ["Відкрийте Lumyn у Chrome.", "Відкрийте меню ⋮ та виберіть «Встановити застосунок» або «Додати на головний екран».", "Підтвердьте встановлення й відкрийте Lumyn з іконки."]).map((step,i) => <li key={step}><span>{i+1}</span><p>{step}</p></li>)}
+      </ol></div></section>}
+    {!mobile && platform !== "installed" && <><section data-surface-reveal className="download-install" aria-labelledby="download-install-title">
       <div><p className="download-section-label">Почати просто</p><h2 id="download-install-title">Три кроки.<br/>І ви у Lumyn.</h2><ol className="download-steps">{[{title:"Завантажте",text:"Відкрийте інсталятор Lumyn для Windows."},{title:"Встановіть",text:"Оберіть місце встановлення й завершіть налаштування."},{title:"Увійдіть",text:"Запустіть Lumyn і увійдіть у свій акаунт."}].map((step,index)=><li key={step.title}><span aria-hidden>{index+1}</span><div><h3>{step.title}</h3><p>{step.text}</p></div></li>)}</ol></div>
       <div className="download-requirements"><h3>Перед встановленням</h3><p>Потрібні .NET Framework 4.8 та Microsoft Edge WebView2 Runtime. Інсталятор перевіряє WebView2 і за потреби встановлює його з офіційного пакета Microsoft.</p><p>Інсталятор поки без цифрового підпису видавця. Windows може показати попередження SmartScreen.</p><p className="download-install-note"><Check aria-hidden/>Встановлюється для поточного користувача</p><a href="https://developer.microsoft.com/microsoft-edge/webview2/" target="_blank" rel="noopener noreferrer">Докладніше про WebView2 <ExternalLink aria-hidden/></a></div>
     </section>

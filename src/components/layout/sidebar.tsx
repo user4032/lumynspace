@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { Suspense } from "react"
 import { usePathname } from "next/navigation"
-import { PenSquare } from "lucide-react"
+import { Download, PenSquare } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { UserAvatar } from "@/components/user-avatar"
 import { useMe } from "@/lib/viewer-store"
@@ -60,6 +60,9 @@ export function Sidebar() {
       <Suspense fallback={<SidebarNav pathname={null} />}>
         <ActiveNav />
       </Suspense>
+      <Button asChild variant="outline" className="mt-3 shrink-0 lg:hidden [@media(display-mode:standalone)]:hidden">
+        <Link href="/download"><Download/>{t("pub.download")}</Link>
+      </Button>
 
       <Button asChild size="lg" variant="brand" className="mt-4 shrink-0">
         <Link href="/?compose=1" aria-label={t("nav.newPost")}>

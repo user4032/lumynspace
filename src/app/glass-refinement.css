@@ -27,7 +27,7 @@
     0 20px 48px -24px rgb(0 0 0 / .45);
 }
 :is(.lumyn-mega-menu, .lumyn-mobile-sheet)::before { display: none; }
-.lumyn-mega-menu { --glass-surface: var(--mira-side-fill); --foreground: #f3f3f5; --background: #000; --muted-foreground: #a1a1aa; --ring: #d4d4d8; position: relative; color: var(--foreground); }
+.lumyn-mega-menu { --glass-surface: var(--mira-side-fill);  position: relative; color: var(--foreground); }
 
 .mobile-nav-glass {
   isolation: isolate;
@@ -101,4 +101,8 @@
 @media (prefers-reduced-motion: reduce) {
   .mobile-nav-selection, .mobile-nav-item > svg { transition: none; }
   .mobile-nav-item:active { transform: none; }
+}
+
+.lumyn-mega-menu li a:is(:hover,[aria-current="page"]) {
+  color: var(--foreground); background: color-mix(in srgb,var(--foreground) 9%,transparent);
 }

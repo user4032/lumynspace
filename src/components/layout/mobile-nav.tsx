@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { Suspense, type CSSProperties } from "react"
 import { usePathname } from "next/navigation"
-import { Clapperboard, MessageCircle, Search, User } from "lucide-react"
+import { Clapperboard, MessageCircle, Compass, User } from "lucide-react"
 import { LogoMark } from "@/components/logo"
 import { cn } from "@/lib/utils"
 import { isActive } from "./nav-items"
@@ -11,7 +11,6 @@ import { useUnreadCounts } from "@/hooks/useUnreadCounts"
 import { useT } from "@/lib/i18n/context"
 import { useMe } from "@/lib/viewer-store"
 import { UserAvatar } from "@/components/user-avatar"
-import { useCommandMenu } from "./command-menu"
 
 export function MobileNav() {
   return (
@@ -28,16 +27,15 @@ function ActiveMobileNav() {
 function MobileNavInner({ pathname }: { pathname: string | null }) {
   const unread = useUnreadCounts(pathname)
   const me = useMe()
-  const { open: searchOpen, setOpen: setSearchOpen } = useCommandMenu()
   const t = useT()
   const items = [
     { href: "/", label: t("nav.home"), icon: LogoMark },
     { href: "/clips", label: t("nav.clips"), icon: Clapperboard },
-    { href: "/explore", label: t("common.search"), icon: Search, search: true },
+    { href: "/explore", label: t("nav.explore"), icon: Compass },
     { href: "/messages", label: t("nav.messages"), icon: MessageCircle, badge: unread.messages },
     { href: me.username ? `/${me.username}` : "/settings", label: t("nav.profile"), icon: User, profile: true },
   ]
-  const activeIndex = searchOpen ? 2 : items.findIndex(item => pathname !== null && isActive(pathname, item.href))
+  const activeIndex = items.findIndex(item => pathname !== null && isActive(pathname, item.href))
   return (
     <nav
       data-desktop-hide
@@ -57,7 +55,7 @@ function MobileNavInner({ pathname }: { pathname: string | null }) {
           const className = cn("mobile-nav-item", active && "mobile-nav-item-active")
           return (
             <li key={item.href} className="relative z-10 min-w-0">
-              {item.search ? <button type="button" className={className} aria-label={item.label} aria-haspopup="dialog" aria-expanded={searchOpen} onClick={() => setSearchOpen(true)}>{contents}</button> : <Link
+              <Link
                 href={item.href}
                 onClick={item.href === "/" && pathname === "/" ? event => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -69,7 +67,7 @@ function MobileNavInner({ pathname }: { pathname: string | null }) {
                 className={className}
               >
                 {contents}
-              </Link>}
+              </Link>
             </li>
           )
         })}

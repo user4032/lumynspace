@@ -50,7 +50,7 @@ export function useChatReceipts(conversation: Conversation, meId: string, messag
       } catch {} finally { running = false }
     }
     void refresh()
-    const timer = waitingForRead ? setInterval(() => void refresh(), 15000) : undefined
+    const timer = waitingForRead ? setInterval(() => void refresh(), 4000) : undefined
     window.addEventListener("online", refresh); window.addEventListener("focus", refresh); document.addEventListener("visibilitychange", refresh)
     return () => { disposed = true; clearInterval(timer); window.removeEventListener("online", refresh); window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", refresh) }
   }, [conversation.id, conversation.user.id, direct, latestOutgoing, waitingForRead])

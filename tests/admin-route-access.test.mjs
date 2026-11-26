@@ -13,7 +13,7 @@ test('admin routes fail closed before rendering for guests, non-admins, RPC erro
   const {NextRequest}=await import('next/server'),{updateSession}=await import('../src/lib/supabase/proxy.ts')
   for(const path of ['/admin','/admin/users','/admin/report','/admin/support/ticket','/admin/accessories','/admin/anything','/ADMIN/reports']){
    const response=await updateSession(new NextRequest('https://lumyn.invalid'+path))
-   assert.equal(response.status,404);assert.equal(response.headers.get('x-middleware-rewrite'),null);assert.match(response.headers.get('cache-control'),/no-store/);assert.equal(response.headers.get('location'),null);assert.ok((await response.text()).includes('Сторінку не знайдено'))
+   assert.equal(response.status,404);assert.equal(new URL(response.headers.get('x-middleware-rewrite')).pathname,'/404/not-found');assert.match(response.headers.get('cache-control'),/no-store/);assert.equal(response.headers.get('location'),null)
   }
   assert.equal(adminCalls,0)
   signedIn=true
