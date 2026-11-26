@@ -6,6 +6,8 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { ImageResponse } from "next/og"
 import { postPreviewMedia, shareMediaPath } from "../src/lib/post-preview-media"
 import { ShareMediaCard } from "../src/components/share-media-card"
+import { EmojiText } from "../src/components/emoji-text"
+import { shareCardPlainText, shareCardText } from "../src/lib/share-card-text"
 import type { ShareCard } from "../src/lib/share-card"
 import Module, { createRequire } from "node:module"
 
@@ -55,4 +57,21 @@ test("text-only posts use the same share layout and include their view count", a
     if (previous) require.cache[guard] = previous
     else delete require.cache[guard]
   }
+})
+
+test("emoji-only posts keep their emoji and never claim a missing attachment", () => {
+  assert.equal(shareCardPlainText("🫜"), "🫜")
+  assert.equal(shareCardText("🫜", false, false), "🫜")
+  assert.equal(shareCardText("", false, false), "Допис")
+  assert.equal(shareCardText("", true, false), "Допис із вкладенням")
+  assert.equal(shareCardText("", true, true), "Допис із відео")
+})
+
+test("share cards render current emoji and give avatar-less authors the usual gradient", () => {
+  const card: ShareCard = { name: "zherebd17", handle: "zherebd17", text: "🫜", accent: "#aaa", fg: "#000", glow: false, permanent: true, lifeLabel: "", life: 1, lights: 0, replies: 0, reposts: 0, views: 0, avatar: null, verified: false, site: "lumyn.space", media: null }
+  const markup = renderToStaticMarkup(<ShareMediaCard card={card} story={false}/>)
+  assert.match(markup, /jdecked\/twemoji@16\.0\.1\/assets\/svg\/1fadc\.svg/)
+  assert.match(markup, /linear-gradient\(135deg, #aaa, #111114\)/)
+  assert.doesNotMatch(markup, /Допис із вкладенням|Фото в дописі/)
+  assert.match(renderToStaticMarkup(<EmojiText text="🫜" size={40}/>), /width="40"/)
 })

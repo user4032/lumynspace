@@ -1,5 +1,4 @@
 import "server-only"
-import { articlePlainText } from "@/lib/article-markdown"
 import type { Post, PostMedia } from "@/types"
 import { postPreviewMedia } from "@/lib/post-preview-media"
 import { shareMediaImage } from "@/lib/share-media"
@@ -16,11 +15,11 @@ import { PUBLIC_PROFILE_COLUMNS, profileRowToUser, type PublicProfileRow } from 
 import { mapFeedRow } from "@/lib/feed-map"
 import { hiResAvatarUrl } from "@/lib/avatar"
 import { VerifiedMarkStatic } from "@/components/verified-badge"
+import { EmojiText } from "@/components/emoji-text"
+import { shareCardPlainText, shareCardText } from "@/lib/share-card-text"
 
 const MARK =
   "M12 1.25C13.03 7.7 16.1 10.93 22.25 12C16.1 13.07 13.03 16.3 12 22.75C10.97 16.3 7.9 13.07 1.75 12C7.9 10.93 10.97 7.7 12 1.25Z"
-
-const strip = (s: string) => articlePlainText(s).replace(/[\u2600-\u27BF]|[\u{1F000}-\u{1FFFF}]/gu, "").replace(/\s+/g, " ").trim()
 
 export type ShareCard = {
   media?: { image: string | null; kind: "image" | "video"; count: number } | null
@@ -94,7 +93,6 @@ export async function shareCardFor(id: string): Promise<ShareCard | null> {
   if (!post) return null
   const now = isMockMode ? MOCK_NOW : Date.now()
   const accent = isHexColor(post.author.accentColor ?? "") ? (post.author.accentColor as string) : DEFAULT_ACCENT
-  const clean = strip(post.content)
   const preview = postPreviewMedia(post.media)
   const [avatar, image] = await Promise.all([avatarDataUrl(post.author.avatarUrl), shareMediaImage(preview?.poster ?? null)])
   const glow = post.mode === "glow"
@@ -104,7 +102,7 @@ export async function shareCardFor(id: string): Promise<ShareCard | null> {
   return {
     name: post.author.name,
     handle: post.author.username,
-    text: clean.length > 280 ? `${clean.slice(0, 280)}…` : clean || (post.hasVideo ? "Допис із відео" : "Допис із вкладенням"),
+    text: shareCardText(post.content, Boolean(preview), Boolean(post.hasVideo)),
     accent,
     fg: accentForeground(accent),
     glow,
@@ -159,7 +157,7 @@ export async function shareCardForProfile(username: string): Promise<ProfileShar
   let latest: ProfileShareCard["latest"] = null
   if (postRow) {
     const post = mapFeedRow(postRow as FeedPostRow)
-    const clean = strip(post.content)
+    const clean = shareCardPlainText(post.content)
     const image = post.media.find((m) => m.type === "image")
     const imageUrl = image && image.type === "image" ? image.url : null
     if (clean || imageUrl) {
@@ -170,7 +168,7 @@ export async function shareCardForProfile(username: string): Promise<ProfileShar
     }
   }
 
-  const bio = strip(user.bio)
+  const bio = shareCardPlainText(user.bio)
   return {
     name: user.name,
     handle: user.username,
@@ -278,7 +276,7 @@ export function ProfileShareCardView({ card }: { card: ProfileShareCard }) {
 
           {card.bio && (
             <div style={{ marginTop: 28, fontSize: 26, lineHeight: 1.35, color: "#c9c9cf", display: "flex", maxWidth: 560 }}>
-              {card.bio}
+              <EmojiText text={card.bio} size={28}/>
             </div>
           )}
 
@@ -316,7 +314,7 @@ export function ProfileShareCardView({ card }: { card: ProfileShareCard }) {
               Останній допис
             </div>
             {card.latest.text && (
-              <div style={{ display: "flex", fontSize: 24, lineHeight: 1.35, color: "#e6e6ea" }}>{card.latest.text}</div>
+              <div style={{ display: "flex", fontSize: 24, lineHeight: 1.35, color: "#e6e6ea" }}><EmojiText text={card.latest.text} size={26}/></div>
             )}
             {card.latest.image && (
               // eslint-disable-next-line @next/next/no-img-element -- ImageResponse (satori) потребує <img>
