@@ -10,7 +10,9 @@ const missingPagePath = "/404/not-found"
 const PUBLIC_PATHS = ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/login", "/auth", "/welcome", "/download", "/api", "/design", "/post", "/embed", "/terms", "/privacy", "/about", "/contact", "/support", "/guidelines", "/updates", "/demo"]
 
 function adminNotFound(request: NextRequest, response: NextResponse) {
-  const missing = NextResponse.rewrite(new URL(missingPagePath, request.url), { status: 404 })
+  // TLS terminates at the reverse proxy; the rewrite must stay on the internal HTTP listener.
+  const rewriteTarget = new URL(missingPagePath, `http://${request.nextUrl.host}`)
+  const missing = NextResponse.rewrite(rewriteTarget, { status: 404 })
   missing.headers.set("Cache-Control", "private, no-store")
   missing.headers.set("X-Robots-Tag", "noindex, nofollow")
   response.cookies.getAll().forEach(cookie => missing.cookies.set(cookie))

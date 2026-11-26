@@ -15,7 +15,8 @@ test('admin routes fail closed before rendering for guests, non-admins, RPC erro
   assert.equal(rewritten.headers.get('x-middleware-next'),'1')
   for(const path of ['/admin','/admin/users','/admin/report','/admin/support/ticket','/admin/accessories','/admin/anything','/ADMIN/reports']){
    const response=await updateSession(new NextRequest('https://lumyn.invalid'+path))
-   assert.equal(response.status,404);assert.equal(new URL(response.headers.get('x-middleware-rewrite')).pathname,'/404/not-found');assert.match(response.headers.get('cache-control'),/no-store/);assert.equal(response.headers.get('location'),null)
+   const rewrite=new URL(response.headers.get('x-middleware-rewrite'))
+   assert.equal(response.status,404);assert.equal(rewrite.protocol,'http:','rewrites use the internal HTTP listener');assert.equal(rewrite.pathname,'/404/not-found');assert.match(response.headers.get('cache-control'),/no-store/);assert.equal(response.headers.get('location'),null)
   }
   assert.equal(adminCalls,0)
   signedIn=true
