@@ -5,7 +5,7 @@ import { JSDOM } from "jsdom"
 import { ClipAudioControls, ClipMedia } from "../src/components/clips/clip-media.tsx"
 
 test("clip sound and volume survive switching videos, and hidden clips stop", async () => {
-  const previous = { window: globalThis.window, document: globalThis.document, observer: globalThis.IntersectionObserver, navigator: Object.getOwnPropertyDescriptor(globalThis, "navigator"), act: globalThis.IS_REACT_ACT_ENVIRONMENT }
+  const previous = { window: globalThis.window, document: globalThis.document, observer: globalThis.IntersectionObserver, navigator: Object.getOwnPropertyDescriptor(globalThis, "navigator"), act: globalThis.IS_REACT_ACT_ENVIRONMENT, raf: globalThis.requestAnimationFrame, caf: globalThis.cancelAnimationFrame }
   const dom = new JSDOM('<div id="root"></div>', { url: "https://lumyn.invalid" })
   let root
   try {
@@ -13,6 +13,9 @@ test("clip sound and volume survive switching videos, and hidden clips stop", as
     globalThis.document = dom.window.document
     Object.defineProperty(globalThis, "navigator", { configurable: true, value: dom.window.navigator })
     globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    const frames = []
+    globalThis.requestAnimationFrame = callback => { frames.push(callback); return frames.length }
+    globalThis.cancelAnimationFrame = () => {}
     const observers = []
     globalThis.IntersectionObserver = class {
       constructor(callback) { this.callback = callback; observers.push(this) }
@@ -69,10 +72,14 @@ test("clip sound and volume survive switching videos, and hidden clips stop", as
     assert.equal(backgrounds[1].paused, true, "blur pauses with the foreground clip")
     await act(async () => videos[1].click())
     assert.equal(backgrounds[1].paused, false, "blur resumes with the foreground clip")
+    assert.ok(frames.length > 0, "progress follows a smooth animation frame loop")
 
     Object.defineProperty(videos[1], "duration", { configurable: true, value: 10 })
     await act(async () => videos[1].dispatchEvent(new dom.window.Event("loadedmetadata")))
     const bar = [...document.querySelectorAll('[role="slider"]')][1]
+    assert.match(bar.parentElement.className, /z-30/, "scrubber stays above the profile overlay")
+    assert.match(bar.parentElement.className, /bottom-\[/, "scrubber clears author info")
+    assert.doesNotMatch(bar.parentElement.className, /opacity-0/, "scrubber is visible without hovering the video")
     bar.getBoundingClientRect = () => ({ left: 0, width: 100, top: 0, height: 12, right: 100, bottom: 12 })
     await act(async () => bar.dispatchEvent(new dom.window.MouseEvent("pointerdown", { bubbles: true, clientX: 75 })))
     assert.ok(Math.abs(videos[1].currentTime - 7.5) < 0.01, "clip scrub seeks the foreground video")
@@ -98,6 +105,8 @@ test("clip sound and volume survive switching videos, and hidden clips stop", as
     globalThis.window = previous.window
     globalThis.document = previous.document
     globalThis.IntersectionObserver = previous.observer
+    globalThis.requestAnimationFrame = previous.raf
+    globalThis.cancelAnimationFrame = previous.caf
     if (previous.navigator) Object.defineProperty(globalThis, "navigator", previous.navigator)
     else delete globalThis.navigator
     globalThis.IS_REACT_ACT_ENVIRONMENT = previous.act

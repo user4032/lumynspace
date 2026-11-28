@@ -30,6 +30,7 @@ export function ClipMedia({ src, preload, audio, autoplay = true }: { src: strin
   const backgroundRef = useRef<HTMLVideoElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const visibleRef = useRef(true)
+  const frameRef = useRef<number | null>(null)
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(0)
@@ -83,6 +84,22 @@ export function ClipMedia({ src, preload, audio, autoplay = true }: { src: strin
     setTime(video.currentTime)
     alignBackground(video.currentTime)
   }
+
+  useEffect(() => {
+    if (!playing) return
+    const tick = () => {
+      const video = videoRef.current
+      if (!video) return
+      setTime(video.currentTime)
+      alignBackground(video.currentTime)
+      frameRef.current = requestAnimationFrame(tick)
+    }
+    frameRef.current = requestAnimationFrame(tick)
+    return () => {
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current)
+      frameRef.current = null
+    }
+  }, [playing, alignBackground])
 
   const toggle = () => {
     const video = videoRef.current
@@ -143,8 +160,8 @@ export function ClipMedia({ src, preload, audio, autoplay = true }: { src: strin
 
     {autoplay && <div
       className={cn(
-        "absolute inset-x-3 bottom-3 z-10 rounded-xl border border-white/10 bg-black/55 px-2 py-1.5 text-white shadow-lg backdrop-blur-md transition-opacity focus-within:opacity-100",
-        playing ? "opacity-0 group-hover/clip:opacity-100" : "opacity-100",
+        "absolute left-4 right-20 bottom-[calc(5rem+var(--mobile-nav-space))] z-30 rounded-xl border border-white/10 bg-black/55 px-2 py-1.5 text-white shadow-lg backdrop-blur-md transition-opacity hover:opacity-100 focus-within:opacity-100 md:right-24 md:bottom-24",
+        playing ? "opacity-90" : "opacity-100",
       )}
       onClick={event => event.stopPropagation()}
     >
@@ -169,8 +186,8 @@ export function ClipMedia({ src, preload, audio, autoplay = true }: { src: strin
         <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full bg-white/20 transition-[height] group-hover/bar:h-1.5">
           <div className="h-full rounded-full bg-white/30" style={{ width: duration ? `${(buffered / duration) * 100}%` : 0 }} />
         </div>
-        <div className="absolute top-1/2 left-0 h-1 -translate-y-1/2 rounded-full bg-white transition-[height] group-hover/bar:h-1.5" style={{ width: `${progress}%` }} />
-        <div className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white opacity-0 shadow transition-opacity group-hover/bar:opacity-100" style={{ left: `${progress}%` }} />
+        <div className="absolute top-1/2 left-0 h-1 -translate-y-1/2 rounded-full bg-white transition-[height,width] duration-100 ease-linear group-hover/bar:h-1.5" style={{ width: `${progress}%` }} />
+        <div className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white opacity-90 shadow transition-[left,opacity] duration-100 ease-linear group-hover/bar:opacity-100" style={{ left: `${progress}%` }} />
       </div>
       <div className="mt-1 flex items-center gap-1 text-[11px] tabular-nums">
         <button type="button" onClick={toggle} aria-label={playing ? "Пауза" : "Відтворити"} className="grid size-6 place-items-center rounded-md hover:bg-white/15">
