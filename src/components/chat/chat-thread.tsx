@@ -897,6 +897,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                   {editingId === m.id ? (
                     <div className="flex min-w-[13rem] flex-col gap-1.5">
                       <PostTextEditor
+                        compact
                         value={editText}
                         onValueChange={setEditText}
                         onKeyDown={(e) => {
@@ -1178,6 +1179,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                   <Mic />
                 </Button>
                 <PostTextEditor
+                  compact
                   value={text}
                   onValueChange={onType}
                   maxLength={4000}

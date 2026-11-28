@@ -27,7 +27,7 @@ test("post editor preserves selection across formatting, history and clipboard m
     const {BuilderFormats}=await import("../src/components/projects/builder-formats.tsx")
     const {Button}=await import("../src/components/ui/button.tsx")
     const {createRoot}=await import("react-dom/client")
-    function App(){const[value,setValue]=useState("текст далі");return React.createElement(React.Fragment,null,React.createElement(PostTextEditor,{value,onValueChange:setValue,onInteractionChange:notifyInteraction,maxLength:80,"aria-label":"Допис"}),React.createElement(BuilderFormats,{text:value,onChange:setValue,disabled:false}),React.createElement(Button,{title:"Кастомна підказка"},"Hint"))}
+    function App(){const[value,setValue]=useState("текст далі"),[chatDraft,setChatDraft]=useState("");return React.createElement(React.Fragment,null,React.createElement(PostTextEditor,{value,onValueChange:setValue,onInteractionChange:notifyInteraction,maxLength:80,"aria-label":"Допис"}),React.createElement("div",{"data-chat-editor":true},React.createElement(PostTextEditor,{compact:true,value:chatDraft,onValueChange:setChatDraft,maxLength:80,"aria-label":"Чат"})),React.createElement(BuilderFormats,{text:value,onChange:setValue,disabled:false}),React.createElement(Button,{title:"Кастомна підказка"},"Hint"))}
     root=createRoot(document.getElementById("root"))
     const settle=()=>new Promise(resolve=>setTimeout(resolve,35))
     await act(async()=>root.render(React.createElement(App)))
@@ -77,6 +77,9 @@ test("post editor preserves selection across formatting, history and clipboard m
       for(const media of mediaQueries){media.matches=true;media.listeners.forEach(listener=>listener())}
       await settle()
     })
+    const chatEditor=document.querySelector('[data-chat-editor]')
+    assert.equal(chatEditor.querySelector('[role="toolbar"]'),null,"compact chat editor has no mobile formatting row")
+    assert.equal(chatEditor.querySelector("button"),null,"compact chat editor leaves the composer bubble bare")
     await act(async()=>{editor().dispatchEvent(new dom.window.MouseEvent("contextmenu",{bubbles:true,cancelable:true,button:2,clientX:50,clientY:50}));await settle()})
     assert.equal(document.querySelector('[role="menu"][aria-label="Дії з текстом"]'),null,"mobile text selection does not open the blocking custom context menu")
     await act(async()=>{
@@ -89,6 +92,8 @@ test("post editor preserves selection across formatting, history and clipboard m
     assert.ok(document.querySelector('[role="toolbar"][aria-label="Форматування"]'))
     await act(async()=>{document.querySelector('[role="toolbar"] button[aria-label="Жирний"]').click();await settle()})
     assert.ok(editor().value.startsWith("**Що**"),"mobile formatting applies to the saved selection without covering the editor")
+    await act(async()=>{const chat=chatEditor.querySelector("textarea");chat.focus();chat.setSelectionRange(0,0);chat.dispatchEvent(new dom.window.MouseEvent("contextmenu",{bubbles:true,cancelable:true,button:2,clientX:50,clientY:50}));await settle()})
+    assert.ok(document.querySelector('[role="menu"][aria-label="Дії з текстом"]'),"compact chat editor keeps the context menu on mobile")
     await act(async()=>root.unmount());root=null
   }finally{
     if(root)await act(async()=>root.unmount())

@@ -11,14 +11,14 @@ import { Button } from "./ui/button"
 import { Input } from "./ui/input"
 import { cn } from "@/lib/utils"
 
-type Props=Omit<ComponentProps<"textarea">,"value"|"onChange"> & {value:string;onValueChange:(text:string)=>void;onInteractionChange?:(active:boolean)=>void}
+type Props=Omit<ComponentProps<"textarea">,"value"|"onChange"> & {value:string;onValueChange:(text:string)=>void;onInteractionChange?:(active:boolean)=>void;compact?:boolean}
 const formats:{kind:InlineFormat;label:string;keys:string;icon:typeof Bold}[]=[
   {kind:"bold",label:"Жирний",keys:"Ctrl+B",icon:Bold},{kind:"italic",label:"Курсив",keys:"Ctrl+I",icon:Italic},
   {kind:"underline",label:"Підкреслений",keys:"Ctrl+U",icon:Underline},{kind:"strike",label:"Закреслений",keys:"Ctrl+Shift+X",icon:Strikethrough},
   {kind:"spoiler",label:"Спойлер",keys:"Ctrl+Shift+S",icon:EyeOff},{kind:"code",label:"Моноширинний",keys:"Ctrl+Shift+M",icon:Code},
 ]
 
-export const PostTextEditor=forwardRef<HTMLTextAreaElement,Props>(function PostTextEditor({value,onValueChange,onInteractionChange,maxLength=2000,disabled,readOnly,onKeyDown,onSelect,onContextMenu,onBeforeInput,...props},forwardedRef){
+export const PostTextEditor=forwardRef<HTMLTextAreaElement,Props>(function PostTextEditor({value,onValueChange,onInteractionChange,compact,maxLength=2000,disabled,readOnly,onKeyDown,onSelect,onContextMenu,onBeforeInput,...props},forwardedRef){
   const ref=useRef<HTMLTextAreaElement>(null)
   useImperativeHandle(forwardedRef,()=>ref.current!)
   const history=useRef<TextHistory|null>(null)
@@ -86,10 +86,9 @@ export const PostTextEditor=forwardRef<HTMLTextAreaElement,Props>(function PostT
   function openLink(){const {start,end}=selection.current;linkOpening.current=true;setLinkError("");setLink({label:history.current!.current.text.slice(start,end),url:"",source:history.current!.current.text,start,end})}
   const selected=menuState.selected
   const writable=!disabled && !readOnly
-  return <>
-    <div>
-      <ContextMenu onOpenChange={open=>{if(open){remember();setMenuState({selected:selection.current.start!==selection.current.end,undo:history.current!.canUndo,redo:history.current!.canRedo})}setMenuOpen(open)}}>
-        <ContextMenuTrigger asChild disabled={disabled || mobile}>
+  const editor = (
+    <ContextMenu onOpenChange={open=>{if(open){remember();setMenuState({selected:selection.current.start!==selection.current.end,undo:history.current!.canUndo,redo:history.current!.canRedo})}setMenuOpen(open)}}>
+        <ContextMenuTrigger asChild disabled={disabled || (mobile && !compact)}>
           <textarea {...props} ref={ref} value={value} maxLength={maxLength} disabled={disabled} readOnly={readOnly}
             onChange={event=>{const element=event.currentTarget;history.current!.record({text:element.value,start:element.selectionStart,end:element.selectionEnd},(event.nativeEvent as InputEvent).inputType==="insertText");selection.current={start:element.selectionStart,end:element.selectionEnd};onValueChange(element.value)}}
             onBeforeInput={event=>{remember();onBeforeInput?.(event)}}
@@ -126,8 +125,10 @@ export const PostTextEditor=forwardRef<HTMLTextAreaElement,Props>(function PostT
           <ContextMenuSeparator/>
           <ContextMenuItem disabled={!value.length} onSelect={()=>{selection.current={start:0,end:value.length};history.current!.move(0,value.length);focus()}}>Вибрати все<ContextMenuShortcut>Ctrl+A</ContextMenuShortcut></ContextMenuItem>
         </ContextMenuContent>
-      </ContextMenu>
-      {mobile && <div className="mt-1">
+    </ContextMenu>
+  )
+  const toolbar = mobile && !compact ? (
+    <div className="mt-1">
         <button type="button" aria-expanded={mobileFormatOpen} onClick={()=>setMobileFormatOpen(open=>!open)} className="inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
           <Type className="size-4"/>Форматування
         </button>
@@ -137,8 +138,10 @@ export const PostTextEditor=forwardRef<HTMLTextAreaElement,Props>(function PostT
           <button type="button" aria-label="Посилання" title="Посилання" disabled={!writable} onClick={openLink} className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"><Link2 className="size-4"/></button>
           <button type="button" aria-label="Прибрати форматування" title="Прибрати форматування" disabled={!writable} onClick={()=>apply(clearTextFormatting(value,selection.current.start,selection.current.end))} className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"><RemoveFormatting className="size-4"/></button>
         </div>}
-      </div>}
     </div>
+  ) : null
+  return <>
+    {compact ? editor : <div>{editor}{toolbar}</div>}
     <Dialog open={!!link} onOpenChange={open=>{if(!open){linkOpening.current=false;setLink(null)}}}>
       <DialogContent onCloseAutoFocus={event=>{event.preventDefault();linkOpening.current=false;focus()}}>
         <DialogHeader><DialogTitle>Додати посилання</DialogTitle><DialogDescription>Виділений текст стане назвою посилання.</DialogDescription></DialogHeader>
