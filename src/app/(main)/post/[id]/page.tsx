@@ -10,7 +10,7 @@ import { PostSkeleton } from "@/components/feed/post-card"
 import { PostDetail } from "@/components/feed/post-detail"
 import { getPost, repliesFor } from "@/lib/mock-data"
 import { isMockMode } from "@/lib/env"
-import { getPostWithReplies } from "@/lib/queries"
+import { getPostMetadata, getPostWithReplies } from "@/lib/queries"
 import type { Post } from "@/types"
 import { articlePlainText } from "@/lib/article-markdown"
 
@@ -23,15 +23,20 @@ async function loadPost(id: string): Promise<{ post: Post; replies: Post[] } | n
 export async function generateMetadata({ params }: PageProps<"/post/[id]">): Promise<Metadata> {
   await connection()
   const { id } = await params
-  const post = (await loadPost(id))?.post
+  const post = isMockMode
+    ? (() => {
+        const mock = getPost(id)
+        return mock ? { content: mock.content, authorName: mock.author.name } : null
+      })()
+    : await getPostMetadata(id)
   if (!post) return { title: "Допис не знайдено" }
   const plain = articlePlainText(post.content)
-  const title = `${post.author.name}: «${plain.slice(0, 60)}${plain.length > 60 ? "…" : ""}»`
+  const title = `${post.authorName}: «${plain.slice(0, 60)}${plain.length > 60 ? "…" : ""}»`
   return {
     title,
     description: plain.slice(0, 160),
-    openGraph: { title, description: plain.slice(0, 160), images: [`/api/og?id=${post.id}&v=3`] },
-    twitter: { card: "summary_large_image", images: [`/api/og?id=${post.id}&v=3`] },
+    openGraph: { title, description: plain.slice(0, 160), images: [`/api/og?id=${id}&v=3`] },
+    twitter: { card: "summary_large_image", images: [`/api/og?id=${id}&v=3`] },
   }
 }
 

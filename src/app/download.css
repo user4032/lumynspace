@@ -1,20 +1,25 @@
 .download-page {
   --download-edge: color-mix(in oklab, var(--foreground) 10%, transparent);
   --download-surface: color-mix(in srgb, var(--foreground) 4%, var(--background));
+  position: relative;
   isolation: isolate;
   width: 100%;
   overflow: clip;
   padding: 0 32px;
 }
-.download-hero { position: relative; max-width: 1120px; margin-inline: auto; padding-top: 72px; }
-.download-hero::before {
+.download-page::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -80px -160px -40px;
-  background: radial-gradient(ellipse 64% 45% at 50% 54%, color-mix(in oklab, var(--foreground) 10%, transparent), transparent 100%);
+  top: -80px;
+  left: 50%;
+  width: 100vw;
+  height: 760px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse 75% 55% at 50% 34%, color-mix(in oklab, var(--foreground) 10%, transparent), transparent 100%);
   pointer-events: none;
 }
+.download-hero { position: relative; max-width: 1120px; margin-inline: auto; padding-top: 72px; }
 .download-intro { text-align: center; }
 .download-brand { display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 24px; font-size: 14px; font-weight: 500; }
 .download-brand svg { width: 20px; height: 20px; }
@@ -83,7 +88,6 @@
 @media (max-width: 767px) {
   .download-page { padding-inline: 20px; }
   .download-hero { padding-top: 40px; }
-  .download-hero::before { inset-inline: -40px; }
   .download-brand { margin-bottom: 24px; font-size: 13px; }
   .download-intro h1 { font-size: clamp(36px, 8.8vw, 56px); letter-spacing: -.04em; }
   .download-description { max-width: 420px; margin-top: 20px; font-size: 15px; line-height: 1.8; }

@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
+import type { ComponentType } from "react"
 import { Clapperboard, MessageCircle, X } from "lucide-react"
 import type { Post } from "@/types"
 import { UserAvatar } from "@/components/user-avatar"
@@ -21,12 +22,50 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { useViewer } from "@/lib/viewer-store"
 import { resolveFeedRows } from "@/lib/feed-map"
 import type { FeedPostRow } from "@/types/database"
-import { ClipAudioControls, ClipMedia, type ClipAudio } from "./clip-media"
+import { ClipAudioControls, ClipMedia, ClipSeekBar, type ClipAudio, type ClipMediaControls } from "./clip-media"
 import { mediaActionStyles } from "@/components/ui/media-action-styles"
 
-function ClipPlayback({ src, audio, index }: { src: string; audio: ClipAudio; index: number }) {
+type ClipFooterData = { post: Post; now: number }
+type ClipFooterProps = { controls: ClipMediaControls; data: ClipFooterData }
+
+function ClipFooter({ controls, data }: ClipFooterProps) {
+  const { post, now } = data
+  return (
+    <>
+      <Link href={`/${post.author.username}`} className="flex items-center gap-2.5">
+        <UserAvatar user={post.author} size="lg" borderless />
+        <span className="min-w-0">
+          <span className="flex items-center gap-1 truncate text-sm font-semibold">
+            {post.author.name}
+            {post.author.verified && <VerifiedBadge className="size-3.5" />}
+          </span>
+          <span className="block truncate text-xs text-white/70">
+            @{post.author.username} · {now ? timeAgo(post.createdAt, now) : ""}
+          </span>
+        </span>
+      </Link>
+      <div className="mt-2 rounded-lg border border-white/10 bg-black/45 px-2 py-1.5 shadow-lg backdrop-blur-md">
+        <ClipSeekBar controls={controls} />
+      </div>
+      {post.content && (
+        <p className="mt-2.5 line-clamp-2 text-sm leading-snug text-white/90">
+          <RichText text={post.content} />
+        </p>
+      )}
+    </>
+  )
+}
+
+function ClipPlayback({ src, audio, index, embedded, footerData, renderFooter }: {
+  src: string
+  audio: ClipAudio
+  index: number
+  embedded: boolean
+  footerData: ClipFooterData
+  renderFooter: ComponentType<ClipFooterProps>
+}) {
   const autoplay = useViewer(s => s.calm.autoplay && !s.calm.focus)
-  return <ClipMedia src={src} audio={audio} preload={index < 2 ? "auto" : "metadata"} autoplay={autoplay} />
+  return <ClipMedia src={src} audio={audio} preload={index < 2 ? "auto" : "metadata"} autoplay={autoplay} embedded={embedded} footerData={footerData} renderFooter={renderFooter} />
 }
 
 function Clip({ post, index, audio, embedded = false }: { post: Post; index: number; audio: ClipAudio; embedded?: boolean }) {
@@ -72,7 +111,14 @@ function Clip({ post, index, audio, embedded = false }: { post: Post; index: num
         />
       )}
 
-      <ClipPlayback src={video.url} audio={audio} index={index} />
+      <ClipPlayback
+        src={video.url}
+        audio={audio}
+        index={index}
+        embedded={embedded}
+        footerData={{ post, now }}
+        renderFooter={ClipFooter}
+      />
 
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/75 to-transparent" />
 
@@ -94,26 +140,6 @@ function Clip({ post, index, audio, embedded = false }: { post: Post; index: num
           <span data-public-count className={mediaActionStyles.caption}>{formatCount(post.replies)}</span>
         </button>
         <ShareMenu post={post} variant="overlay" />
-      </div>
-
-      <div className={cn("absolute inset-x-0 z-20 p-4 pb-6 pr-20 text-white", embedded ? "bottom-0" : "bottom-[var(--mobile-nav-space)] md:bottom-0")}>
-        <Link href={`/${post.author.username}`} className="flex items-center gap-2.5">
-          <UserAvatar user={post.author} size="lg" borderless />
-          <span className="min-w-0">
-            <span className="flex items-center gap-1 truncate text-sm font-semibold">
-              {post.author.name}
-              {post.author.verified && <VerifiedBadge className="size-3.5" />}
-            </span>
-            <span className="block truncate text-xs text-white/70">
-              @{post.author.username} · {now ? timeAgo(post.createdAt, now) : ""}
-            </span>
-          </span>
-        </Link>
-        {post.content && (
-          <p className="mt-2.5 line-clamp-2 text-sm leading-snug text-white/90">
-            <RichText text={post.content} />
-          </p>
-        )}
       </div>
 
       {openComments && (

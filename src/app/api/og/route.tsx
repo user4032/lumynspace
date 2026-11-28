@@ -4,6 +4,8 @@ import { ImageResponse } from "next/og"
 import type { NextRequest } from "next/server"
 import { BrandCard, ProfileShareCardView, ShareCardView, shareCardFor, shareCardForProfile } from "@/lib/share-card"
 
+let fontFiles: Promise<[Buffer, Buffer]> | undefined
+
 export async function GET(request: NextRequest) {
   const id = request.nextUrl.searchParams.get("id")
   const username = request.nextUrl.searchParams.get("u")
@@ -12,10 +14,14 @@ export async function GET(request: NextRequest) {
   if (id && !card) return new Response("Не знайдено", { status: 404 })
   if (username && !id && !profile) return new Response("Не знайдено", { status: 404 })
 
-  const [regular, semibold] = await Promise.all([
+  fontFiles ??= Promise.all([
     readFile(join(process.cwd(), "assets/fonts/Geist-Regular.ttf")),
     readFile(join(process.cwd(), "assets/fonts/Geist-SemiBold.ttf")),
-  ])
+  ]).catch((error) => {
+    fontFiles = undefined
+    throw error
+  })
+  const [regular, semibold] = await fontFiles
   const fonts = [
     { name: "Geist", data: regular, weight: 400 as const, style: "normal" as const },
     { name: "Geist", data: semibold, weight: 600 as const, style: "normal" as const },

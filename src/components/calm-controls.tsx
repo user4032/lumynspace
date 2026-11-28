@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { viewerActions, useViewer } from "@/lib/viewer-store"
 import { saveCalmPreferences } from "@/lib/actions/calm"
 import type { CalmPreferences } from "@/lib/calm-preferences"
+import { useI18n } from "@/lib/i18n/context"
 import { Button } from "./ui/button"
 import { Switch } from "./ui/switch"
 import { FocusHelp } from "./focus-help"
@@ -29,6 +30,7 @@ export function FocusToggle() {
 }
 
 export function CalmSettings() {
+  const { t } = useI18n()
   const saved = useViewer(s => s.calm)
   const [edits,setEdits] = useState<Partial<CalmPreferences>>({})
   const [pending,start] = useTransition()
@@ -49,6 +51,7 @@ export function CalmSettings() {
       {row("follows","Підписки й запити на підписку")}
       {row("friends","Друзі, які приєдналися")}
       {row("messages","Особисті повідомлення")}
+      {row("liveToasts",t("settings.notifications.liveToasts"),t("settings.notifications.liveToastsDesc"))}
       {row("weeklyDigest","Тижневий підсумок на email","Один лист із новинами підписок та підсумком реакцій. Лише за вашим вибором.")}
       {row("quietEnabled","Тихі години","У цей час push не надсилаються. Дозволені події залишаються у списку сповіщень.")}
       {prefs.quietEnabled && <div className="grid gap-3 rounded-lg bg-muted/50 p-3 sm:grid-cols-2">

@@ -1,11 +1,11 @@
 import "server-only"
+import { cache } from "react"
 import { articlePlainText } from "@/lib/article-markdown"
 import { mapChatMessage } from "@/lib/chat-message-tools"
 
 import type { ChatAttachment, Community, CommunityRole, Conversation, Notification, Post, Trend, User } from "@/types"
 import type { CommunityMemberRow, CommunityRow, ConversationMemberRow, FeedPostRow, MessageRow, NotificationRow } from "@/types/database"
 import { hashString } from "@/lib/format"
-import { groupPeerReadAt } from "@/lib/chat-read-receipts"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { mapFeedRow, resolveFeedRows, withCommunityMeta } from "@/lib/feed-map"
 import { PUBLIC_PROFILE_COLUMNS, profileRowToUser, type PublicProfileRow } from "@/lib/profiles"
@@ -89,42 +89,64 @@ export async function getProfilePage(username: string): Promise<ProfilePageData 
   ])
 
   const friendIds = (friendIdsRes.data ?? []).map((r) => r.following_id)
-  const { data: friendRows } = friendIds.length
-    ? await supabase.from("profiles").select(PUBLIC_PROFILE_COLUMNS).in("id", friendIds)
-    : { data: [] }
+  const [friendRes, iconRes, posts, replies, reposts] = await Promise.all([
+    friendIds.length
+      ? supabase.from("profiles").select(PUBLIC_PROFILE_COLUMNS).in("id", friendIds)
+      : Promise.resolve({ data: [] }),
+    supabase.from("profiles").select("status_icon" as "id").eq("id", user.id).maybeSingle(),
+    resolveFeedRows(supabase, (postsRes.data ?? []) as FeedPostRow[]),
+    resolveFeedRows(supabase, (repliesRes.data ?? []) as FeedPostRow[]),
+    resolveFeedRows(supabase, (repostsRes.data ?? []) as FeedPostRow[]),
+  ])
+  const friendRows = friendRes.data
   const friendsById = new Map(((friendRows ?? []) as PublicProfileRow[]).map((r) => [r.id, profileRowToUser(r)]))
   const top4ById = new Map(((top4Res.data ?? []) as PublicProfileRow[]).map((r) => [r.id, profileRowToUser(r)]))
 
   const status = (followRes.data as { status?: string } | null)?.status
-  const iconRes = await supabase.from("profiles").select("status_icon" as "id").eq("id", user.id).maybeSingle()
   if (!iconRes.error) user.statusIcon = (iconRes.data as { status_icon?: string | null } | null)?.status_icon ?? null
   return {
     user,
     isMe,
     following: status === "accepted",
     requested: status === "pending",
-    posts: await resolveFeedRows(supabase, (postsRes.data ?? []) as FeedPostRow[]),
-    replies: await resolveFeedRows(supabase, (repliesRes.data ?? []) as FeedPostRow[]),
-    reposts: await resolveFeedRows(supabase, (repostsRes.data ?? []) as FeedPostRow[]),
+    posts,
+    replies,
+    reposts,
     friends: friendIds.map((id) => friendsById.get(id)).filter((u): u is User => Boolean(u)),
     top4: top4Ids.map((id) => top4ById.get(id)).filter((u): u is User => Boolean(u)),
   }
 }
 
-export async function getPostWithReplies(id: string): Promise<{ post: Post; replies: Post[] } | null> {
+const postRowById = cache(async (id: string): Promise<FeedPostRow | null> => {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return null
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null
+  const { data, error } = await supabase.from("feed_posts").select("*").eq("id", id).maybeSingle()
+  if (error) throw error
+  return data as FeedPostRow | null
+})
 
-  const [postRes, repliesRes] = await Promise.all([
-    supabase.from("feed_posts").select("*").eq("id", id).maybeSingle(),
+export async function getPostMetadata(id: string): Promise<{ content: string; authorName: string } | null> {
+  const row = await postRowById(id)
+  return row ? { content: row.content, authorName: row.author_display_name || row.author_username } : null
+}
+
+export async function getPostWithReplies(id: string): Promise<{ post: Post; replies: Post[] } | null> {
+  const supabase = await getSupabaseServerClient()
+  if (!supabase || !/^[0-9a-f-]{36}$/i.test(id)) return null
+
+  const [postRow, repliesRes] = await Promise.all([
+    postRowById(id),
     supabase.from("feed_posts").select("*").eq("reply_to", id).order("created_at", { ascending: true }).limit(100),
   ])
-  if (!postRes.data) return null
-  const [post] = await resolveFeedRows(supabase, [postRes.data as FeedPostRow])
+  if (!postRow) return null
+  const [[post], replies] = await Promise.all([
+    resolveFeedRows(supabase, [postRow]),
+    resolveFeedRows(supabase, (repliesRes.data ?? []) as FeedPostRow[]),
+  ])
   return {
     post,
-    replies: await resolveFeedRows(supabase, (repliesRes.data ?? []) as FeedPostRow[]),
+    replies,
   }
 }
 
@@ -360,19 +382,16 @@ export async function listConversations(): Promise<{ meId: string | null; conver
   if (!supabase) return { meId: null, conversations: [] }
   const me = await myId(supabase)
   if (!me) return { meId: null, conversations: [] }
-  const { data: mine } = await supabase.from("conversation_members").select("conversation_id, last_read_at").eq("user_id", me).limit(100)
-  const myRows = (mine ?? []) as Pick<ConversationMemberRow, "conversation_id" | "last_read_at">[]
+  const summaryRes = await supabase.rpc("conversation_list_summaries")
+  if (summaryRes.error) throw summaryRes.error
+  const myRows = [...(summaryRes.data ?? [])]
+    .sort((a, b) => (b.last_created_at ?? "").localeCompare(a.last_created_at ?? ""))
+    .slice(0, 100)
   if (!myRows.length) return { meId: me, conversations: [] }
   const ids = myRows.map((r) => r.conversation_id)
-  const [convRes, membersRes, messagesRes, preferencesRes] = await Promise.all([
+  const [convRes, membersRes, preferencesRes] = await Promise.all([
     supabase.from("conversations").select("id, is_group, title, created_by, saved_for, description, avatar_url").in("id", ids),
     supabase.from("conversation_members").select("conversation_id, user_id, last_read_at, joined_at").in("conversation_id", ids).neq("user_id", me),
-    supabase
-      .from("messages")
-      .select("*")
-      .in("conversation_id", ids)
-      .order("created_at", { ascending: false })
-      .limit(MESSAGES_LIMIT),
     supabase.from("conversation_preferences").select("*").eq("user_id", me).in("conversation_id", ids),
   ])
   const convs = (convRes.data ?? []) as { id: string; is_group: boolean; title: string | null; created_by: string; saved_for: string | null; description: string; avatar_url: string | null }[]
@@ -382,22 +401,32 @@ export async function listConversations(): Promise<{ meId: string | null; conver
     ? await supabase.from("profiles").select(PUBLIC_PROFILE_COLUMNS).in("id", [...new Set(others.map((o) => o.user_id))])
     : { data: [] }
   const users = new Map(((profRows ?? []) as PublicProfileRow[]).map((r) => [r.id, profileRowToUser(r)]))
-  const msgs = (messagesRes.data ?? []) as Pick<MessageRow, "id" | "conversation_id" | "sender_id" | "content" | "created_at" | "reply_to" | "edited_at">[]
+  const summaryById = new Map(myRows.map((row) => [row.conversation_id, row]))
+  const messagesById = new Map(myRows.map((row) => [
+    row.conversation_id,
+    row.last_message_id && row.last_sender_id && row.last_created_at
+      ? [mapChatMessage({
+          id: row.last_message_id,
+          sender_id: row.last_sender_id,
+          content: row.last_content ?? "",
+          created_at: row.last_created_at,
+          reply_to: row.last_reply_to,
+          edited_at: row.last_edited_at,
+          attachments: row.last_attachments,
+        })]
+      : [],
+  ]))
 
   const conversations = myRows.flatMap((r): Conversation[] => {
     const conv = convById.get(r.conversation_id)
     if (!conv) return []
     const otherMembers = others.filter((o) => o.conversation_id === r.conversation_id)
     const memberUsers = otherMembers.map((o) => users.get(o.user_id)).filter((u): u is User => Boolean(u))
-    const messages = msgs
-      .filter((m) => m.conversation_id === r.conversation_id)
-      .reverse()
-      .map((m) => ({ ...mapChatMessage(m), attachments: readAttachments(m) }))
-    const unread = messages.filter((m) => m.senderId !== me && Date.parse(m.createdAt) > Date.parse(r.last_read_at)).length
+    const messages = messagesById.get(r.conversation_id) ?? []
+    const unread = r.unread_count
     if (conv.saved_for === me) return [{ id: conv.id, user: { ...LIVE_PLACEHOLDER_USER, id: me, username: "", name: "Збережене" }, messages, unread: 0, saved: true, createdBy: me }]
     if (conv.is_group) {
-      const peerReadAt = groupPeerReadAt(otherMembers, msgs.filter(m => m.conversation_id === r.conversation_id), me)
-      return [{ id: r.conversation_id, user: memberUsers[0] ?? LIVE_PLACEHOLDER_USER, messages, unread, lastReadAt: r.last_read_at, peerReadAt, createdBy: conv.created_by, group: { title: conv.title ?? "Група", members: memberUsers, description: conv.description, avatarUrl: conv.avatar_url } }]
+      return [{ id: r.conversation_id, user: memberUsers[0] ?? LIVE_PLACEHOLDER_USER, messages, unread, lastReadAt: r.last_read_at, peerReadAt: r.peer_read_at, createdBy: conv.created_by, group: { title: conv.title ?? "Група", members: memberUsers, description: conv.description, avatarUrl: conv.avatar_url } }]
     }
     const user = memberUsers[0]
     if (!user) return []
@@ -407,7 +436,7 @@ export async function listConversations(): Promise<{ meId: string | null; conver
     const preference = preferencesRes.data?.find(row => row.conversation_id === conversation.id)
     if (preference) conversation.preference = { pinnedAt: preference.pinned_at, archived: preference.archived, markedUnreadAt: preference.unread_marked_at }
   }
-  const lastAt = (c: Conversation) => c.messages[c.messages.length - 1]?.createdAt ?? ""
+  const lastAt = (c: Conversation) => summaryById.get(c.id)?.last_created_at ?? ""
   conversations.sort((a, b) => lastAt(b).localeCompare(lastAt(a)))
   return { meId: me, conversations }
 }
@@ -467,18 +496,20 @@ export async function getConversationThread(key: string, list: Conversation[]): 
   return { id: user.username, user, messages: [], unread: 0 }
 }
 
-export async function listNotifications(limit = 100): Promise<Notification[]> {
+export async function listNotifications(limit = 100, notificationId?: string): Promise<Notification[]> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return []
   const me = await myId(supabase)
   if (!me) return []
   await supabase.rpc("sync_expired_frames")
-  const { data } = await supabase
+  let query = supabase
     .from("notifications")
     .select("*")
     .eq("recipient_id", me)
     .order("created_at", { ascending: false })
     .limit(limit)
+  if (notificationId) query = query.eq("id", notificationId)
+  const { data } = await query
   const rows = (data ?? []) as Pick<NotificationRow, "id" | "actor_id" | "type" | "post_id" | "conversation_id" | "frame_key" | "agg_count" | "read_at" | "created_at">[]
   if (!rows.length) return []
   const actorIds = [...new Set(rows.map((r) => r.actor_id))]

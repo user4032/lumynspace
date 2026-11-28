@@ -362,6 +362,22 @@ export type Database = {
       change_publication_draft: { Args: { p_id: string; p_revision: number; p_action: string }; Returns: undefined }
       publish_due_publications: { Args: { p_limit?: number }; Returns: Json }
       acknowledge_chat_read: { Args: { p_conversation: string; p_message?: string | null }; Returns: undefined }
+      conversation_list_summaries: {
+        Args: Record<string, never>
+        Returns: {
+          conversation_id: string
+          last_read_at: string
+          last_message_id: string | null
+          last_sender_id: string | null
+          last_content: string | null
+          last_created_at: string | null
+          last_reply_to: string | null
+          last_edited_at: string | null
+          last_attachments: Json | null
+          unread_count: number
+          peer_read_at: string | null
+        }[]
+      }
       set_conversation_preference: { Args: { p_conversation: string; p_action: string; p_expected_unread?: string | null }; Returns: Json }
       search_chat_library: { Args: { p_conversation: string; p_kind: string; p_query?: string; p_before_at?: string | null; p_before_id?: string | null }; Returns: MessageRow[] }
       device_link_service: {Args:{p_action:string;p_id:string;p_secret_hash?:string;p_device?:string;p_ip_hash?:string;p_code?:string;p_lease?:string;p_token?:string};Returns:Json}

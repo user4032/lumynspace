@@ -10,6 +10,7 @@ export type CalmPreferences = {
   quietEnd: string
   timeZone: string
   weeklyDigest: boolean
+  liveToasts: boolean
   focus: boolean
   autoplay: boolean
   feedTab: "following" | "for-you"
@@ -18,7 +19,7 @@ export type CalmPreferences = {
 export const DEFAULT_CALM: CalmPreferences = {
   light: true, replies: true, follows: true, friends: true, messages: true,
   reactionPush: false, quietEnabled: false, quietStart: "21:00", quietEnd: "09:00",
-  timeZone: "Europe/Kyiv", weeklyDigest: false, focus: false, autoplay: true, feedTab: "following",
+  timeZone: "Europe/Kyiv", weeklyDigest: false, liveToasts: true, focus: false, autoplay: true, feedTab: "following",
 }
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 

@@ -141,6 +141,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
   const [unreadArrival, setUnreadArrival] = useState(0)
   const [unreadMarker, setUnreadMarker] = useState(conversation.firstUnread?.id ?? null)
   const historyGeneration = useRef(0), historyBusy = useRef(false), historyRetryAt = useRef(0)
+  const catchUpRef = useRef<() => void>(() => {})
   const prependAnchor = useRef<{ id: string; top: number } | null>(null)
   const initialPositioned = useRef(false)
   const [highlight, setHighlight] = useState<string | null>(null)
@@ -212,11 +213,12 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
       } catch { /* Retry on reconnect or the next visible interval. */ }
       finally { running = false }
     }
+    catchUpRef.current = () => { void catchUp() }
     void catchUp()
-    const timer = setInterval(catchUp, 6000)
+    const timer = setInterval(catchUp, 30000)
     window.addEventListener("online", catchUp)
     document.addEventListener("visibilitychange", catchUp)
-    return () => { active = false; clearInterval(timer); window.removeEventListener("online", catchUp); document.removeEventListener("visibilitychange", catchUp) }
+    return () => { active = false; catchUpRef.current = () => {}; clearInterval(timer); window.removeEventListener("online", catchUp); document.removeEventListener("visibilitychange", catchUp) }
   }, [convId, isSaved, historyContext, hasMoreAfter])
   const outbox = useChatOutbox()
   const queued = useMemo(() => (outbox?.items ?? []).filter(item => item.ownerId === meId && (item.conversationId === convId || !isSaved && item.recipientId === conversation.user.id)), [outbox?.items, meId, convId, isSaved, conversation.user.id])
@@ -306,6 +308,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
     filter: `conversation_id=eq.${convId}`,
     // UUID conversation ids cover every persisted chat (direct, group and saved).
     enabled: !isMockMode,
+    onReconnected: () => catchUpRef.current(),
     onInsert: (row) => {
       setUnreadArrival(value => value + 1)
       if (historyContext || hasMoreAfter) return

@@ -5,6 +5,13 @@ import {JSDOM} from "jsdom"
 
 test("post editor preserves selection across formatting, history and clipboard menus",async()=>{
   const dom=new JSDOM('<div id="root"></div>',{url:"https://lumyn.invalid",pretendToBeVisual:true})
+  const mediaQueries=[]
+  dom.window.matchMedia=query=>{
+    const listeners=new Set()
+    const media={matches:false,media:query,addEventListener:(_type,listener)=>listeners.add(listener),removeEventListener:(_type,listener)=>listeners.delete(listener),listeners}
+    mediaQueries.push(media)
+    return media
+  }
   const previous=new Map()
   const expose=(name,value)=>{previous.set(name,Object.getOwnPropertyDescriptor(globalThis,name));Object.defineProperty(globalThis,name,{configurable:true,writable:true,value})}
   let root
@@ -66,6 +73,22 @@ test("post editor preserves selection across formatting, history and clipboard m
     await act(async()=>{apply.click();await settle()})
     assert.ok(editor().value.startsWith("Що вже працює\n**текст** далі\n\nЩо змінилося"),"structured templates preserve the current formatted draft")
     assert.equal(document.querySelector('[title="Кастомна підказка"]'),null,"button hints never emit native title attributes")
+    await act(async()=>{
+      for(const media of mediaQueries){media.matches=true;media.listeners.forEach(listener=>listener())}
+      await settle()
+    })
+    await act(async()=>{editor().dispatchEvent(new dom.window.MouseEvent("contextmenu",{bubbles:true,cancelable:true,button:2,clientX:50,clientY:50}));await settle()})
+    assert.equal(document.querySelector('[role="menu"][aria-label="Дії з текстом"]'),null,"mobile text selection does not open the blocking custom context menu")
+    await act(async()=>{
+      const start=document.querySelectorAll("textarea")[0]
+      start.focus();start.setSelectionRange(0,2);start.dispatchEvent(new dom.window.Event("select",{bubbles:true}))
+      const formatting=[...document.querySelectorAll("button")].find(button=>button.textContent.includes("Форматування"))
+      assert.ok(formatting,"mobile formatting is available in normal document flow")
+      formatting.click();await settle()
+    })
+    assert.ok(document.querySelector('[role="toolbar"][aria-label="Форматування"]'))
+    await act(async()=>{document.querySelector('[role="toolbar"] button[aria-label="Жирний"]').click();await settle()})
+    assert.ok(editor().value.startsWith("**Що**"),"mobile formatting applies to the saved selection without covering the editor")
     await act(async()=>root.unmount());root=null
   }finally{
     if(root)await act(async()=>root.unmount())

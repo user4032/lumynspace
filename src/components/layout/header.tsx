@@ -1,14 +1,13 @@
 "use client"
 
 import Link from "next/link"
-import { Bell, PenSquare, Search } from "lucide-react"
+import { PenSquare, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Logo } from "@/components/logo"
 import { useMe } from "@/lib/viewer-store"
 import { isMockMode } from "@/lib/env"
 import { useCommandMenu } from "./command-menu"
-import { useUnreadCounts } from "@/hooks/useUnreadCounts"
 import { useT } from "@/lib/i18n/context"
 import { SidebarToggle } from "./sidebar-controls"
 import { AccountMenu } from "./account-menu"
@@ -17,6 +16,7 @@ import { DesktopMenu } from "./desktop-menu"
 import { DesktopHistoryButtons, DesktopWindowButtons } from "@/components/desktop-shell"
 import { useScrolledHeader } from "@/hooks/use-scrolled-header"
 import { MobileSessionLogo } from "./mobile-session-logo"
+import { NotificationBell } from "./notification-bell"
 
 export function Header({ guest = false }: { guest?: boolean }) {
   return guest ? <GuestHeader /> : <AuthenticatedHeader />
@@ -31,7 +31,6 @@ function AuthenticatedHeader() {
   const header = useScrolledHeader()
   const { setOpen } = useCommandMenu()
   const me = useMe()
-  const unread = useUnreadCounts(null)
   const t = useT()
 
   return (
@@ -69,22 +68,7 @@ function AuthenticatedHeader() {
 
         <div data-header-actions className="desktop-no-drag hidden shrink-0 items-center gap-1 md:flex lg:justify-end">
           <FocusToggle />
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon-sm" asChild className="relative">
-                <Link href="/notifications" aria-label={unread.notifications ? t("nav.notificationsAriaCount", { count: unread.notifications }) : t("nav.notificationsAria")}>
-                  <Bell />
-                  {isMockMode && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-brand ring-2 ring-background" />}
-                  {!isMockMode && unread.notifications > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 font-mono text-[9px] font-semibold text-brand-foreground ring-2 ring-background tabular">
-                      {unread.notifications > 99 ? "99+" : unread.notifications}
-                    </span>
-                  )}
-                </Link>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{t("nav.notificationsAria")}</TooltipContent>
-          </Tooltip>
+          <NotificationBell />
           <Button size="sm" asChild className="ml-1 hidden sm:inline-flex xl:hidden">
             <Link href="/?compose=1">
               <PenSquare />

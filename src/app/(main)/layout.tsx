@@ -15,6 +15,7 @@ import { cookies } from "next/headers"
 import { parseSidebarPreference, SIDEBAR_COOKIE } from "@/lib/sidebar-preference"
 import { ChatOutboxProvider } from "@/components/chat/chat-outbox-provider"
 import { currentUser } from "@/lib/mock-data"
+import { LiveNotificationToasts } from "@/components/layout/live-notification-toasts"
 
 export default function MainLayout({ children }: LayoutProps<"/">) {
   return (
@@ -36,6 +37,7 @@ async function SessionShell({ children }: { children: React.ReactNode }) {
       <CalmLayout>
         {!guest && <><ViewerSync /><PushSetup /></>}
         <Header guest={guest} />
+        {!guest && <LiveNotificationToasts />}
         {!guest && <Sidebar />}
         <ContentShell guest={guest} rail={!guest && <RightRail />}>{guest ? children : <ChatOutboxProvider key={isMockMode ? currentUser.id : claims?.data?.claims?.sub} ownerId={isMockMode ? currentUser.id : String(claims?.data?.claims?.sub || "")}>{children}</ChatOutboxProvider>}</ContentShell>
         {!guest && <MobileNav />}

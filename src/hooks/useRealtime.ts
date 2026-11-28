@@ -8,6 +8,7 @@ type Options<Row extends Record<string, unknown>> = {
   table: string
   filter?: string
   enabled?: boolean
+  onReconnected?: () => void
   onInsert: (row: Row) => void
   onUpdate?: (row: Row, old: Partial<Row>) => void
   onDelete?: (old: Partial<Row>) => void
@@ -17,6 +18,7 @@ export function useRealtime<Row extends Record<string, unknown>>({
   table,
   filter,
   enabled = true,
+  onReconnected,
   onInsert,
   onUpdate,
   onDelete,
@@ -24,17 +26,19 @@ export function useRealtime<Row extends Record<string, unknown>>({
   const insertRef = useRef(onInsert)
   const updateRef = useRef(onUpdate)
   const deleteRef = useRef(onDelete)
+  const reconnectRef = useRef(onReconnected)
   const uid = useId()
   useEffect(() => {
     insertRef.current = onInsert
     updateRef.current = onUpdate
     deleteRef.current = onDelete
-  }, [onInsert, onUpdate, onDelete])
+  }, [onInsert, onUpdate, onDelete, onReconnected])
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient()
     if (!supabase || !enabled) return
 
+    let subscribed = false
     const channel = supabase
       .channel(`rt:${table}:${filter ?? "all"}:${uid}`)
       .on(
@@ -52,7 +56,12 @@ export function useRealtime<Row extends Record<string, unknown>>({
         { event: "DELETE", schema: "public", table, filter },
         (payload: RealtimePostgresDeletePayload<Row>) => deleteRef.current?.(payload.old as Partial<Row>)
       )
-      .subscribe()
+      .subscribe(status => {
+        if (status === "SUBSCRIBED") {
+          if (subscribed) reconnectRef.current?.()
+          subscribed = true
+        }
+      })
 
     return () => {
       void supabase.removeChannel(channel)

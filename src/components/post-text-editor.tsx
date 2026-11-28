@@ -1,7 +1,7 @@
 "use client"
 
 import { forwardRef,useEffect,useImperativeHandle,useLayoutEffect,useRef,useState,type ComponentProps } from "react"
-import { Bold,Italic,Underline,Strikethrough,EyeOff,Code,Quote,Link2,RemoveFormatting,Scissors,Copy,Clipboard,Undo2,Redo2 } from "lucide-react"
+import { Bold,Italic,Underline,Strikethrough,EyeOff,Code,Quote,Link2,RemoveFormatting,Scissors,Copy,Clipboard,Undo2,Redo2,Type } from "lucide-react"
 import { toast } from "sonner"
 import { formatInline,formatLines,type InlineFormat,type TextEdit } from "@/lib/article-editor"
 import { TextHistory,replaceSelection,clearTextFormatting } from "@/lib/text-editor"
@@ -26,11 +26,20 @@ export const PostTextEditor=forwardRef<HTMLTextAreaElement,Props>(function PostT
   const selection=useRef({start:0,end:0})
   const pendingSelection=useRef<TextEdit|null>(null)
   const [menuOpen,setMenuOpen]=useState(false)
+  const [mobile,setMobile]=useState(false)
+  const [mobileFormatOpen,setMobileFormatOpen]=useState(false)
   const [menuState,setMenuState]=useState({selected:false,undo:false,redo:false})
   const [link,setLink]=useState<{label:string;url:string;source:string;start:number;end:number}|null>(null)
   const linkOpening=useRef(false)
   const [linkError,setLinkError]=useState("")
   const interactionActive=menuOpen || link!==null
+  useEffect(()=>{
+    if(typeof window.matchMedia!=="function")return
+    const query=window.matchMedia("(max-width: 639px)")
+    const update=()=>setMobile(query.matches)
+    update();query.addEventListener("change",update)
+    return()=>query.removeEventListener("change",update)
+  },[])
   useEffect(()=>{onInteractionChange?.(interactionActive);return()=>onInteractionChange?.(false)},[interactionActive,onInteractionChange])
   useLayoutEffect(()=>{
     if(pendingSelection.current?.text===value && ref.current){
@@ -78,45 +87,58 @@ export const PostTextEditor=forwardRef<HTMLTextAreaElement,Props>(function PostT
   const selected=menuState.selected
   const writable=!disabled && !readOnly
   return <>
-    <ContextMenu onOpenChange={open=>{if(open){remember();setMenuState({selected:selection.current.start!==selection.current.end,undo:history.current!.canUndo,redo:history.current!.canRedo})}setMenuOpen(open)}}>
-      <ContextMenuTrigger asChild disabled={disabled}>
-        <textarea {...props} ref={ref} value={value} maxLength={maxLength} disabled={disabled} readOnly={readOnly}
-          onChange={event=>{const element=event.currentTarget;history.current!.record({text:element.value,start:element.selectionStart,end:element.selectionEnd},(event.nativeEvent as InputEvent).inputType==="insertText");selection.current={start:element.selectionStart,end:element.selectionEnd};onValueChange(element.value)}}
-          onBeforeInput={event=>{remember();onBeforeInput?.(event)}}
-          onSelect={event=>{if(!menuOpen)remember();onSelect?.(event)}}
-          onContextMenu={event=>{remember();onContextMenu?.(event)}}
-          onKeyDown={event=>{
-            onKeyDown?.(event)
-            if(event.defaultPrevented){event.stopPropagation();return}
-            if(!event.nativeEvent.isComposing && editable() && (event.ctrlKey || event.metaKey) && !event.altKey){
-              remember();const key=event.key.toLowerCase()
-              if(key==="z"){event.preventDefault();if(event.shiftKey)redo();else undo()}
-              else if(key==="y"){event.preventDefault();redo()}
-              else if(key==="k"){event.preventDefault();openLink()}
-              else {const format=formats.find(item=>item.keys.toLowerCase().split("+").at(-1)===key && item.keys.includes("Shift")===event.shiftKey);if(format){event.preventDefault();inline(format.kind)}}
-            }
-            if(event.defaultPrevented)event.stopPropagation()
-          }}/>
-      </ContextMenuTrigger>
-      <ContextMenuContent aria-label="Дії з текстом" onCloseAutoFocus={event=>{event.preventDefault();if(!linkOpening.current)focus()}}>
-        <ContextMenuItem disabled={!writable || !menuState.undo} onSelect={undo}><Undo2/>Скасувати дію<ContextMenuShortcut>Ctrl+Z</ContextMenuShortcut></ContextMenuItem>
-        <ContextMenuItem disabled={!writable || !menuState.redo} onSelect={redo}><Redo2/>Повторити дію<ContextMenuShortcut>Ctrl+Y</ContextMenuShortcut></ContextMenuItem>
-        <ContextMenuSeparator/>
-        <ContextMenuItem disabled={!selected || !writable} onSelect={()=>void copy(true)}><Scissors/>Вирізати<ContextMenuShortcut>Ctrl+X</ContextMenuShortcut></ContextMenuItem>
-        <ContextMenuItem disabled={!selected} onSelect={()=>void copy()}><Copy/>Копіювати<ContextMenuShortcut>Ctrl+C</ContextMenuShortcut></ContextMenuItem>
-        <ContextMenuItem disabled={!writable} onSelect={()=>void paste()}><Clipboard/>Вставити<ContextMenuShortcut>Ctrl+V</ContextMenuShortcut></ContextMenuItem>
-        <ContextMenuItem disabled={!selected || !writable} onSelect={()=>apply(replaceSelection(value,selection.current.start,selection.current.end,""))}>Видалити</ContextMenuItem>
-        <ContextMenuSeparator/>
-        <ContextMenuSub><ContextMenuSubTrigger disabled={!selected || !writable}>Форматування</ContextMenuSubTrigger><ContextMenuSubContent>
-          {formats.map(({kind,label,keys,icon:Icon})=><ContextMenuItem key={kind} onSelect={()=>inline(kind)}><Icon/>{label}<ContextMenuShortcut>{keys}</ContextMenuShortcut></ContextMenuItem>)}
-          <ContextMenuItem onSelect={()=>apply(formatLines(value,selection.current.start,selection.current.end,"quote"))}><Quote/>Цитата</ContextMenuItem>
-          <ContextMenuItem onSelect={openLink}><Link2/>Посилання<ContextMenuShortcut>Ctrl+K</ContextMenuShortcut></ContextMenuItem>
-          <ContextMenuSeparator/><ContextMenuItem onSelect={()=>apply(clearTextFormatting(value,selection.current.start,selection.current.end))}><RemoveFormatting/>Прибрати форматування</ContextMenuItem>
-        </ContextMenuSubContent></ContextMenuSub>
-        <ContextMenuSeparator/>
-        <ContextMenuItem disabled={!value.length} onSelect={()=>{selection.current={start:0,end:value.length};history.current!.move(0,value.length);focus()}}>Вибрати все<ContextMenuShortcut>Ctrl+A</ContextMenuShortcut></ContextMenuItem>
-      </ContextMenuContent>
-    </ContextMenu>
+    <div>
+      <ContextMenu onOpenChange={open=>{if(open){remember();setMenuState({selected:selection.current.start!==selection.current.end,undo:history.current!.canUndo,redo:history.current!.canRedo})}setMenuOpen(open)}}>
+        <ContextMenuTrigger asChild disabled={disabled || mobile}>
+          <textarea {...props} ref={ref} value={value} maxLength={maxLength} disabled={disabled} readOnly={readOnly}
+            onChange={event=>{const element=event.currentTarget;history.current!.record({text:element.value,start:element.selectionStart,end:element.selectionEnd},(event.nativeEvent as InputEvent).inputType==="insertText");selection.current={start:element.selectionStart,end:element.selectionEnd};onValueChange(element.value)}}
+            onBeforeInput={event=>{remember();onBeforeInput?.(event)}}
+            onSelect={event=>{if(!menuOpen)remember();onSelect?.(event)}}
+            onContextMenu={event=>{remember();onContextMenu?.(event)}}
+            onKeyDown={event=>{
+              onKeyDown?.(event)
+              if(event.defaultPrevented){event.stopPropagation();return}
+              if(!event.nativeEvent.isComposing && editable() && (event.ctrlKey || event.metaKey) && !event.altKey){
+                remember();const key=event.key.toLowerCase()
+                if(key==="z"){event.preventDefault();if(event.shiftKey)redo();else undo()}
+                else if(key==="y"){event.preventDefault();redo()}
+                else if(key==="k"){event.preventDefault();openLink()}
+                else {const format=formats.find(item=>item.keys.toLowerCase().split("+").at(-1)===key && item.keys.includes("Shift")===event.shiftKey);if(format){event.preventDefault();inline(format.kind)}}
+              }
+              if(event.defaultPrevented)event.stopPropagation()
+            }}/>
+        </ContextMenuTrigger>
+        <ContextMenuContent aria-label="Дії з текстом" onCloseAutoFocus={event=>{event.preventDefault();if(!linkOpening.current)focus()}}>
+          <ContextMenuItem disabled={!writable || !menuState.undo} onSelect={undo}><Undo2/>Скасувати дію<ContextMenuShortcut>Ctrl+Z</ContextMenuShortcut></ContextMenuItem>
+          <ContextMenuItem disabled={!writable || !menuState.redo} onSelect={redo}><Redo2/>Повторити дію<ContextMenuShortcut>Ctrl+Y</ContextMenuShortcut></ContextMenuItem>
+          <ContextMenuSeparator/>
+          <ContextMenuItem disabled={!selected || !writable} onSelect={()=>void copy(true)}><Scissors/>Вирізати<ContextMenuShortcut>Ctrl+X</ContextMenuShortcut></ContextMenuItem>
+          <ContextMenuItem disabled={!selected} onSelect={()=>void copy()}><Copy/>Копіювати<ContextMenuShortcut>Ctrl+C</ContextMenuShortcut></ContextMenuItem>
+          <ContextMenuItem disabled={!writable} onSelect={()=>void paste()}><Clipboard/>Вставити<ContextMenuShortcut>Ctrl+V</ContextMenuShortcut></ContextMenuItem>
+          <ContextMenuItem disabled={!selected || !writable} onSelect={()=>apply(replaceSelection(value,selection.current.start,selection.current.end,""))}>Видалити</ContextMenuItem>
+          <ContextMenuSeparator/>
+          <ContextMenuSub><ContextMenuSubTrigger disabled={!selected || !writable}>Форматування</ContextMenuSubTrigger><ContextMenuSubContent>
+            {formats.map(({kind,label,keys,icon:Icon})=><ContextMenuItem key={kind} onSelect={()=>inline(kind)}><Icon/>{label}<ContextMenuShortcut>{keys}</ContextMenuShortcut></ContextMenuItem>)}
+            <ContextMenuItem onSelect={()=>apply(formatLines(value,selection.current.start,selection.current.end,"quote"))}><Quote/>Цитата</ContextMenuItem>
+            <ContextMenuItem onSelect={openLink}><Link2/>Посилання<ContextMenuShortcut>Ctrl+K</ContextMenuShortcut></ContextMenuItem>
+            <ContextMenuSeparator/><ContextMenuItem onSelect={()=>apply(clearTextFormatting(value,selection.current.start,selection.current.end))}><RemoveFormatting/>Прибрати форматування</ContextMenuItem>
+          </ContextMenuSubContent></ContextMenuSub>
+          <ContextMenuSeparator/>
+          <ContextMenuItem disabled={!value.length} onSelect={()=>{selection.current={start:0,end:value.length};history.current!.move(0,value.length);focus()}}>Вибрати все<ContextMenuShortcut>Ctrl+A</ContextMenuShortcut></ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
+      {mobile && <div className="mt-1">
+        <button type="button" aria-expanded={mobileFormatOpen} onClick={()=>setMobileFormatOpen(open=>!open)} className="inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+          <Type className="size-4"/>Форматування
+        </button>
+        {mobileFormatOpen && <div role="toolbar" aria-label="Форматування" className="mt-1 flex flex-wrap gap-1 rounded-xl border bg-card p-1.5">
+          {formats.map(({kind,label,icon:Icon})=><button key={kind} type="button" aria-label={label} title={label} disabled={!writable} onClick={()=>inline(kind)} className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"><Icon className="size-4"/></button>)}
+          <button type="button" aria-label="Цитата" title="Цитата" disabled={!writable} onClick={()=>apply(formatLines(value,selection.current.start,selection.current.end,"quote"))} className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"><Quote className="size-4"/></button>
+          <button type="button" aria-label="Посилання" title="Посилання" disabled={!writable} onClick={openLink} className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"><Link2 className="size-4"/></button>
+          <button type="button" aria-label="Прибрати форматування" title="Прибрати форматування" disabled={!writable} onClick={()=>apply(clearTextFormatting(value,selection.current.start,selection.current.end))} className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"><RemoveFormatting className="size-4"/></button>
+        </div>}
+      </div>}
+    </div>
     <Dialog open={!!link} onOpenChange={open=>{if(!open){linkOpening.current=false;setLink(null)}}}>
       <DialogContent onCloseAutoFocus={event=>{event.preventDefault();linkOpening.current=false;focus()}}>
         <DialogHeader><DialogTitle>Додати посилання</DialogTitle><DialogDescription>Виділений текст стане назвою посилання.</DialogDescription></DialogHeader>

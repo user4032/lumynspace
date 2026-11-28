@@ -2,7 +2,13 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import React, { act, useState } from "react"
 import { JSDOM } from "jsdom"
-import { ClipAudioControls, ClipMedia } from "../src/components/clips/clip-media.tsx"
+import { ClipAudioControls, ClipMedia, ClipSeekBar } from "../src/components/clips/clip-media.tsx"
+
+function TestClipFooter({ controls }) {
+  return React.createElement("div", { "data-profile-footer": true },
+    React.createElement("span", null, "@author"),
+    React.createElement(ClipSeekBar, { controls }))
+}
 
 test("clip sound and volume survive switching videos, and hidden clips stop", async () => {
   const previous = { window: globalThis.window, document: globalThis.document, observer: globalThis.IntersectionObserver, navigator: Object.getOwnPropertyDescriptor(globalThis, "navigator"), act: globalThis.IS_REACT_ACT_ENVIRONMENT, raf: globalThis.requestAnimationFrame, caf: globalThis.cancelAnimationFrame }
@@ -43,7 +49,15 @@ test("clip sound and volume survive switching videos, and hidden clips stop", as
       const [audio, setAudio] = useState({ muted: true, volume: 1 })
       return React.createElement(React.Fragment, null,
         React.createElement(ClipAudioControls, { audio, onChange: setAudio }),
-        ...["one.mp4", "two.mp4"].map(src => React.createElement(ClipMedia, { key: src, src, preload: "metadata", audio,autoplay })))
+        ...["one.mp4", "two.mp4"].map(src => React.createElement(ClipMedia, {
+          key: src,
+          src,
+          preload: "metadata",
+          audio,
+          autoplay,
+          footerData: null,
+          renderFooter: TestClipFooter,
+        })))
     }
     const { createRoot } = await import("react-dom/client")
     root = createRoot(document.getElementById("root"))
@@ -77,13 +91,13 @@ test("clip sound and volume survive switching videos, and hidden clips stop", as
     Object.defineProperty(videos[1], "duration", { configurable: true, value: 10 })
     await act(async () => videos[1].dispatchEvent(new dom.window.Event("loadedmetadata")))
     const bar = [...document.querySelectorAll('[role="slider"]')][1]
-    assert.match(bar.parentElement.className, /z-30/, "scrubber stays above the profile overlay")
-    assert.match(bar.parentElement.className, /bottom-\[/, "scrubber clears author info")
-    assert.doesNotMatch(bar.parentElement.className, /opacity-0/, "scrubber is visible without hovering the video")
+    assert.ok(bar.closest("[data-profile-footer]"), "scrubber is rendered with the profile footer")
+    assert.equal(bar.getAttribute("aria-valuetext"), "0:00 / 0:10", "scrubber shows current time and duration")
     bar.getBoundingClientRect = () => ({ left: 0, width: 100, top: 0, height: 12, right: 100, bottom: 12 })
     await act(async () => bar.dispatchEvent(new dom.window.MouseEvent("pointerdown", { bubbles: true, clientX: 75 })))
     assert.ok(Math.abs(videos[1].currentTime - 7.5) < 0.01, "clip scrub seeks the foreground video")
     assert.ok(Math.abs(backgrounds[1].currentTime - 7.5) < 0.01, "blur follows clip seeking")
+    assert.equal(bar.getAttribute("aria-valuetext"), "0:07 / 0:10", "time display updates after seeking")
 
     await act(async () => button.click())
     assert.ok(videos.every(video => video.muted))
@@ -94,7 +108,7 @@ test("clip sound and volume survive switching videos, and hidden clips stop", as
     await act(async () => root.render(React.createElement(Feed,{autoplay:false})))
     await act(async () => observers.slice(-2).forEach(observer=>observer.visible(true)))
     assert.equal([...plays.values()].reduce((a,b)=>a+b,0),playCount,"turning off autoplay does not restart visible clips")
-    assert.ok(videos.every(video=>video.controls),"manual playback retains native controls")
+    assert.ok(videos.every(video=>!video.controls),"clips use the profile-aligned custom controls without autoplay")
     await act(async () => root.unmount())
     root = null
     assert.ok(observers.every(observer => observer.disconnected))
