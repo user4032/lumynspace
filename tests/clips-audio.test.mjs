@@ -20,9 +20,22 @@ test("clip sound and volume survive switching videos, and hidden clips stop", as
       disconnect() { this.disconnected = true }
       visible(value) { this.callback([{ target: this.target, isIntersecting: value, intersectionRatio: value ? 1 : 0 }]) }
     }
-    const plays = new Map(), pauses = new Map()
-    dom.window.HTMLMediaElement.prototype.play = function () { plays.set(this, (plays.get(this) ?? 0) + 1); return Promise.resolve() }
-    dom.window.HTMLMediaElement.prototype.pause = function () { pauses.set(this, (pauses.get(this) ?? 0) + 1) }
+    const plays = new Map(), pauses = new Map(), mediaState = new WeakMap()
+    Object.defineProperty(dom.window.HTMLMediaElement.prototype, "paused", {
+      configurable: true,
+      get() { return mediaState.get(this) !== true },
+    })
+    dom.window.HTMLMediaElement.prototype.play = function () {
+      mediaState.set(this, true)
+      plays.set(this, (plays.get(this) ?? 0) + 1)
+      this.dispatchEvent(new dom.window.Event("play"))
+      return Promise.resolve()
+    }
+    dom.window.HTMLMediaElement.prototype.pause = function () {
+      mediaState.set(this, false)
+      pauses.set(this, (pauses.get(this) ?? 0) + 1)
+      this.dispatchEvent(new dom.window.Event("pause"))
+    }
     function Feed({ autoplay = true }) {
       const [audio, setAudio] = useState({ muted: true, volume: 1 })
       return React.createElement(React.Fragment, null,
@@ -49,6 +62,22 @@ test("clip sound and volume survive switching videos, and hidden clips stop", as
     assert.ok(plays.get(videos[1]) > 0)
     assert.equal(videos[1].volume, 0.35)
     assert.equal(videos[1].muted, false)
+
+    const backgrounds = [...document.querySelectorAll("video[aria-hidden]")]
+    await act(async () => videos[1].click())
+    assert.equal(videos[1].paused, true)
+    assert.equal(backgrounds[1].paused, true, "blur pauses with the foreground clip")
+    await act(async () => videos[1].click())
+    assert.equal(backgrounds[1].paused, false, "blur resumes with the foreground clip")
+
+    Object.defineProperty(videos[1], "duration", { configurable: true, value: 10 })
+    await act(async () => videos[1].dispatchEvent(new dom.window.Event("loadedmetadata")))
+    const bar = [...document.querySelectorAll('[role="slider"]')][1]
+    bar.getBoundingClientRect = () => ({ left: 0, width: 100, top: 0, height: 12, right: 100, bottom: 12 })
+    await act(async () => bar.dispatchEvent(new dom.window.MouseEvent("pointerdown", { bubbles: true, clientX: 75 })))
+    assert.ok(Math.abs(videos[1].currentTime - 7.5) < 0.01, "clip scrub seeks the foreground video")
+    assert.ok(Math.abs(backgrounds[1].currentTime - 7.5) < 0.01, "blur follows clip seeking")
+
     await act(async () => button.click())
     assert.ok(videos.every(video => video.muted))
     await act(async () => button.click())

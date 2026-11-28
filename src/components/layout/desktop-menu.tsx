@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from "rea
 import Link from "next/link"
 import { ChevronDown, PenSquare, ArrowUpRight } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Logo } from "@/components/logo"
 import { useMe } from "@/lib/viewer-store"
 import { useUnreadCounts } from "@/hooks/useUnreadCounts"
 import { usePathname } from "next/navigation"
@@ -53,9 +52,11 @@ export function DesktopMenu() {
   const me = useMe(), pathname = usePathname(), t = useT(), unread = useUnreadCounts(pathname)
   const items = withBadges(withMyProfile(navItems,me.username),unread)
   return <div className="hidden lg:block desktop-navigation">
-    <Popover open={open} onOpenChange={changeOpen}>
-      <PopoverTrigger ref={trigger} aria-label="Меню Lumyn" onPointerEnter={enterTrigger} onPointerLeave={leaveHover} onPointerDown={() => { clearTimers(); openedByHover.current = false }} onKeyDown={() => { clearTimers(); openedByHover.current = false }} className="group inline-flex h-10 items-center gap-3 rounded-xl px-2 outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring" data-desktop-menu-trigger>
-        <Logo /><ChevronDown aria-hidden className={cn("size-3.5 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",open&&"rotate-180")} />
+    <div className="flex items-center gap-0.5">
+      <span aria-hidden className="h-4 w-px bg-foreground/10" />
+      <Popover open={open} onOpenChange={changeOpen}>
+      <PopoverTrigger ref={trigger} aria-label="Меню Lumyn" onPointerEnter={enterTrigger} onPointerLeave={leaveHover} onPointerDown={() => { clearTimers(); openedByHover.current = false }} onKeyDown={() => { clearTimers(); openedByHover.current = false }} className="group inline-flex size-10 items-center justify-center rounded-xl outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-foreground/7 aria-expanded:text-foreground" data-desktop-menu-trigger>
+        <ChevronDown aria-hidden className={cn("size-3.5 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",open&&"rotate-180")} />
       </PopoverTrigger>
       <PopoverContent ref={content} align="start" sideOffset={14} onPointerEnter={clearTimers} onPointerLeave={leaveHover} onOpenAutoFocus={event => { if (openedByHover.current) event.preventDefault() }} onCloseAutoFocus={event => { if (skipRestoreFocus.current) { event.preventDefault(); skipRestoreFocus.current = false } }} className="lumyn-mega-menu max-h-(--radix-popover-content-available-height) w-[660px] max-w-[calc(100vw-32px)] gap-0 overflow-x-hidden overflow-y-auto overscroll-contain rounded-3xl border border-white/10 p-0 shadow-2xl" aria-label="Розділи Lumyn" onClick={event=>{if((event.target as Element).closest("a[href]"))changeOpen(false)}}>
         <nav aria-label={t("nav.mainAria")} className="grid grid-cols-2">
@@ -69,7 +70,8 @@ export function DesktopMenu() {
         </nav>
         <div className="desktop-only items-center justify-end border-t border-foreground/10 bg-foreground/[0.025] px-7 py-4 text-xs text-muted-foreground">Довідка · F1</div>
       </PopoverContent>
-    </Popover>
+      </Popover>
+    </div>
   </div>
 }
 

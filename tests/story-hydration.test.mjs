@@ -24,6 +24,10 @@ test("story avatar and add controls hydrate without HTML repair or React #418", 
       const container = document.getElementById("root")
       assert.equal(container.querySelectorAll(":scope > div > button").length, 2)
       assert.equal(container.querySelectorAll("button button").length, 0)
+      const addStory = container.querySelectorAll(":scope > div > button")[1]
+      assert.match(addStory.className, /border-foreground/)
+      assert.match(addStory.className, /bg-background/)
+      assert.doesNotMatch(addStory.className, /group-hover:scale|transition-transform/)
       const errors = []
       let root
       await act(async () => { root = hydrateRoot(container, element, { onRecoverableError(error) { errors.push(error.message) } }) })

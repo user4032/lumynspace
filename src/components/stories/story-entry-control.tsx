@@ -24,7 +24,7 @@ export function StoryEntryControl({ children, hasStory, storyCount, onOpen, onCr
       type="button"
       aria-label="Додати історію"
       onClick={onCreate}
-      className="absolute -right-0.5 -bottom-0.5 grid size-[15px] place-items-center rounded-full border-2 border-background bg-brand text-brand-foreground shadow-[0_0_0_4px_color-mix(in_oklab,var(--brand)_12%,transparent)] transition-transform group-hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="absolute -right-0.5 -bottom-0.5 grid size-[15px] place-items-center rounded-full border-2 border-foreground bg-background text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     ><Plus className="size-2.5" strokeWidth={3.5} /></button>
   </div>
 }

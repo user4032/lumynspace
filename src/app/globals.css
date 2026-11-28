@@ -811,7 +811,7 @@ html[data-lumyn-desktop] [data-desktop-hide] { display: none !important }
 html[data-lumyn-desktop] .desktop-navigation { display: block }
 html[data-lumyn-desktop] [data-app-header] > div { height: var(--desktop-bar-height); gap: 12px }
 html[data-lumyn-desktop] [data-app-header] > div > div:nth-child(2) { min-width: 0 }
-html[data-lumyn-desktop] [data-app-header] a[aria-label][href="/"],
+html[data-lumyn-desktop] [data-app-header] a[aria-label][href="/"]:not([data-desktop-home]),
 html[data-lumyn-desktop] .mobile-sidebar-trigger,
 html[data-lumyn-desktop] [data-app-header] a[href="/?compose=1"] { display: none }
 html[data-lumyn-desktop] .desktop-glass { background:color-mix(in srgb,var(--card) 86%,transparent); -webkit-backdrop-filter:var(--lumyn-glass-filter); backdrop-filter:var(--lumyn-glass-filter); border-bottom:1px solid color-mix(in srgb,var(--foreground) 8%,transparent); box-shadow:inset 0 1px 0 color-mix(in srgb,var(--foreground) 9%,transparent); app-region:drag }

@@ -39,11 +39,11 @@ function AuthenticatedHeader() {
       <div className="relative flex h-14 items-center gap-3 px-4">
         <div className="flex shrink-0 items-center gap-2.5">
           <SidebarToggle openLabel={t("nav.openMenu")} closeLabel={t("nav.closeMenu")} />
+          <Link href="/" data-desktop-home aria-label={t("nav.openHome")} className="hidden h-10 items-center rounded-xl px-2.5 leading-none outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring md:inline-flex">
+            <Logo />
+          </Link>
           <DesktopMenu />
           <DesktopHistoryButtons/>
-          <Link href="/" aria-label={t("nav.openHome")} className="hidden items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring md:inline-flex lg:hidden">
-            <Logo className="max-[400px]:[&>span]:hidden" />
-          </Link>
           {isMockMode && (
             <Tooltip>
               <TooltipTrigger asChild>
