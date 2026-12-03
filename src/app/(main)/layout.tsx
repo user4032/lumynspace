@@ -12,7 +12,7 @@ import { SidebarProvider } from "@/components/layout/sidebar-controls"
 import { CalmLayout } from "@/components/calm-controls"
 import { ContentShell } from "@/components/layout/content-shell"
 import { cookies } from "next/headers"
-import { parseSidebarPreference, SIDEBAR_COOKIE } from "@/lib/sidebar-preference"
+import { parseSidebarPreference, SIDEBAR_COOKIE, parseNavigationMode, NAVIGATION_COOKIE } from "@/lib/sidebar-preference"
 import { ChatOutboxProvider } from "@/components/chat/chat-outbox-provider"
 import { currentUser } from "@/lib/mock-data"
 import { LiveNotificationToasts } from "@/components/layout/live-notification-toasts"
@@ -28,12 +28,14 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
 }
 
 async function SessionShell({ children }: { children: React.ReactNode }) {
-  const initialOpen = parseSidebarPreference((await cookies()).get(SIDEBAR_COOKIE)?.value)
+  const preferences = await cookies()
+  const initialOpen = parseSidebarPreference(preferences.get(SIDEBAR_COOKIE)?.value)
+  const initialNavigationMode = parseNavigationMode(preferences.get(NAVIGATION_COOKIE)?.value)
   const client = await getSupabaseServerClient()
   const claims = client ? await client.auth.getClaims() : null
   const guest = !isMockMode && !claims?.data?.claims?.sub
   return (
-    <SidebarProvider initialOpen={initialOpen}>
+    <SidebarProvider initialOpen={initialOpen} initialNavigationMode={initialNavigationMode}>
       <CalmLayout>
         {!guest && <><ViewerSync /><PushSetup /></>}
         <Header guest={guest} />

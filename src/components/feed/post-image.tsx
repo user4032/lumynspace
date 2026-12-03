@@ -23,7 +23,7 @@ export function PostImage({
       width={width}
       height={height}
       sizes="(max-width: 768px) 100vw, 680px"
-      className="max-h-[80vh] w-full object-contain bg-black/5 transition-transform duration-500 ease-out hover:scale-[1.01]"
+      className="max-h-[80vh] w-full object-contain bg-black/5"
     />
   )
 }

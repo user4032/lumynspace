@@ -1,6 +1,7 @@
 "use client"
 
 import { CalmSettings } from "@/components/calm-controls"
+import { DesktopNavigationSettings } from "@/components/settings/desktop-navigation-settings"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Hint } from "@/components/ui/tooltip"
 
@@ -382,6 +383,8 @@ export function SettingsView() {
           })}
         </CardContent>
       </Card>
+
+      <DesktopNavigationSettings />
 
       <Card id="language" className="scroll-mt-20 gap-0 py-0">
         <CardHeader className="pt-5">

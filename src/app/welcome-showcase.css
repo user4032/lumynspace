@@ -146,3 +146,38 @@
   .welcome-faq summary { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .welcome-jumps a,.welcome-story-link,.welcome-scene-switch button,.welcome-compare-switch button,.welcome-faq summary svg { transition: none; } }
+
+/* A photo from the feed anchors the introduction. */
+.welcome-page .welcome-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  align-items: center;
+  column-gap: clamp(32px, 5vw, 80px);
+  max-width: 1440px;
+  padding: clamp(32px, 4vw, 64px) clamp(24px, 5vw, 80px) 0;
+}
+.welcome-hero .welcome-intro { margin: 0; text-align: left; }
+.welcome-hero .welcome-intro h1 { font-size: clamp(58px, 6.7vw, 98px); line-height: .99; letter-spacing: -.062em; text-wrap: initial; }
+.welcome-hero .welcome-description { max-width: 440px; margin-left: 0; }
+.welcome-hero .welcome-actions { justify-content: flex-start; }
+.welcome-hero .welcome-availability { display: flex; align-items: center; gap: 9px; }
+.welcome-hero .welcome-availability::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #cb925c; }
+.welcome-moment { position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 1.05; border-radius: 22px; background: #282420; color: white; }
+.welcome-moment img { object-fit: cover; object-position: 58% center; }
+.welcome-moment::after { content: ""; position: absolute; inset: 30% 0 0; background: linear-gradient(transparent, rgb(0 0 0 / .86)); pointer-events: none; }
+.welcome-moment figcaption { position: absolute; z-index: 1; inset: auto 0 0; padding: clamp(20px, 3vw, 42px); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; }
+.welcome-moment figcaption span { margin-left: 7px; }
+.welcome-moment figcaption div > span { opacity: .7; font-size: 13px; }
+.welcome-moment figcaption p { grid-column: 1 / -1; max-width: 37ch; font-size: clamp(17px, 1.5vw, 23px); line-height: 1.32; }
+.welcome-hero > :is(.welcome-jumps,.welcome-preview) { grid-column: 1 / -1; }
+.welcome-hero .welcome-jumps { width: 100%; justify-content: flex-start; border-block: 1px solid var(--welcome-edge); padding-block: 8px; margin-top: 36px; }
+.welcome-hero .welcome-preview { margin-top: 38px; }
+@media (max-width: 760px) {
+  .welcome-page .welcome-hero { grid-template-columns: minmax(0, 1fr); padding: 32px 18px 0; }
+  .welcome-hero .welcome-intro h1 { margin-top: 16px; font-size: clamp(46px, 10.9vw, 70px); }
+  .welcome-hero .welcome-description { margin-top: 16px; line-height: 1.5; }
+  .welcome-hero .welcome-actions { flex-direction: row; margin-top: 20px; gap: 8px; }
+  .welcome-hero .welcome-actions > a { width: auto; font-size: 14px; padding-inline: 16px; }
+  .welcome-moment { margin-top: 26px; aspect-ratio: 1.24; border-radius: 16px; }
+  .welcome-hero .welcome-jumps { margin-top: 20px; }
+}

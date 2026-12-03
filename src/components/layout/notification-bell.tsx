@@ -48,6 +48,15 @@ export function NotificationBell() {
   const [error, setError] = useState(false)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const loadingRef = useRef(false)
+  const openedByHover = useRef(false)
+
+  function openPreview(hover: boolean) {
+    keepOpen()
+    if (open) return
+    openedByHover.current = hover
+    setOpen(true)
+    loadRecent()
+  }
 
   function loadRecent() {
     if (isMockMode || loadingRef.current) return
@@ -84,9 +93,9 @@ export function NotificationBell() {
           href="/notifications"
           aria-label={label}
           aria-expanded={open}
-          onPointerEnter={() => { keepOpen(); setOpen(true); loadRecent() }}
+          onPointerEnter={event => { if (event.pointerType !== "touch") openPreview(true) }}
           onPointerLeave={delayClose}
-          onFocus={() => { keepOpen(); setOpen(true); loadRecent() }}
+          onKeyDown={event => { if (event.key === "ArrowDown") { event.preventDefault(); openPreview(false) } }}
           className="relative inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Bell className="size-4" />
@@ -105,10 +114,12 @@ export function NotificationBell() {
         onPointerEnter={keepOpen}
         onPointerLeave={delayClose}
         onFocusCapture={keepOpen}
+        onOpenAutoFocus={event => { if (openedByHover.current) event.preventDefault() }}
+        onCloseAutoFocus={event => { if (openedByHover.current) event.preventDefault() }}
       >
         <div className="flex items-center justify-between border-b px-3 py-2.5">
           <h2 className="text-sm font-semibold">{t("activity.title")}</h2>
-          <Link href="/notifications" className="text-xs font-medium text-brand hover:underline">
+          <Link href="/notifications" onClick={() => setOpen(false)} className="text-xs font-medium text-brand hover:underline">
             {t("notifications.showAll")}
           </Link>
         </div>
@@ -123,6 +134,7 @@ export function NotificationBell() {
                 <Link
                   href={notificationHref(item)}
                   onClick={() => {
+                    setOpen(false)
                     if (item.read) return
                     void markNotificationsRead([item.id]).then(result => {
                       if (result.ok) void refreshUnread()

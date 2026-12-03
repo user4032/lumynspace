@@ -95,7 +95,7 @@ export function PostMediaView({ post }: { post: Post }) {
 export function QuotedPost({ quote }: { quote: NonNullable<Post["quote"]> }) {
   const router=useRouter()
   const now = useNow()
-  const { locale, t } = useI18n()
+  const { locale } = useI18n()
   const image = quote.media.find((media) => media.type === "image")
   return (
     <div
@@ -111,9 +111,11 @@ export function QuotedPost({ quote }: { quote: NonNullable<Post["quote"]> }) {
         <span className="truncate text-muted-foreground">@{quote.author.username}</span>
         <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{now ? timeAgo(quote.createdAt, now, locale) : ""}</span>
       </span>
-      <span className="mt-1 block line-clamp-6 text-sm leading-snug whitespace-pre-wrap text-foreground/80">
-        {quote.content ? <RichText text={quote.content}/> : t("post.mediaPost")}
-      </span>
+      {quote.content?.trim() && (
+        <span className="mt-1 block line-clamp-6 text-sm leading-snug whitespace-pre-wrap text-foreground/80">
+          <RichText text={quote.content}/>
+        </span>
+      )}
       {image?.type === "image" && (
         <Image
           src={image.url}

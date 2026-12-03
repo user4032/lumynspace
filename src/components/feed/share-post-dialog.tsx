@@ -85,7 +85,7 @@ export function SharePostDialog({ post, onClose }: { post: Post; onClose: () => 
   )
   const ready = !!owner && owner === me.id && !pending
   return <Dialog open onOpenChange={open => { if (!open && !pending) onClose() }}><DialogContent className="flex max-h-[85dvh] flex-col sm:max-w-md" showCloseButton={!pending} onClick={event => event.stopPropagation()}>
-    <DialogHeader><DialogTitle>Надіслати допис</DialogTitle><DialogDescription>Виберіть друга. Доступ до допису залежатиме від його аудиторії.</DialogDescription></DialogHeader>
+    <DialogHeader><DialogTitle>Надіслати допис</DialogTitle><DialogDescription>Виберіть одного або кількох друзів. Доступ до допису залежатиме від його аудиторії.</DialogDescription></DialogHeader>
     <label className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-muted/50 px-3"><Search className="size-4 opacity-60" /><input aria-label="Знайти друга" placeholder="Ім’я або нік" value={query} disabled={!ready} onChange={event => { setQuery(event.target.value); setPeople([]); setLoading(true); setError("") }} className="min-w-0 flex-1 bg-transparent text-base outline-none sm:text-sm" /></label>
     <textarea aria-label="Коментар до допису" placeholder="Додати повідомлення…" maxLength={1000} rows={2} disabled={!ready} value={comment} onChange={event => setComment(event.target.value)} className="shrink-0 resize-none rounded-xl bg-muted/30 p-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm" />
     {selectedPeople.length > 0 && <div className="flex shrink-0 flex-wrap gap-1.5" aria-label={`Обрано друзів: ${selectedPeople.length}`}>
@@ -103,7 +103,7 @@ export function SharePostDialog({ post, onClose }: { post: Post; onClose: () => 
       {!loading && !people.length && <p className="p-3 text-sm text-muted-foreground">{query ? "Нічого не знайдено" : "Знайдіть друга за ім’ям або ніком"}</p>}
       {owner === me.id && people.map(person => {
         const selected = selectedPeople.some(item => item.id === person.id)
-        return <button key={person.id} type="button" aria-pressed={selected} disabled={!ready} onClick={() => togglePerson(person)} className="flex min-h-14 w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-muted disabled:opacity-60"><UserAvatar user={person} size="md" /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{person.name}</span><span className="block truncate text-xs text-muted-foreground">@{person.username}</span></span>{selected ? <Check className="size-4 text-brand" /> : <Send className="size-4 text-muted-foreground" />}</button>
+        return <button key={person.id} type="button" aria-pressed={selected} disabled={!ready} onClick={() => togglePerson(person)} className="flex min-h-14 w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-muted disabled:opacity-60"><UserAvatar user={person} size="md" /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{person.name}</span><span className="block truncate text-xs text-muted-foreground">@{person.username}</span></span><span aria-hidden className={selected ? "grid size-5 place-items-center rounded-md bg-foreground text-background" : "size-5 rounded-md border border-muted-foreground"}>{selected && <Check className="size-4" />}</span></button>
       })}
     </div>
     <Button className="w-full shrink-0" disabled={!ready || !selectedPeople.length} onClick={() => void sendTo(selectedPeople.map(person => person.id))}>

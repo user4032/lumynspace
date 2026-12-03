@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Denys Ozhykhovskyi — Software Engineering, QA &amp; AI Evaluation</title>
+    <meta name="description" content="Portfolio and resume of Denys Ozhykhovskyi — Software Engineering student, full-stack developer, QA engineer, and AI evaluator.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    colors: {
+                        mira: {
+                            ink: '#111318',
+                            muted: '#5A606E',
+                            surface: '#F5F6F8',
+                            blue: '#007AFF',
+                            blueHover: '#0062CC',
+                            violet: '#6D28D9',
+                        }
+                    },
+                    borderRadius: {
+                        'mira': '24px',
+                        'mira-lg': '32px',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --bg-primary: #FFFFFF;
+            --bg-surface: #F5F6F8;
+            --text-ink: #111318;
+            --text-muted: #5A606E;
+            --accent-blue: #007AFF;
+            --accent-blue-hover: #0062CC;
+            --border-subtle: rgba(17, 19, 24, 0.07);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            max-width: 100%;
+            overflow-x: clip;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--text-ink);
+            background-color: var(--bg-primary);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .mira-display {
+            letter-spacing: -0.038em;
+            line-height: 1.08;
+        }
+
+        .mira-h2 {
+            letter-spacing: -0.032em;
+            line-height: 1.12;
+        }
+
+        .mira-suptitle {
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+        }
+
+        .site-header {
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid transparent;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                background-color 0.25s ease,
+                border-color 0.25s ease,
+                box-shadow 0.25s ease;
+    will-change: transform;
+}
+
+.site-header.is-scrolled {
+    background: rgba(255, 255, 255, 0.94);
+    border-bottom-color: rgba(17, 19, 24, 0.07);
+    box-shadow: 0 8px 24px -12px rgba(17, 19, 24, 0.08);
+}
+
+.site-header.is-scrolled-away {
+    transform: translateY(-100%);
+}
+
+        .ticker-window {
+            display: inline-flex;
+            height: 1.22em;
+            overflow: hidden;
+            vertical-align: bottom;
+            position: relative;
+        }
+
+        .ticker-track {
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .ticker-item {
+            height: 1.22em;
+            line-height: 1.22em;
+            white-space: nowrap;
+            color: #007AFF;
+        }
+
+        .mira-card {
+            background-color: #F5F6F8;
+            border: 1px solid rgba(17, 19, 24, 0.07);
+            border-radius: 24px;
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+        }
+
+        .mira-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 18px 38px -14px rgba(17, 19, 24, 0.08);
+            border-color: rgba(0, 122, 255, 0.22);
+        }
+
+        .mira-gradient-section {
+            background: linear-gradient(135deg, #1E3A8A 0%, #3B5BDB 45%, #6D28D9 100%);
+        }
+
+        .mira-cta-banner {
+            background: linear-gradient(135deg, #2563EB 0%, #4F46E5 50%, #7C3AED 100%);
+        }
+
+        .mira-btn-dark {
+            background-color: #111318;
+            color: #FFFFFF;
+            border-radius: 9999px;
+            transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .mira-btn-dark:hover {
+            background-color: #232732;
+            transform: translateY(-1px);
+            box-shadow: 0 10px 24px -6px rgba(17, 19, 24, 0.28);
+        }
+
+        .mira-btn-blue {
+            background-color: #007AFF;
+            color: #FFFFFF;
+            border-radius: 9999px;
+            transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .mira-btn-blue:hover {
+            background-color: #0062CC;
+            transform: translateY(-1px);
+            box-shadow: 0 12px 26px -6px rgba(0, 122, 255, 0.42);
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .reveal.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .faq-answer {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .faq-item[data-open="true"] .faq-answer {
+            grid-template-rows: 1fr;
+        }
+
+        .faq-answer-inner {
+            overflow: hidden;
+        }
+
+        .faq-icon-plus {
+            transition: transform 0.28s ease, opacity 0.2s ease;
+        }
+
+        .faq-item[data-open="true"] .faq-icon-plus {
+            transform: rotate(90deg);
+            opacity: 0;
+        }
+
+        .faq-icon-minus {
+            transition: transform 0.28s ease, opacity 0.2s ease;
+            opacity: 0;
+            transform: rotate(-90deg);
+        }
+
+        .faq-item[data-open="true"] .faq-icon-minus {
+            opacity: 1;
+            transform: rotate(0deg);
+        }
+
+        .skill-chip {
+            transition: all 0.2s ease;
+        }
+
+        .skill-chip.is-highlighted {
+            background-color: #007AFF;
+            color: #FFFFFF;
+            border-color: #007AFF;
+            box-shadow: 0 4px 12px rgba(0, 122, 255, 0.25);
+        }
+
+        #copy-toast {
+            transform: translateY(120%);
+            opacity: 0;
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+        }
+
+        #copy-toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        @media print {
+            @page {
+                margin: 12mm;
+                size: A4;
+            }
+
+            body {
+                background: #FFFFFF !important;
+                color: #111318 !important;
+                font-size: 11pt !important;
+            }
+
+            header,
+            .no-print,
+            #copy-toast,
+            #mobile-menu,
+            .mira-cta-banner,
+            .ticker-window {
+                display: none !important;
+            }
+
+            .print-only-role {
+                display: inline !important;
+            }
+
+            .reveal {
+                opacity: 1 !important;
+                transform: none !important;
+            }
+
+            section {
+                padding-top: 14px !important;
+                padding-bottom: 14px !important;
+                page-break-inside: avoid;
+            }
+
+            .mira-gradient-section {
+                background: #F5F6F8 !important;
+                color: #111318 !important;
+                border: 1px solid #E2E5EC !important;
+                border-radius: 16px !important;
+            }
+
+            .mira-gradient-section h2,
+            .mira-gradient-section p,
+            .mira-gradient-section span,
+            .mira-gradient-section li,
+            .mira-gradient-section h3 {
+                color: #111318 !important;
+            }
+
+            .project-card {
+                display: block !important;
+                background: #FFFFFF !important;
+                border: 1px solid #DCDFE6 !important;
+                margin-bottom: 10px !important;
+                box-shadow: none !important;
+            }
+
+            .faq-answer {
+                grid-template-rows: 1fr !important;
+            }
+
+            a {
+                text-decoration: none !important;
+                color: #111318 !important;
+            }
+        }
+
+        .project-preview {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+.project-preview__inner {
+    overflow: hidden;
+}
+
+/* Розкриття при наведенні або коли вибрана конкретна вкладка проєкту */
+.project-card:hover .project-preview,
+.project-card.is-expanded .project-preview {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+
+/* Коли відкрито конкретний проєкт через таб, робимо картку ширшою та прев'ю вищим */
+#projects-grid.is-single-project {
+    grid-template-columns: minmax(0, 760px);
+    justify-content: center;
+}
+
+.project-card.is-expanded .project-preview img {
+    height: 360px;
+}
+
+    </style>
+</head>
+<body class="pt-16 sm:pt-[72px] bg-white text-[#111318] selection:bg-[#007AFF]/15 selection:text-[#007AFF]">
+
+    <header class="site-header sticky top-0 z-50 w-full" data-hide-on-scroll>
+        <div class="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-4">
+            <a href="#top" class="flex items-center gap-2.5 group focus:outline-none" aria-label="Denys Ozhykhovskyi Home">
+                <span class="font-extrabold text-xl tracking-[-0.04em] text-[#111318]">Denys<span class="text-[#007AFF]">.</span></span>
+            </a>
+
+            <nav class="hidden lg:flex items-center gap-7 text-[15px] font-medium text-[#5A606E]" aria-label="Main Navigation">
+                <a href="#summary" class="hover:text-[#111318] transition-colors py-1">Summary</a>
+                <a href="#competencies" class="hover:text-[#111318] transition-colors py-1">Stack &amp; Skills</a>
+                <a href="#experience" class="hover:text-[#111318] transition-colors py-1">Projects</a>
+                <a href="#background" class="hover:text-[#111318] transition-colors py-1">Education</a>
+                <a href="#faq" class="hover:text-[#111318] transition-colors py-1">FAQ</a>
+            </nav>
+
+            <div class="flex items-center gap-2 sm:gap-2.5">
+                <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F5F6F8] border border-[#111318]/[0.07] text-xs font-semibold text-[#5A606E]" title="Languages: Ukrainian, English">
+                    <svg class="w-3.5 h-3.5 text-[#007AFF]" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.6"/>
+                        <path d="M2.5 10h15M10 2.5c1.95 2.05 2.9 4.55 2.9 7.5s-.95 5.45-2.9 7.5c-1.95-2.05-2.9-4.55-2.9-7.5S8.05 4.55 10 2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                    </svg>
+                    UA • EN
+                </span>
+
+                <button type="button" onclick="window.print()" class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#F5F6F8] hover:bg-[#EAECEF] border border-[#111318]/[0.07] text-xs font-semibold text-[#111318] transition-colors cursor-pointer" title="Print or Save as PDF">
+                    <svg class="w-3.5 h-3.5 text-[#5A606E]" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 7V3h8v4M6 14H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2"/>
+                        <rect x="6" y="12" width="8" height="5" rx="1"/>
+                    </svg>
+                    PDF
+                </button>
+
+                <a href="https://t.me/d4nys" target="_blank" rel="noopener noreferrer" class="mira-btn-dark inline-flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold">
+                    <span>Message @d4nys</span>
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M13 6L19.6784 12L13 18"/>
+                        <path d="M19 12H4"/>
+                    </svg>
+                </a>
+
+                <button type="button" id="burger-btn" aria-expanded="false" aria-controls="mobile-menu" aria-label="Toggle Menu" class="lg:hidden p-2 rounded-full hover:bg-[#F5F6F8] text-[#111318] transition-colors">
+                    <svg id="burger-icon" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M4.8 9H19.2"/>
+                        <path d="M4.8 15H19.2"/>
+                    </svg>
+                    <svg id="close-icon" class="w-6 h-6 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M7 7L17 17M17 7L7 17"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div id="mobile-menu" class="hidden lg:hidden bg-white border-b border-[#111318]/[0.08] px-4 pt-2 pb-5">
+            <nav class="flex flex-col gap-1 text-base font-medium text-[#111318]">
+                <a href="#summary" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-[#F5F6F8]">Summary</a>
+                <a href="#competencies" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-[#F5F6F8]">Stack &amp; Skills</a>
+                <a href="#experience" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-[#F5F6F8]">Projects</a>
+                <a href="#background" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-[#F5F6F8]">Education</a>
+                <a href="#faq" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-[#F5F6F8]">FAQ</a>
+            </nav>
+            <div class="mt-3 pt-3 border-t border-[#111318]/[0.07] flex items-center justify-between gap-2 px-3">
+                <span class="text-xs font-semibold text-[#5A606E]">UA • EN</span>
+                <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#F5F6F8] text-xs font-semibold text-[#111318]">
+                    Print / Save PDF
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main id="top">
+        <section class="pt-12 pb-16 sm:pt-20 sm:pb-24 px-4 sm:px-6">
+            <div class="max-w-[960px] mx-auto text-center">
+                <div class="mira-suptitle text-[#007AFF] mb-4">
+                    HEY, I'M DENYS OZHYKHOVSKYI.
+                </div>
+
+                <h1 class="mira-display text-[2.5rem] sm:text-[4rem] md:text-[4.75rem] font-extrabold text-[#111318] tracking-[-0.04em]">
+                    Software &amp; QA Builder.
+                </h1>
+
+                <div class="mt-2 sm:mt-3 text-[1.65rem] sm:text-[3rem] md:text-[3.65rem] font-extrabold mira-display text-[#111318] flex flex-wrap items-center justify-center gap-x-2.5 sm:gap-x-3.5">
+                    <span>Hire me to</span>
+                    <span class="ticker-window text-left" aria-live="polite">
+                        <span id="hero-ticker-track" class="ticker-track">
+                            <span class="ticker-item">ship web &amp; messaging apps.</span>
+                            <span class="ticker-item">evaluate AI model outputs.</span>
+                            <span class="ticker-item">hunt bugs &amp; edge cases.</span>
+                            <span class="ticker-item">automate workflow boards.</span>
+                            <span class="ticker-item">build reliable systems.</span>
+                            <span class="ticker-item">ship web &amp; messaging apps.</span>
+                        </span>
+                    </span>
+                    <span class="print-only-role hidden text-[#007AFF]">ship web &amp; messaging apps.</span>
+                </div>
+
+                <p class="mt-6 sm:mt-8 max-w-[680px] mx-auto text-base sm:text-[1.15rem] leading-[1.6] text-[#5A606E] font-normal">
+                    Software Engineering student at Khmelnytskyi Polytechnic Professional College of Lviv Polytechnic National University (2024–2028)[cite: 1]. Independent software developer and QA specialist focused on AI evaluation, bug detection, and infrastructure solutions[cite: 1].
+                </p>
+
+                <div class="mt-8 sm:mt-10 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+                    <a href="https://t.me/d4nys" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 10px; padding: 14px 24px; border-radius: 9999px; background: #007AFF; color: #FFFFFF; font-weight: 600; text-decoration: none; white-space: nowrap;">
+  <div class="button__icon-wrapper">
+  <img loading="lazy" src="https://mira.tg/wp-content/uploads/2026/09/icon-telegram-color-tg-.svg" alt="" class="button__icon" style="filter: brightness(0) invert(1);">
+</div>
+  <span>Message @d4nys</span>
+</a>
+
+                    <button type="button" onclick="copyEmail()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-full bg-[#F5F6F8] hover:bg-[#ECEEF2] border border-[#111318]/[0.08] text-base font-semibold text-[#111318] transition-all cursor-pointer">
+                        <svg class="w-4 h-4 text-[#007AFF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                        </svg>
+                        <span id="email-btn-text">denys@lumyn.space</span>
+                    </button>
+                </div>
+
+                <div class="mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 text-xs sm:text-[13px] font-medium text-[#5A606E]">
+                    <a href="https://github.com/user4032" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#F5F6F8] hover:bg-[#ECEEF2] border border-[#111318]/[0.07] text-[#111318] transition-colors">
+                        <svg class="w-4 h-4 text-[#111318]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+                        </svg>
+                        <span>github.com/user4032</span>
+                    </a>
+
+                    <span class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#F5F6F8] border border-[#111318]/[0.07] text-[#5A606E]">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span>Khmelnytskyi, Ukraine • Open to Remote Roles</span>
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <section id="summary" class="py-12 sm:py-20 px-4 sm:px-6">
+            <div class="max-w-[1200px] mx-auto reveal">
+                <div class="max-w-[720px] mb-10 sm:mb-14">
+                    <h2 class="mira-h2 text-[2rem] sm:text-[3rem] font-extrabold text-[#111318]">
+                        From code to quality.<br>
+                        <span class="text-[#007AFF]">Built for modern products.</span>
+                    </h2>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+                    <article class="mira-card p-6 sm:p-7 flex flex-col justify-between">
+                        <div class="w-full rounded-[18px] bg-white border border-[#111318]/[0.07] p-4 mb-6 shadow-[0_6px_20px_-8px_rgba(17,19,24,0.06)]">
+                            <div class="flex items-center justify-between pb-3 border-b border-[#111318]/[0.06]">
+                                <div class="flex items-center gap-2.5">
+                                    <div>
+                                        <div class="text-xs font-bold text-[#111318]">Full-Stack &amp; Systems</div>
+                                        <div class="text-[11px] text-[#5A606E]">React • Next.js • Node.js • SQL</div>
+                                    </div>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">SHIPPING</span>
+                            </div>
+                            <div class="mt-3 space-y-2">
+                                <div class="flex items-center justify-between text-xs bg-[#F5F6F8] px-3 py-2 rounded-xl">
+                                    <span class="font-medium text-[#111318]">Lumyn Messenger &amp; Social</span>
+                                    <span class="text-[#007AFF] font-semibold">Active ✓</span>
+                                </div>
+                                <div class="flex items-center justify-between text-xs bg-[#F5F6F8] px-3 py-2 rounded-xl">
+                                    <span class="font-medium text-[#111318]">CommitFlow Kanban Board</span>
+                                    <span class="text-[#007AFF] font-semibold">Automated ✓</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 class="text-xl sm:text-[1.35rem] font-bold tracking-[-0.025em] text-[#111318] mb-2.5">
+                                End-to-End Product Execution.
+                            </h3>
+                            <p class="text-[15px] leading-relaxed text-[#5A606E]">
+                                Building web applications, messaging experiences, and automated workflow tools from concept to working software[cite: 1].
+                            </p>
+                        </div>
+                    </article>
+
+                    <article class="mira-card p-6 sm:p-7 flex flex-col justify-between">
+                        <div class="w-full rounded-[18px] bg-white border border-[#111318]/[0.07] p-4 mb-6 shadow-[0_6px_20px_-8px_rgba(17,19,24,0.06)]">
+                            <div class="flex items-center justify-between pb-3 border-b border-[#111318]/[0.06]">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full bg-[#007AFF]"></span>
+                                    <span class="text-xs font-bold text-[#111318]">QA &amp; AI Evaluation</span>
+                                </div>
+                                <span class="text-[11px] font-semibold text-[#5A606E]">Audit Queue</span>
+                            </div>
+                            <div class="mt-3 space-y-2">
+                                <div class="flex items-center justify-between text-xs bg-[#F5F6F8] px-3 py-2 rounded-xl">
+                                    <span class="font-medium text-[#111318]">Regression &amp; Bug Hunt</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">VERIFIED</span>
+                                </div>
+                                <div class="flex items-center justify-between text-xs bg-amber-50/80 border border-amber-200/70 px-3 py-2 rounded-xl">
+                                    <span class="font-medium text-[#111318]">AI Output Evaluation</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-amber-200/80 text-amber-900 text-[10px] font-bold">SCORED</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 class="text-xl sm:text-[1.35rem] font-bold tracking-[-0.025em] text-[#111318] mb-2.5">
+                                AI Evaluation &amp; Bug Detection.
+                            </h3>
+                            <p class="text-[15px] leading-relaxed text-[#5A606E]">
+                                Practical experience evaluating AI quality, catching edge-case bugs, and validating functional behavior[cite: 1].
+                            </p>
+                        </div>
+                    </article>
+
+                    <article class="mira-card p-6 sm:p-7 flex flex-col justify-between">
+                        <div class="w-full rounded-[18px] bg-white border border-[#111318]/[0.07] p-4 mb-6 shadow-[0_6px_20px_-8px_rgba(17,19,24,0.06)]">
+                            <div class="flex items-center justify-between pb-3 border-b border-[#111318]/[0.06]">
+                                <span class="text-xs font-bold text-[#111318]">Infrastructure &amp; Data</span>
+                                <span class="px-2 py-0.5 rounded-full bg-[#007AFF]/10 text-[#007AFF] text-[10px] font-bold">POSTGRESQL</span>
+                            </div>
+                            <div class="mt-3 space-y-2">
+                                <div class="bg-[#F5F6F8] px-3 py-2 rounded-xl">
+                                    <div class="flex items-center justify-between text-[11px] font-semibold text-[#111318]">
+                                        <span>Automation &amp; Tooling</span>
+                                        <span class="text-[#5A606E]">Ready</span>
+                                    </div>
+                                    <div class="w-full h-1.5 bg-[#111318]/10 rounded-full mt-1.5 overflow-hidden">
+                                        <div class="w-full h-full bg-[#007AFF] rounded-full"></div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between text-[11px] px-1 text-[#5A606E]">
+                                    <span>Remote readiness</span>
+                                    <span class="font-semibold text-[#111318]">Dev • QA • AI →</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 class="text-xl sm:text-[1.35rem] font-bold tracking-[-0.025em] text-[#111318] mb-2.5">
+                                Infrastructure &amp; Automation.
+                            </h3>
+                            <p class="text-[15px] leading-relaxed text-[#5A606E]">
+                                Implementing infrastructure solutions, database schemas with PostgreSQL, and automation tooling[cite: 1].
+                            </p>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section id="competencies" class="py-16 sm:py-24 px-4 sm:px-6 bg-[#F5F6F8] border-y border-[#111318]/[0.06]">
+            <div class="max-w-[1200px] mx-auto reveal">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12">
+                    <div>
+                        <div class="mira-suptitle text-[#007AFF] mb-3">STACK &amp; CAPABILITIES</div>
+                        <h2 class="mira-h2 text-[2rem] sm:text-[2.85rem] font-extrabold text-[#111318]">
+                            Technical stack &amp; engineering focus
+                        </h2>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 no-print" role="group" aria-label="Highlight Stack Areas">
+                        <button type="button" data-skill-filter="all" class="skill-filter-btn px-3.5 py-2 rounded-full text-xs font-semibold bg-[#111318] text-white transition-all cursor-pointer">
+                            All Stack
+                        </button>
+                        <button type="button" data-skill-filter="languages" class="skill-filter-btn px-3.5 py-2 rounded-full text-xs font-semibold bg-white text-[#5A606E] hover:text-[#111318] border border-[#111318]/[0.08] transition-all cursor-pointer">
+                            Languages
+                        </button>
+                        <button type="button" data-skill-filter="web-data" class="skill-filter-btn px-3.5 py-2 rounded-full text-xs font-semibold bg-white text-[#5A606E] hover:text-[#111318] border border-[#111318]/[0.08] transition-all cursor-pointer">
+                            Web &amp; Data
+                        </button>
+                        <button type="button" data-skill-filter="qa-ai" class="skill-filter-btn px-3.5 py-2 rounded-full text-xs font-semibold bg-white text-[#5A606E] hover:text-[#111318] border border-[#111318]/[0.08] transition-all cursor-pointer">
+                            QA, AI &amp; Infra
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="bg-white rounded-[24px] p-6 sm:p-8 border border-[#111318]/[0.07] shadow-[0_8px_24px_-12px_rgba(17,19,24,0.05)]">
+                        <div class="w-11 h-11 rounded-2xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center mb-5">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="16 18 22 12 16 6"/>
+                                <polyline points="8 6 2 12 8 18"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold tracking-[-0.02em] text-[#111318] mb-2">
+                            Programming Languages
+                        </h3>
+                        <p class="text-sm text-[#5A606E] mb-5">
+                            Core languages used across systems, scripting, backend, and frontend work[cite: 1].
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                            <span data-category="languages" class="skill-chip px-3 py-1.5 rounded-full bg-[#F5F6F8] border border-[#111318]/[0.07] text-[13px] font-medium text-[#111318]">C++</span>
+                            <span data-category="languages" class="skill-chip px-3 py-1.5 rounded-full bg-[#F5F6F8] border border-[#111318]/[0.07] text-[13px] font-medium text-[#111318]">C#</span>
+                            <span data-category="languages" class="skill-chip px-3 py-1.5 rounded-full bg-[#F5F6F8] border border-[#111318]/[0.07] text-[13px] font-medium text-[#111318]">TypeScript</span>
+                            <span data-category="languages" class="skill-chip px-3 py-1.5 rounded-full bg-[#F5F6F8] border border-[#111318]/[0.07] text-[13px] font-medium text-[#111318]">JavaScript</span>
+                            <span data-category="languages" class="skill-chip px-3 py-1.5 rounded-full bg-[#F5F6F8] border border-[#111318]/[0.07] text-[13px] font-medium text-[#111318]">Python</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-[24px] p-6 sm:p-8 border border-[#111318]/[0.07] shadow-[0_8px_24px_-12px_rgba(17,19,24,0.05)]">
+                        <div class="w-11 h-11 rounded-2xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center mb-5">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                                <path d="M3 9h18M9 21V9"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold tracking-[-0.02em] text-[#111318] mb-2">
+                            Web &amp; Databases
+                        </h3>
+                        <p class="text-sm text-[#5A606E] mb-5">
+                            Frameworks, runtime environments, and relational storage[cite: 1].
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                            <span data-category="web-data" class="skill-chip px-3 py-1.5 rounded-full bg-[#F5F6F8] border border-[#111318]/[0.07] text-[13px] font-medium text-[#111318]">Node.js</span>
+                            <span data-category="web-data" class="skill-chip px-3 py-1.5 rounded-full bg-[#F5F6F8] border border-[#111318]/[0.07] text-[13px] font-medium text-[#111318]">React</span>
+                            <span data-category="web-data" class="skill-chip px-3 py-1.5 rounded-full bg-[#F5F6F8] border border-[#111318]/[0.07] text-[13px] font-medium text-[#111318]">Next.js</span>
+                            <span data-category="web-data" class="skill-chip px-3 py-1.5 rounded-full bg-[#F5F6F8] border border-[#111318]/[0.07] text-[13px] font-medium text-[#111318]">PostgreSQL</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-[24px] p-6 sm:p-8 border border-[#111318]/[0.07] shadow-[0_8px_24px_-12px_rgba(17,19,24,0.05)]">
+                        <div class="w-11 h-11 rounded-2xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center mb-5">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                <path d="m9 12 2 2 4-4"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold tracking-[-0.02em] text-[#111318] mb-2">
+                            QA, AI &amp; Automation
+                        </h3>
+                        <p class="text-sm text-[#5A606E] mb-5">
+                            Quality assurance, AI evaluation, and workflow automation[cite: 1].
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                            <span data-category="qa-ai" class="skill-chip px-3 py-1.5 rounded-full bg-[#F5F6F8] border border-[#111318]/[0.07] text-[13px] font-medium text-[#111318]">AI Evaluation</span>
+                            <span data-category="qa-ai" class="skill-chip px-3 py-1.5 rounded-full bg-[#F5F6F8] border border-[#111318]/[0.07] text-[13px] font-medium text-[#111318]">Bug Detection &amp; QA</span>
+                            <span data-category="qa-ai" class="skill-chip px-3 py-1.5 rounded-full bg-[#F5F6F8] border border-[#111318]/[0.07] text-[13px] font-medium text-[#111318]">Infrastructure Solutions</span>
+                            <span data-category="qa-ai" class="skill-chip px-3 py-1.5 rounded-full bg-[#F5F6F8] border border-[#111318]/[0.07] text-[13px] font-medium text-[#111318]">Automation Tools</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="experience" class="mira-gradient-section py-16 sm:py-24 px-4 sm:px-6 text-white">
+    <div class="max-w-[1200px] mx-auto reveal">
+        <div class="mira-suptitle text-white/75 mb-3">PROJECTS &amp; EXPERIENCE</div>
+        <h2 class="mira-h2 text-[2rem] sm:text-[3rem] font-extrabold text-white mb-8 sm:mb-10">
+            Active builds &amp; roles.
+        </h2>
+
+        <div class="flex flex-wrap gap-2 sm:gap-2.5 mb-8 sm:mb-10 no-print" role="tablist" aria-label="Project Categories">
+            <button type="button" role="tab" aria-selected="true" data-exp-tab="all" class="exp-tab-btn px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-white text-[#111318] shadow-sm transition-all cursor-pointer">
+                All Items
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-exp-tab="lumyn" class="exp-tab-btn px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/15 transition-all cursor-pointer">
+                Lumyn
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-exp-tab="commitflow" class="exp-tab-btn px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/15 transition-all cursor-pointer">
+                CommitFlow
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-exp-tab="qa-ai" class="exp-tab-btn px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/15 transition-all cursor-pointer">
+                Dev &amp; QA Role
+            </button>
+        </div>
+
+        <div id="projects-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            <!-- LUMYN -->
+            <article data-project-cat="lumyn" class="project-card group bg-white text-[#111318] rounded-[24px] p-6 sm:p-7 flex flex-col justify-between shadow-[0_20px_40px_-15px_rgba(10,15,40,0.35)] transition-all duration-300">
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <span class="px-3 py-1 rounded-full bg-[#007AFF]/10 text-[#007AFF] text-xs font-bold">
+                            Active Project
+                        </span>
+                        <span class="text-xs font-bold text-[#5A606E]">Messenger / Social</span>
+                    </div>
+
+                    <h3 class="mb-4">
+                        <a
+                            aria-label="Lumyn"
+                            href="https://lumyn.space"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex h-8 shrink-0 items-center rounded-md text-[#111318] outline-none transition-colors hover:text-[#007AFF] focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+                        >
+                            <span class="inline-flex items-center gap-2 leading-none">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" class="w-5 h-5 text-[#007AFF] transition-transform duration-200 group-hover:rotate-12" fill="currentColor">
+                                    <path d="M12 1.25C13.03 7.7 16.1 10.93 22.25 12C16.1 13.07 13.03 16.3 12 22.75C10.97 16.3 7.9 13.07 1.75 12C7.9 10.93 10.97 7.7 12 1.25Z"></path>
+                                </svg>
+                                <span class="text-xl leading-none font-extrabold tracking-[-0.025em]">Lumyn</span>
+                            </span>
+                        </a>
+                    </h3>
+
+                    <ul class="space-y-3 text-[14.5px] leading-relaxed text-[#5A606E]">
+                        <li class="flex items-start gap-2.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#007AFF] mt-2 shrink-0"></span>
+                            <span>Social network and messaging application currently in active development.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#007AFF] mt-2 shrink-0"></span>
+                            <span>Built with modern web and backend technologies alongside custom profile avatar frame design templates.</span>
+                        </li>
+                    </ul>
+
+                    <!-- Скріншот Lumyn (розкривається при hover або відкритті табу) -->
+                    <div class="project-preview">
+                        <div class="project-preview__inner">
+                            <div class="mt-5 rounded-2xl overflow-hidden border border-[#111318]/10 bg-[#0B0D12] shadow-inner">
+                                <img src="../../../../refs/lumyn-preview.jpg" alt="Lumyn interface preview" class="w-full h-48 object-cover object-top block transition-transform duration-500 group-hover:scale-[1.03]">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-[#111318]/[0.07] flex items-center justify-between">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F5F6F8] text-xs font-semibold text-[#111318]">
+                        <span class="text-[#007AFF]">✦</span> Messaging &amp; social platform
+                    </span>
+                </div>
+            </article>
+
+            <!-- COMMITFLOW -->
+            <article data-project-cat="commitflow" class="project-card group bg-white text-[#111318] rounded-[24px] p-6 sm:p-7 flex flex-col justify-between shadow-[0_20px_40px_-15px_rgba(10,15,40,0.35)] transition-all duration-300">
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <span class="px-3 py-1 rounded-full bg-[#007AFF]/10 text-[#007AFF] text-xs font-bold">
+                            Active Project
+                        </span>
+                        <span class="text-xs font-bold text-[#5A606E]">Kanban / Workflow</span>
+                    </div>
+
+                    <h3 class="mb-4">
+                        <a class="text-lg sm:text-xl font-semibold tracking-tight text-[#111318] hover:text-[#007AFF] transition-colors shrink-0" href="/" data-discover="true">CommitFlow</a>
+                    </h3>
+
+                    <ul class="space-y-3 text-[14.5px] leading-relaxed text-[#5A606E]">
+                        <li class="flex items-start gap-2.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#007AFF] mt-2 shrink-0"></span>
+                            <span>Automated Kanban board built in the style of Trello for task tracking and workflow organization.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#007AFF] mt-2 shrink-0"></span>
+                            <span>Designed to pair clean visual task cards with automated board actions and structured progress tracking.</span>
+                        </li>
+                    </ul>
+
+                    <!-- Скріншот CommitFlow (розкривається при hover або відкритті табу) -->
+                    <div class="project-preview">
+                        <div class="project-preview__inner">
+                            <div class="mt-5 rounded-2xl overflow-hidden border border-[#111318]/10 bg-[#0B0D12] shadow-inner">
+                                <img src="../../../../refs/commitflow-preview.png" alt="CommitFlow Kanban board preview" class="w-full h-48 object-cover object-top block transition-transform duration-500 group-hover:scale-[1.03]">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-[#111318]/[0.07] flex items-center justify-between">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F5F6F8] text-xs font-semibold text-[#111318]">
+                        <span class="text-[#007AFF]">⚡</span> Automated Kanban board
+                    </span>
+                </div>
+            </article>
+
+            <!-- DEV & QA ROLE -->
+            <article data-project-cat="qa-ai" class="project-card bg-white text-[#111318] rounded-[24px] p-6 sm:p-7 flex flex-col justify-between shadow-[0_20px_40px_-15px_rgba(10,15,40,0.35)]">
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <span class="px-3 py-1 rounded-full bg-[#007AFF]/10 text-[#007AFF] text-xs font-bold">
+                            Independent Experience
+                        </span>
+                        <span class="text-xs font-bold text-[#5A606E]">Dev • QA • AI</span>
+                    </div>
+
+                    <h3 class="text-xl font-extrabold tracking-[-0.025em] text-[#111318] mb-4">
+                        Independent Software Developer &amp; QA
+                    </h3>
+
+                    <ul class="space-y-3 text-[14.5px] leading-relaxed text-[#5A606E]">
+                        <li class="flex items-start gap-2.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#007AFF] mt-2 shrink-0"></span>
+                            <span>Specializing in AI evaluation, bug detection, and implementing infrastructure solutions.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#007AFF] mt-2 shrink-0"></span>
+                            <span>Targeting remote roles in AI, testing, or software development.</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-[#111318]/[0.07] flex items-center justify-between">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F5F6F8] text-xs font-semibold text-[#111318]">
+                        <span class="text-[#007AFF]">✓</span> AI eval, bug hunt &amp; infra
+                    </span>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>
+
+        <section id="background" class="py-16 sm:py-24 px-4 sm:px-6">
+            <div class="max-w-[1200px] mx-auto reveal">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                    <div class="lg:col-span-6">
+                        <div class="bg-[#F5F6F8] rounded-[28px] p-5 sm:p-7 border border-[#111318]/[0.07]">
+                            <div class="bg-white rounded-[20px] p-4 sm:p-5 border border-[#111318]/[0.06] shadow-[0_10px_30px_-12px_rgba(17,19,24,0.08)]">
+                                <div class="flex items-center justify-between pb-3.5 border-b border-[#111318]/[0.07]">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-[#007AFF] to-[#6D28D9] text-white flex items-center justify-center font-extrabold text-sm">
+                                            DO
+                                        </div>
+                                        <div>
+                                            <div class="text-sm font-bold text-[#111318] flex items-center gap-1.5">
+                                                <span>Workflow Snapshot</span>
+                                            </div>
+                                            <div class="text-xs text-[#5A606E]">Lumyn • CommitFlow • QA &amp; AI</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" id="toggle-case-btn" class="no-print px-3 py-1.5 rounded-full bg-[#F5F6F8] hover:bg-[#EAECEF] text-xs font-semibold text-[#007AFF] transition-colors cursor-pointer">
+                                        Switch View ↻
+                                    </button>
+                                </div>
+
+                                <div id="moderation-sim-body" class="mt-4 space-y-3.5 text-sm">
+                                    <div class="bg-[#F5F6F8] rounded-2xl rounded-tl-sm p-3.5 max-w-[92%]">
+                                        <div class="text-[11px] font-bold text-[#007AFF] mb-1">Build Track • Lumyn &amp; CommitFlow</div>
+                                        <p class="text-[#111318] font-medium">
+                                            Active development on <span class="font-bold">Lumyn</span> (social/messenger) and <span class="font-bold">CommitFlow</span> (automated Kanban board)[cite: 1].
+                                        </p>
+                                    </div>
+
+                                    <div class="bg-[#007AFF] text-white rounded-2xl rounded-tr-sm p-4 ml-auto max-w-[94%] shadow-sm">
+                                        <div class="flex items-center justify-between text-[11px] text-white/80 font-semibold mb-1.5">
+                                            <span>Denys Ozhykhovskyi</span>
+                                            <span>Software Engineering</span>
+                                        </div>
+                                        <ul class="space-y-1.5 text-[13px] leading-snug">
+                                            <li>• <strong>Stack:</strong> C++, C#, TypeScript, JavaScript, Python, Node.js, React, Next.js, PostgreSQL[cite: 1].</li>
+                                            <li>• <strong>Focus:</strong> AI evaluation, bug detection, and infrastructure solutions[cite: 1].</li>
+                                            <li>• <strong>Target:</strong> Remote positions in AI, testing, or development[cite: 1].</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-6">
+                        <div class="mira-suptitle text-[#007AFF] mb-3">EDUCATION &amp; TARGET</div>
+                        <h2 class="mira-h2 text-[2rem] sm:text-[2.75rem] font-extrabold text-[#111318] mb-6">
+                            Education &amp; Remote Focus.
+                        </h2>
+
+                        <div class="bg-[#F5F6F8] rounded-[22px] p-5 sm:p-6 border border-[#111318]/[0.07] mb-6">
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <span class="inline-block px-2.5 py-1 rounded-full bg-white text-[#007AFF] text-xs font-bold border border-[#111318]/[0.06] mb-2.5">
+                                        2024 – 2028[cite: 1]
+                                    </span>
+                                    <h3 class="text-base sm:text-lg font-bold text-[#111318] leading-snug">
+                                        Khmelnytskyi Polytechnic Professional College of Lviv Polytechnic National University[cite: 1]
+                                    </h3>
+                                    <p class="text-sm font-medium text-[#5A606E] mt-1">
+                                        Software Engineering[cite: 1]
+                                    </p>
+                                </div>
+                                <figure class="relative w-12 h-12 rounded-xl overflow-hidden bg-white border border-[#111318]/[0.07] shrink-0 m-0" aria-hidden="true">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="absolute inset-0 w-full h-full object-cover" preserveAspectRatio="xMidYMid slice">
+        <path fill="#e7e2dc" d="M0 0h128v128H0z"/>
+        <circle cx="40" cy="88" r="24" fill="#788fa5"/>
+        <circle cx="72" cy="56" r="40" fill="#9eb3c8"/>
+        <path fill="#56687a" d="M40 64a24.1 24.1 0 0 0-6.94 1A40 40 0 0 0 63 94.94 24 24 0 0 0 40 64"/>
+    </svg>
+    <img
+        src="https://media.licdn.com/dms/image/v2/D4E0BAQGGLaflCxu6bg/company-logo_100_100/company-logo_100_100/0/1712933059851?e=1796860800&amp;v=beta&amp;t=8U5X_LglS8H9BpFpwfynCMc3dIoKylJ5xP0YY2KHHKM"
+        alt="ХПФК НУ «Львівська політехніка»"
+        class="relative z-10 w-full h-full object-cover block"
+        onerror="this.style.display='none'"
+    >
+</figure>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div class="bg-[#F5F6F8] rounded-[20px] p-4 border border-[#111318]/[0.07]">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="font-bold text-[#111318]">AI &amp; Testing</span>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-[#007AFF]/10 text-[#007AFF] text-xs font-bold">Core</span>
+                                </div>
+                                <p class="text-xs text-[#5A606E]">AI evaluation, bug detection, and quality checks[cite: 1].</p>
+                            </div>
+
+                            <div class="bg-[#F5F6F8] rounded-[20px] p-4 border border-[#111318]/[0.07]">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="font-bold text-[#111318]">Development</span>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-[#007AFF]/10 text-[#007AFF] text-xs font-bold">Core</span>
+                                </div>
+                                <p class="text-xs text-[#5A606E]">Web apps, messaging/social tools, and automation[cite: 1].</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="faq" class="py-16 sm:py-24 px-4 sm:px-6 bg-[#F5F6F8] border-t border-[#111318]/[0.06]">
+            <div class="max-w-[820px] mx-auto reveal">
+                <h2 class="mira-h2 text-[2rem] sm:text-[2.75rem] font-extrabold text-[#111318] mb-8 sm:mb-10">
+                    FAQ
+                </h2>
+
+                <div class="divide-y divide-[#111318]/[0.1] border-y border-[#111318]/[0.1]">
+                    <div class="faq-item py-5 sm:py-6" data-open="true">
+                        <button type="button" class="faq-trigger w-full flex items-center justify-between gap-4 text-left cursor-pointer focus:outline-none" aria-expanded="true">
+                            <h3 class="text-base sm:text-lg font-bold text-[#111318]">
+                                What roles am I targeting for remote work?
+                            </h3>
+                            <span class="relative w-6 h-6 shrink-0 flex items-center justify-center text-[#007AFF]">
+                                <svg class="faq-icon-plus w-6 h-6 absolute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                                    <path d="M12 5v14M5 12h14"/>
+                                </svg>
+                                <svg class="faq-icon-minus w-6 h-6 absolute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                                    <path d="M5 12h14"/>
+                                </svg>
+                            </span>
+                        </button>
+                        <div class="faq-answer">
+                            <div class="faq-answer-inner">
+                                <p class="pt-3.5 text-[15px] leading-relaxed text-[#5A606E]">
+                                    Remote roles in AI evaluation, software testing (QA), or software development[cite: 1].
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="faq-item py-5 sm:py-6" data-open="false">
+                        <button type="button" class="faq-trigger w-full flex items-center justify-between gap-4 text-left cursor-pointer focus:outline-none" aria-expanded="false">
+                            <h3 class="text-base sm:text-lg font-bold text-[#111318]">
+                                What are my main ongoing projects?
+                            </h3>
+                            <span class="relative w-6 h-6 shrink-0 flex items-center justify-center text-[#007AFF]">
+                                <svg class="faq-icon-plus w-6 h-6 absolute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                                    <path d="M12 5v14M5 12h14"/>
+                                </svg>
+                                <svg class="faq-icon-minus w-6 h-6 absolute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                                    <path d="M5 12h14"/>
+                                </svg>
+                            </span>
+                        </button>
+                        <div class="faq-answer">
+                            <div class="faq-answer-inner">
+                                <p class="pt-3.5 text-[15px] leading-relaxed text-[#5A606E]">
+                                    Lumyn (a social network/messenger application) and CommitFlow (an automated Trello-style Kanban board)[cite: 1].
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="faq-item py-5 sm:py-6" data-open="false">
+                        <button type="button" class="faq-trigger w-full flex items-center justify-between gap-4 text-left cursor-pointer focus:outline-none" aria-expanded="false">
+                            <h3 class="text-base sm:text-lg font-bold text-[#111318]">
+                                Where am I studying and what is my timeline?
+                            </h3>
+                            <span class="relative w-6 h-6 shrink-0 flex items-center justify-center text-[#007AFF]">
+                                <svg class="faq-icon-plus w-6 h-6 absolute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                                    <path d="M12 5v14M5 12h14"/>
+                                </svg>
+                                <svg class="faq-icon-minus w-6 h-6 absolute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                                    <path d="M5 12h14"/>
+                                </svg>
+                            </span>
+                        </button>
+                        <div class="faq-answer">
+                            <div class="faq-answer-inner">
+                                <p class="pt-3.5 text-[15px] leading-relaxed text-[#5A606E]">
+                                    Studying Software Engineering (2024–2028) at Khmelnytskyi Polytechnic Professional College of Lviv Polytechnic National University[cite: 1].
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="py-14 sm:py-20 px-4 sm:px-6 bg-white">
+            <div class="max-w-[1200px] mx-auto reveal">
+                <div class="mira-cta-banner rounded-[28px] sm:rounded-[32px] p-8 sm:p-12 md:p-14 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-8 shadow-[0_24px_48px_-16px_rgba(79,70,229,0.45)]">
+                    <div class="max-w-[600px]">
+                        <h2 class="mira-h2 text-[1.9rem] sm:text-[2.75rem] font-extrabold text-white mb-3">
+                            Looking for development, QA, or AI evaluation?
+                        </h2>
+                        <p class="text-base sm:text-lg text-white/85 leading-relaxed">
+                            Open to remote work across development, testing, and AI roles[cite: 1].
+                        </p>
+                    </div>
+
+                    <div class="flex flex-col items-start lg:items-end gap-4 shrink-0">
+                        <div class="flex flex-col sm:flex-row w-full sm:w-auto gap-3">
+                            <a href="https://t.me/d4nys" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-full bg-white text-[#111318] hover:bg-white/95 font-bold text-base shadow-md transition-transform hover:-translate-y-0.5">
+                                <div class="button__icon-wrapper"><img loading="lazy" src="https://mira.tg/wp-content/uploads/2026/09/icon-telegram-color-tg-.svg" alt="" class="button__icon"></div>
+                                <span>Message @d4nys</span>
+                            </a>
+
+                            <button type="button" onclick="copyEmail()" class="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white font-semibold text-base transition-colors cursor-pointer">
+                                <span>Copy denys@lumyn.space</span>
+                            </button>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm font-medium text-white/90">
+                            <span class="inline-flex items-center gap-1.5">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                Remote-ready
+                            </span>
+                            <span class="inline-flex items-center gap-1.5">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                Dev &amp; QA
+                            </span>
+                            <span class="inline-flex items-center gap-1.5">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                AI Evaluation
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="relative overflow-hidden border-t border-[#111318]/[0.07] py-10 sm:py-12 px-4 sm:px-6 bg-white">
+    <img
+        src="../../../../refs/photo_2026-11-24_01-18-33.jpg"
+        alt=""
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 h-full w-full object-cover object-center blur-md scale-110 opacity-35"
+    >
+    <div class="pointer-events-none absolute inset-0 bg-white/70" aria-hidden="true"></div>
+
+    <div class="relative z-10 max-w-[1200px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <div class="flex flex-col gap-2">
+            <div class="flex items-center gap-2.5">
+                <span class="font-extrabold text-base tracking-[-0.03em] text-[#111318]">Denys Ozhykhovskyi</span>
+            </div>
+            <p class="text-xs text-[#5A606E]">
+                Software Engineering • Lumyn &amp; CommitFlow • Khmelnytskyi, Ukraine
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4 sm:gap-6 text-sm font-medium text-[#5A606E]">
+            <a href="https://t.me/d4nys" target="_blank" rel="noopener noreferrer" class="hover:text-[#007AFF] transition-colors">Telegram (@d4nys)</a>
+            <a href="mailto:denys@lumyn.space" class="hover:text-[#007AFF] transition-colors">denys@lumyn.space</a>
+            <a href="https://github.com/user4032" target="_blank" rel="noopener noreferrer" class="hover:text-[#007AFF] transition-colors">GitHub (user4032)</a>
+            <button type="button" onclick="window.print()" class="no-print hover:text-[#111318] transition-colors cursor-pointer">Print / Save PDF</button>
+        </div>
+    </div>
+</footer>
+
+    <div id="copy-toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 bg-[#111318] text-white px-4 py-3 rounded-full shadow-xl flex items-center gap-2.5 text-sm font-semibold">
+        <span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs">✓</span>
+        <span>Copied <strong>denys@lumyn.space</strong> to clipboard</span>
+    </div>
+
+    <script>
+        (function initHeroTicker() {
+            const track = document.getElementById('hero-ticker-track');
+            if (!track) return;
+            const totalItems = 5;
+            let currentIndex = 0;
+
+            setInterval(() => {
+                currentIndex++;
+                track.style.transition = 'transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)';
+                track.style.transform = `translateY(-${currentIndex * 1.22}em)`;
+
+                if (currentIndex === totalItems) {
+                    setTimeout(() => {
+                        track.style.transition = 'none';
+                        currentIndex = 0;
+                        track.style.transform = 'translateY(0)';
+                    }, 680);
+                }
+            }, 2600);
+        })();
+
+        function copyEmail() {
+            const email = 'denys@lumyn.space';
+            const toast = document.getElementById('copy-toast');
+            const btnText = document.getElementById('email-btn-text');
+
+            const textArea = document.createElement('textarea');
+            textArea.value = email;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.select();
+
+            try {
+                document.execCommand('copy');
+            } catch (err) {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(email).catch(() => {});
+                }
+            } finally {
+                document.body.removeChild(textArea);
+            }
+
+            if (btnText) {
+                btnText.textContent = 'Copied! denys@lumyn.space';
+                setTimeout(() => {
+                    btnText.textContent = email;
+                }, 2200);
+            }
+
+            if (toast) {
+                toast.classList.add('show');
+                clearTimeout(window.__toastTimer);
+                window.__toastTimer = setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 2800);
+            }
+        }
+
+        (function initMobileMenu() {
+            const burgerBtn = document.getElementById('burger-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            const burgerIcon = document.getElementById('burger-icon');
+            const closeIcon = document.getElementById('close-icon');
+            const mobileLinks = document.querySelectorAll('.mobile-nav-link');
+
+            if (!burgerBtn || !mobileMenu) return;
+
+            function toggleMenu(forceClose = false) {
+                const isOpen = forceClose ? true : burgerBtn.getAttribute('aria-expanded') === 'true';
+                burgerBtn.setAttribute('aria-expanded', String(!isOpen));
+                mobileMenu.classList.toggle('hidden', isOpen);
+                burgerIcon.classList.toggle('hidden', !isOpen);
+                closeIcon.classList.toggle('hidden', isOpen);
+            }
+
+            burgerBtn.addEventListener('click', () => toggleMenu(false));
+            mobileLinks.forEach(link => {
+                link.addEventListener('click', () => toggleMenu(true));
+            });
+        })();
+
+        (function initSkillFilters() {
+            const filterBtns = document.querySelectorAll('.skill-filter-btn');
+            const chips = document.querySelectorAll('.skill-chip');
+
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const selected = btn.getAttribute('data-skill-filter');
+
+                    filterBtns.forEach(b => {
+                        b.classList.remove('bg-[#111318]', 'text-white');
+                        b.classList.add('bg-white', 'text-[#5A606E]', 'border', 'border-[#111318]/[0.08]');
+                    });
+
+                    btn.classList.remove('bg-white', 'text-[#5A606E]', 'border', 'border-[#111318]/[0.08]');
+                    btn.classList.add('bg-[#111318]', 'text-white');
+
+                    chips.forEach(chip => {
+                        if (selected === 'all') {
+                            chip.classList.remove('is-highlighted');
+                        } else if (chip.getAttribute('data-category') === selected) {
+                            chip.classList.add('is-highlighted');
+                        } else {
+                            chip.classList.remove('is-highlighted');
+                        }
+                    });
+                });
+            });
+        })();
+
+        (function initExperienceTabs() {
+    const tabBtns = document.querySelectorAll('.exp-tab-btn');
+    const projectCards = document.querySelectorAll('.project-card');
+    const grid = document.getElementById('projects-grid');
+
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-exp-tab');
+
+            tabBtns.forEach(b => {
+                b.setAttribute('aria-selected', 'false');
+                b.classList.remove('bg-white', 'text-[#111318]', 'shadow-sm');
+                b.classList.add('bg-white/15', 'text-white', 'border', 'border-white/15');
+            });
+
+            btn.setAttribute('aria-selected', 'true');
+            btn.classList.remove('bg-white/15', 'text-white', 'border', 'border-white/15');
+            btn.classList.add('bg-white', 'text-[#111318]', 'shadow-sm');
+
+            if (grid) {
+                if (target === 'all') {
+                    grid.classList.remove('lg:grid-cols-1', 'max-w-[720px]', 'mx-auto');
+                    grid.classList.add('lg:grid-cols-3');
+                } else {
+                    grid.classList.remove('lg:grid-cols-3');
+                    grid.classList.add('lg:grid-cols-1', 'max-w-[720px]', 'mx-auto');
+                }
+            }
+
+            projectCards.forEach(card => {
+                const isMatch = target === 'all' || card.getAttribute('data-project-cat') === target;
+                card.style.display = isMatch ? 'flex' : 'none';
+                card.classList.toggle('is-expanded', target !== 'all' && isMatch);
+            });
+        });
+    });
+})();
+
+        (function initModerationSim() {
+            const toggleBtn = document.getElementById('toggle-case-btn');
+            const simBody = document.getElementById('moderation-sim-body');
+            if (!toggleBtn || !simBody) return;
+
+            let isAltView = false;
+
+            const primaryHtml = `
+                <div class="bg-[#F5F6F8] rounded-2xl rounded-tl-sm p-3.5 max-w-[92%]">
+                    <div class="text-[11px] font-bold text-[#007AFF] mb-1">Build Track • Lumyn &amp; CommitFlow</div>
+                    <p class="text-[#111318] font-medium">
+                        Active development on <span class="font-bold">Lumyn</span> (social/messenger) and <span class="font-bold">CommitFlow</span> (automated Kanban board)[cite: 1].
+                    </p>
+                </div>
+                <div class="bg-[#007AFF] text-white rounded-2xl rounded-tr-sm p-4 ml-auto max-w-[94%] shadow-sm">
+                    <div class="flex items-center justify-between text-[11px] text-white/80 font-semibold mb-1.5">
+                        <span>Denys Ozhykhovskyi</span>
+                        <span>Software Engineering</span>
+                    </div>
+                    <ul class="space-y-1.5 text-[13px] leading-snug">
+                        <li>• <strong>Stack:</strong> C++, C#, TypeScript, JavaScript, Python, Node.js, React, Next.js, PostgreSQL[cite: 1].</li>
+                        <li>• <strong>Focus:</strong> AI evaluation, bug detection, and infrastructure solutions[cite: 1].</li>
+                        <li>• <strong>Target:</strong> Remote positions in AI, testing, or development[cite: 1].</li>
+                    </ul>
+                </div>
+            `;
+
+            const secondaryHtml = `
+                <div class="bg-[#F5F6F8] rounded-2xl rounded-tl-sm p-3.5 max-w-[92%]">
+                    <div class="text-[11px] font-bold text-[#007AFF] mb-1">Academic &amp; Independent Track</div>
+                    <p class="text-[#111318] font-medium">
+                        Software Engineering (2024–2028) at Khmelnytskyi Polytechnic Professional College of Lviv Polytechnic National University[cite: 1].
+                    </p>
+                </div>
+                <div class="bg-[#111318] text-white rounded-2xl rounded-tr-sm p-4 ml-auto max-w-[94%] shadow-sm">
+                    <div class="flex items-center justify-between text-[11px] text-white/75 font-semibold mb-1.5">
+                        <span>Independent Developer &amp; QA</span>
+                        <span>Remote</span>
+                    </div>
+                    <ul class="space-y-1.5 text-[13px] leading-snug">
+                        <li>• <strong>AI &amp; QA:</strong> Evaluating AI outputs and finding software bugs[cite: 1].</li>
+                        <li>• <strong>Systems:</strong> Implementing infrastructure solutions and automation[cite: 1].</li>
+                        <li>• <strong>Projects:</strong> Lumyn and CommitFlow[cite: 1].</li>
+                    </ul>
+                </div>
+            `;
+
+            toggleBtn.addEventListener('click', () => {
+                isAltView = !isAltView;
+                simBody.innerHTML = isAltView ? secondaryHtml : primaryHtml;
+            });
+        })();
+
+        (function initFaqAccordion() {
+            const faqItems = document.querySelectorAll('.faq-item');
+
+            faqItems.forEach(item => {
+                const trigger = item.querySelector('.faq-trigger');
+                if (!trigger) return;
+
+                trigger.addEventListener('click', () => {
+                    const isOpen = item.getAttribute('data-open') === 'true';
+
+                    faqItems.forEach(other => {
+                        other.setAttribute('data-open', 'false');
+                        const otherBtn = other.querySelector('.faq-trigger');
+                        if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+                    });
+
+                    if (!isOpen) {
+                        item.setAttribute('data-open', 'true');
+                        trigger.setAttribute('aria-expanded', 'true');
+                    }
+                });
+            });
+        })();
+
+        (function initScrollReveal() {
+            const reveals = document.querySelectorAll('.reveal');
+            if (!('IntersectionObserver' in window)) {
+                reveals.forEach(el => el.classList.add('is-visible'));
+                return;
+            }
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.12 });
+
+            reveals.forEach(el => observer.observe(el));
+        })();
+
+        (function initSmartHeader() {
+    const header = document.querySelector('.site-header[data-hide-on-scroll]');
+    const burgerBtn = document.getElementById('burger-btn');
+    if (!header) return;
+
+    let lastScrollY = window.scrollY;
+    let ticking = false;
+
+    function updateHeader() {
+        const currentScrollY = window.scrollY;
+        const isMobileMenuOpen = burgerBtn && burgerBtn.getAttribute('aria-expanded') === 'true';
+
+        if (currentScrollY > 16) {
+            header.classList.add('is-scrolled');
+        } else {
+            header.classList.remove('is-scrolled');
+        }
+
+        if (isMobileMenuOpen || currentScrollY <= 80) {
+            header.classList.remove('is-scrolled-away');
+        } else if (currentScrollY > lastScrollY + 6) {
+            header.classList.add('is-scrolled-away');
+        } else if (currentScrollY < lastScrollY - 4) {
+            header.classList.remove('is-scrolled-away');
+        }
+
+        lastScrollY = currentScrollY;
+        ticking = false;
+    }
+
+    window.addEventListener('scroll', () => {
+        if (!ticking) {
+            window.requestAnimationFrame(updateHeader);
+            ticking = true;
+        }
+    }, { passive: true });
+})();
+    </script>
+</body>
+</html>

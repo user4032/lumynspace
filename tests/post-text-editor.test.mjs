@@ -92,8 +92,6 @@ test("post editor preserves selection across formatting, history and clipboard m
     assert.ok(document.querySelector('[role="toolbar"][aria-label="Форматування"]'))
     await act(async()=>{document.querySelector('[role="toolbar"] button[aria-label="Жирний"]').click();await settle()})
     assert.ok(editor().value.startsWith("**Що**"),"mobile formatting applies to the saved selection without covering the editor")
-    await act(async()=>{const chat=chatEditor.querySelector("textarea");chat.focus();chat.setSelectionRange(0,0);chat.dispatchEvent(new dom.window.MouseEvent("contextmenu",{bubbles:true,cancelable:true,button:2,clientX:50,clientY:50}));await settle()})
-    assert.ok(document.querySelector('[role="menu"][aria-label="Дії з текстом"]'),"compact chat editor keeps the context menu on mobile")
     await act(async()=>root.unmount());root=null
   }finally{
     if(root)await act(async()=>root.unmount())

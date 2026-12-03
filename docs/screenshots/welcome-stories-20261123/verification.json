@@ -1,0 +1,35 @@
+{
+  "base": "https://lumyn.space",
+  "results": [
+    {
+      "name": "desktop",
+      "overflow": false,
+      "importPreview": true,
+      "comparisons": true,
+      "deviceDemo": true,
+      "faq": true,
+      "localePersisted": true,
+      "errors": []
+    },
+    {
+      "name": "mobile",
+      "overflow": false,
+      "importPreview": true,
+      "comparisons": true,
+      "deviceDemo": true,
+      "faq": true,
+      "localePersisted": true,
+      "errors": []
+    },
+    {
+      "name": "light",
+      "overflow": false,
+      "importPreview": true,
+      "comparisons": true,
+      "deviceDemo": true,
+      "faq": true,
+      "localePersisted": true,
+      "errors": []
+    }
+  ]
+}

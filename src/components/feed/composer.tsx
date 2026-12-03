@@ -677,7 +677,9 @@ export function Composer({
                       </button>
                     )}
                   </div>
-                  <p className="mt-1.5 line-clamp-3 text-sm leading-snug text-foreground/80">{quote.content || t("composer.quoteMedia")}</p>
+                  {quote.content?.trim() && (
+                    <p className="mt-1.5 line-clamp-3 text-sm leading-snug text-foreground/80">{quote.content}</p>
+                  )}
                 </div>
               )}
 

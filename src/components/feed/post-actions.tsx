@@ -107,7 +107,7 @@ export function ShareMenu({ post, iconClass, children, variant = "inline" }: { p
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60" onClick={(e) => e.stopPropagation()}>
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t("post.share")}</DropdownMenuLabel>
-        <DropdownMenuItem onSelect={() => setChatOpen(true)}><Send />Надіслати другу</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setChatOpen(true)}><Send />Надіслати друзям</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void copy()}>
           <Link2 /> {t("post.share.copyLink")}
         </DropdownMenuItem>

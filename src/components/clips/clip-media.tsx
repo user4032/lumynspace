@@ -60,8 +60,8 @@ export function ClipSeekBar({ controls }: { controls: ClipMediaControls }) {
         <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full bg-white/20 transition-[height] group-hover/bar:h-1.5">
           <div className="h-full rounded-full bg-white/30" style={{ width: `${controls.buffered}%` }} />
         </div>
-        <div className="absolute top-1/2 left-0 h-1 -translate-y-1/2 rounded-full bg-white transition-[height,width] duration-100 ease-linear group-hover/bar:h-1.5" style={{ width: `${controls.progress}%` }} />
-        <div className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white opacity-90 shadow transition-[left,opacity] duration-100 ease-linear group-hover/bar:opacity-100" style={{ left: `${controls.progress}%` }} />
+        <div className="absolute top-1/2 left-0 h-1 -translate-y-1/2 rounded-full bg-white transition-[height] duration-100 group-hover/bar:h-1.5" style={{ width: `${controls.progress}%` }} />
+        <div className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white opacity-90 shadow transition-opacity duration-100 group-hover/bar:opacity-100" style={{ left: `${controls.progress}%` }} />
       </div>
       <div className="mt-1 flex items-center gap-1 text-[11px] tabular-nums">
         <button type="button" onClick={controls.toggle} aria-label={controls.playing ? "Пауза" : "Відтворити"} className="grid size-6 place-items-center rounded-md hover:bg-white/15">
@@ -202,6 +202,7 @@ export function ClipMedia<FooterData>({ src, preload, audio, autoplay = true, em
       onPause={onPause}
       onTimeUpdate={event => { setTime(event.currentTarget.currentTime); alignBackground(event.currentTarget.currentTime) }}
       onSeeked={event => alignBackground(event.currentTarget.currentTime)}
+      onDurationChange={event => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
       onLoadedMetadata={event => { setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0) }}
       onProgress={event => {
         const video = event.currentTarget

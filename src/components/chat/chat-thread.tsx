@@ -15,6 +15,7 @@ import { useChatOutbox } from "./chat-outbox-provider"
 import { emitOutboxSent, OUTBOX_SENT, updateOutbox, type OutboxFile, type OutboxSent } from "@/lib/chat-outbox"
 import { useOutboxPreviews } from "./use-outbox-previews"
 import { ChatToolsDialog } from "./chat-tools-dialog"
+import { ChatWallpaperPicker, useChatWallpaper } from "./chat-wallpaper"
 import { MessageDelivery } from "./message-delivery"
 import { useChatReceipts } from "./use-chat-receipts"
 import { useChatDraft } from "./use-chat-draft"
@@ -190,6 +191,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
   useEffect(() => { localFilesRef.current = localFiles }, [localFiles])
   const mentions = useGroupMentions(text, setText, conversation.group?.members, composerRef)
   const convId = conversation.id
+  const wallpaper = useChatWallpaper(meId, convId)
   const isSaved = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(convId);
   // Keep a separate cursor so a live insert cannot skip rows missed while offline.
   const historyTail = conversation.messages.at(-1)
@@ -714,7 +716,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
 
   return (
     <div data-chat-thread className="relative flex h-full min-h-0 min-w-0">
-    <div data-chat-column className="flex h-full min-w-0 flex-1 flex-col">
+    <div data-chat-column data-chat-wallpaper={wallpaper.style ? "" : undefined} style={wallpaper.style} className="flex h-full min-w-0 flex-1 flex-col">
       <div data-chat-topbar className="flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:gap-3 sm:px-4">
         <Button
           variant="ghost"
@@ -771,6 +773,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
           </div>
         </Link>
         )}
+        <ChatWallpaperPicker key={wallpaper.key} wallpaper={wallpaper} />
         <Hint content="Пошук у розмові"><Button variant="ghost" size="icon-sm" aria-label="Пошук у розмові" onClick={() => setToolMode("search")}><Search/></Button></Hint>
         <Hint content="Закріплені повідомлення"><Button variant="ghost" size="icon-sm" aria-label="Закріплені повідомлення" onClick={() => { void refreshPins(); setToolMode("pins") }}><Pin/></Button></Hint>
         {conversation.saved && <ChatLibrary compact conversationId={convId} ownerId={meId}/>}

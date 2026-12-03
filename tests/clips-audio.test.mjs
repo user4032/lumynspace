@@ -98,6 +98,17 @@ test("clip sound and volume survive switching videos, and hidden clips stop", as
     assert.ok(Math.abs(videos[1].currentTime - 7.5) < 0.01, "clip scrub seeks the foreground video")
     assert.ok(Math.abs(backgrounds[1].currentTime - 7.5) < 0.01, "blur follows clip seeking")
     assert.equal(bar.getAttribute("aria-valuetext"), "0:07 / 0:10", "time display updates after seeking")
+    Object.defineProperty(videos[1], "duration", { configurable: true, value: 11 })
+    await act(async () => {
+      videos[1].dispatchEvent(new dom.window.Event("durationchange"))
+      videos[1].currentTime = 5.5
+      videos[1].dispatchEvent(new dom.window.Event("timeupdate"))
+    })
+    assert.equal(bar.lastElementChild.style.left, "50%", "thumb follows playback at half duration")
+    assert.equal(bar.lastElementChild.previousElementSibling.style.width, "50%")
+    await act(async () => bar.dispatchEvent(new dom.window.KeyboardEvent("keydown", { bubbles: true, key: "End" })))
+    assert.equal(videos[1].currentTime, 11)
+    assert.equal(bar.lastElementChild.style.left, "100%")
 
     await act(async () => button.click())
     assert.ok(videos.every(video => video.muted))

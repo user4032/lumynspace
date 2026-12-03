@@ -76,12 +76,14 @@ test("public CTAs share the Mira pill shape while code login stays a plain anima
   assert.doesNotMatch(glassCss, /backdrop-filter:\s*blur|radial-gradient|feTurbulence/)
 })
 
-test("side navigation uses a flat Mira surface while the bottom nav keeps its glass", async () => {
+test("side navigation and bottom dock use flat Mira surfaces", async () => {
   const css = await readFile(new URL("../src/app/glass-refinement.css", import.meta.url), "utf8")
   assert.match(css, /--mira-side-fill:/)
   assert.match(css, /:is\(\.lumyn-mega-menu, \.lumyn-mobile-sheet\)\s*\{[^}]*backdrop-filter:\s*none/)
   assert.match(css, /:is\(\.lumyn-mega-menu, \.lumyn-mobile-sheet\)::before\s*\{\s*display:\s*none/)
   assert.match(css, /rgb\(255 255 255 \/ \.28\) -1px -1px 0 0 inset/)
   assert.doesNotMatch(css, /\.lumyn-mega-menu\s*\{[^}]*backdrop-filter:\s*var\(--lumyn-glass-filter\)/)
-  assert.match(css, /\.mobile-nav-glass\s*\{[^}]*backdrop-filter:\s*var\(--lumyn-glass-filter\)/)
+  assert.match(css, /\.mobile-nav-glass\s*\{[^}]*backdrop-filter:\s*none/)
+  assert.match(css, /\.mobile-nav-dock::before\s*\{[^}]*linear-gradient/)
+  assert.doesNotMatch(css, /\.mobile-nav-glass\s*\{[^}]*backdrop-filter:\s*var\(--lumyn-glass-filter\)/)
 })

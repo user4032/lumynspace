@@ -10,7 +10,7 @@ import { usePathname } from "next/navigation"
 import { useT } from "@/lib/i18n/context"
 import { navItems, withMyProfile, withBadges, isActive } from "./nav-items"
 import { cn } from "@/lib/utils"
-import {useDesktopNavigationTrigger} from "./sidebar-controls"
+import {useDesktopNavigationTrigger, useDesktopNavigation} from "./sidebar-controls"
 
 const groups = [
   { title: "Спілкування", paths: ["/", "/messages", "/notifications", "/bookmarks"] },
@@ -49,8 +49,10 @@ export function DesktopMenu() {
     }, 220)
   }
   const trigger=useDesktopNavigationTrigger()
+  const { navigationMode } = useDesktopNavigation()
   const me = useMe(), pathname = usePathname(), t = useT(), unread = useUnreadCounts(pathname)
   const items = withBadges(withMyProfile(navItems,me.username),unread)
+  if (navigationMode === "sidebar") return null
   return <div className="hidden lg:block desktop-navigation">
     <div className="flex items-center gap-0.5">
       <span aria-hidden className="h-4 w-px bg-foreground/10" />

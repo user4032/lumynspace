@@ -20,8 +20,16 @@
 [data-chat-thread] [data-chat-composer] { transition: background-color 180ms ease-out, box-shadow 180ms ease-out; }
 [data-chat-thread] [data-chat-composer]:focus-within { box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 9%, transparent); }
 @media(min-width: 768px) { .profile-hero[data-themed] { margin-top: 16px; } .profile-hero[data-themed] > section { border-radius: 24px; } }
-@media(min-width: 1280px) { [data-left-rail] { display: block; } [data-sidebar=open] [data-left-rail] { display: none; } }
-@media(min-width: 1840px) { [data-sidebar=open] [data-left-rail] { display: block; } }
+@media(min-width: 1280px) { [data-left-rail] { display: block; } }
+@media(min-width: 1024px) {
+  [data-navigation=sidebar] [data-content-shell][data-guest=false] { margin-left: 224px; }
+  [data-navigation=sidebar] [data-content-shell][data-guest=false][data-wide=false] { grid-template-columns: minmax(0, 680px); justify-content: center; padding-inline: 20px; }
+  [data-navigation=sidebar] [data-content-shell][data-wide=false] > main { grid-column: 1; }
+  [data-navigation=sidebar] [data-content-shell] > [data-right-rail] { grid-column: 2; width: 300px; }
+}
+@media(min-width: 1280px) {
+  [data-navigation=sidebar] [data-content-shell][data-guest=false][data-wide=false] { grid-template-columns: minmax(0, 680px) minmax(240px, 300px); }
+}
 [data-focus=true] [data-left-rail] { display: none; }
 @media(hover: hover) and (prefers-reduced-motion: no-preference) {
   .lumyn-content-card:hover { background: var(--raised); transform: translateY(-2px); }

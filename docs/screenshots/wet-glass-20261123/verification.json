@@ -1,0 +1,65 @@
+{
+  "origin": "https://lumyn.space",
+  "results": [
+    {
+      "path": "/welcome",
+      "preset": "desktop-dark",
+      "background": "rgba(255, 255, 255, 0.08)",
+      "filter": "blur(15px) saturate(1.6)",
+      "color": "rgb(237, 237, 237)",
+      "shadow": "rgba(255, 255, 255, 0.4) 1px 1px 0px 0px inset, rgba(255, 255, 255, 0.22) -1px -1px 0px 0px inset, rgba(0, 0, 0, 0.2) 0px 4px 12px -6px",
+      "before": "none",
+      "errors": []
+    },
+    {
+      "path": "/download",
+      "preset": "desktop-dark",
+      "background": "rgba(255, 255, 255, 0.08)",
+      "filter": "blur(15px) saturate(1.6)",
+      "color": "rgb(237, 237, 237)",
+      "shadow": "rgba(255, 255, 255, 0.4) 1px 1px 0px 0px inset, rgba(255, 255, 255, 0.22) -1px -1px 0px 0px inset, rgba(0, 0, 0, 0.2) 0px 4px 12px -6px",
+      "before": "none",
+      "errors": []
+    },
+    {
+      "path": "/welcome",
+      "preset": "mobile-dark",
+      "background": "rgba(255, 255, 255, 0.08)",
+      "filter": "blur(15px) saturate(1.6)",
+      "color": "rgb(237, 237, 237)",
+      "shadow": "rgba(255, 255, 255, 0.4) 1px 1px 0px 0px inset, rgba(255, 255, 255, 0.22) -1px -1px 0px 0px inset, rgba(0, 0, 0, 0.2) 0px 4px 12px -6px",
+      "before": "none",
+      "errors": []
+    },
+    {
+      "path": "/download",
+      "preset": "mobile-dark",
+      "background": "rgba(255, 255, 255, 0.08)",
+      "filter": "blur(15px) saturate(1.6)",
+      "color": "rgb(237, 237, 237)",
+      "shadow": "rgba(255, 255, 255, 0.4) 1px 1px 0px 0px inset, rgba(255, 255, 255, 0.22) -1px -1px 0px 0px inset, rgba(0, 0, 0, 0.2) 0px 4px 12px -6px",
+      "before": "none",
+      "errors": []
+    },
+    {
+      "path": "/welcome",
+      "preset": "desktop-light",
+      "background": "rgba(255, 255, 255, 0.4)",
+      "filter": "blur(15px) saturate(1.6)",
+      "color": "rgb(0, 0, 0)",
+      "shadow": "rgba(255, 255, 255, 0.9) 1px 1px 0px 0px inset, rgba(0, 0, 0, 0.16) -1px -1px 0px 0px inset, rgba(0, 0, 0, 0.2) 0px 4px 12px -6px",
+      "before": "none",
+      "errors": []
+    },
+    {
+      "path": "/download",
+      "preset": "desktop-light",
+      "background": "rgba(255, 255, 255, 0.4)",
+      "filter": "blur(15px) saturate(1.6)",
+      "color": "rgb(0, 0, 0)",
+      "shadow": "rgba(255, 255, 255, 0.9) 1px 1px 0px 0px inset, rgba(0, 0, 0, 0.16) -1px -1px 0px 0px inset, rgba(0, 0, 0, 0.2) 0px 4px 12px -6px",
+      "before": "none",
+      "errors": []
+    }
+  ]
+}

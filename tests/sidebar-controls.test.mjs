@@ -42,7 +42,8 @@ test("sidebar hydrates hidden preferences without flashing, toggles reliably, an
       document.cookie = `${SIDEBAR_COOKIE}=; Path=/; Max-Age=0`
       const container = document.getElementById("root")
       container.innerHTML = renderToString(React.createElement(App, { initialOpen }))
-      assert.equal(sidebar().style.transform, "translateX(-100%)", "hidden preference never renders an open server panel")
+      assert.ok(sidebar().hasAttribute("inert"), "hidden preference never renders an open server panel")
+      assert.equal(sidebar().getAttribute("aria-hidden"), "true")
       assert.equal(desktopToggle().getAttribute("aria-expanded"), "false")
       assert.equal(document.querySelector('header [aria-controls="lumyn-sidebar"]'), null, "desktop control sits outside the header")
       assert.equal(desktopToggle().style.left, "0px")
@@ -55,12 +56,13 @@ test("sidebar hydrates hidden preferences without flashing, toggles reliably, an
       })
       assert.deepEqual(errors, [], "server and browser agree during hydration")
       assert.equal(desktopToggle().getAttribute("aria-expanded"), "false", "server cookie wins over stale storage; legacy closed preferences migrate")
-      assert.equal(sidebar().style.transform, "translateX(-100%)")
+      assert.ok(sidebar().hasAttribute("inert"))
+      assert.equal(sidebar().getAttribute("aria-hidden"), "true")
       assert.equal(desktopToggle().disabled, false)
       await act(async () => desktopToggle().click())
       assert.equal(desktopToggle().getAttribute("aria-expanded"), "true", "the very first click reveals the previously hidden menu")
       assert.equal(desktopToggle().getAttribute("aria-label"), "Hide menu")
-      assert.equal(sidebar().style.transform, "translateX(0)")
+      assert.ok(sidebar().hasAttribute("inert"), "header menu mode keeps the desktop panel out of the tab order")
       assert.equal(desktopToggle().style.left, "calc(14rem - 14px)")
       assert.ok([...desktopToggle().querySelectorAll("path")].every(path => path.style.transform === "rotate(0deg)"), "open menu is represented by a straight line")
       assert.match(document.cookie, new RegExp(`${SIDEBAR_COOKIE}=true`))
@@ -72,7 +74,7 @@ test("sidebar hydrates hidden preferences without flashing, toggles reliably, an
       const savedOpen = parseSidebarPreference(savedCookie)
       assert.equal(savedOpen, false)
       const snapshot = new JSDOM(renderToString(React.createElement(App, { initialOpen: savedOpen })))
-      assert.equal(snapshot.window.document.getElementById("lumyn-sidebar").style.transform, "translateX(-100%)", "the persisted cookie can render a hidden panel before JavaScript runs")
+      assert.ok(snapshot.window.document.getElementById("lumyn-sidebar").hasAttribute("inert"), "the persisted cookie can render a hidden panel before JavaScript runs")
       snapshot.window.close()
       await act(async () => root.unmount()); root = null
     }
@@ -91,7 +93,7 @@ test("sidebar hydrates hidden preferences without flashing, toggles reliably, an
     await mount()
     assert.equal(desktopToggle().getAttribute("aria-expanded"), "false", "preference survives remount")
     await act(async () => desktopToggle().click())
-    assert.ok(!sidebar().hasAttribute("inert"))
+    assert.ok(sidebar().hasAttribute("inert"), "menu mode keeps the desktop panel hidden even when the legacy toggle is expanded")
 
     const mobileToggle = () => document.querySelector('button[aria-haspopup="dialog"]')
     const modal = () => document.querySelector('[role="dialog"]')

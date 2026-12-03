@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import Image from "next/image"
 import { motion } from "framer-motion"
 import { ArrowRight, Bookmark, Check, ChevronDown, FolderKanban, Home, Loader2, MessageCircle, Timer, X } from "lucide-react"
 import { Logo } from "@/components/logo"
@@ -126,6 +127,19 @@ function HeroPreview() {
       </div>
     </div></div>
     <figcaption>{t("welcome.preview.caption")}</figcaption>
+  </figure>
+}
+
+function FeaturedMoment() {
+  const t = useT()
+  const [lit, setLit] = useState(false)
+  return <figure className="welcome-moment">
+    <Image src="/mock/post-1.jpg" fill sizes="(max-width: 760px) 100vw, 58vw" priority alt={t("about.scene.photoText")} />
+    <figcaption>
+      <div><strong>{t("welcome.hero.name1")}</strong><span>@olena</span></div>
+      <LightButton lit={lit} count={24 + Number(lit)} onToggle={() => setLit(!lit)} />
+      <p>{t("about.scene.photoText")}</p>
+    </figcaption>
   </figure>
 }
 
@@ -288,8 +302,9 @@ export function LandingContent() {
             </Button>
             </>}
           </div>
-          <nav className="welcome-jumps" aria-label={t("welcome.jumpsAria")}>{jumps.map(([href, label]) => <a key={href} href={href}>{label}<ChevronDown aria-hidden/></a>)}</nav>
         </div>
+        <FeaturedMoment />
+        <nav className="welcome-jumps" aria-label={t("welcome.jumpsAria")}>{jumps.map(([href, label]) => <a key={href} href={href}>{label}<ChevronDown aria-hidden/></a>)}</nav>
         <HeroPreview />
       </section>
 

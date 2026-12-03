@@ -5,9 +5,11 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 import { X } from "lucide-react"
 import { Button } from "../ui/button"
 import { cn } from "@/lib/utils"
-import { parseSidebarPreference, SIDEBAR_COOKIE, SIDEBAR_STORAGE_KEY } from "@/lib/sidebar-preference"
+import { parseSidebarPreference, SIDEBAR_COOKIE, SIDEBAR_STORAGE_KEY, NAVIGATION_COOKIE, type DesktopNavigationMode } from "@/lib/sidebar-preference"
 
 const SidebarContext = createContext<{
+  navigationMode: DesktopNavigationMode
+  setNavigationMode: (mode: DesktopNavigationMode) => void
   desktopOpen: boolean
   mobileOpen: boolean
   ready: boolean
@@ -22,13 +24,24 @@ function useSidebar() {
   return value
 }
 export function useDesktopNavigationTrigger() { return useSidebar().desktopTriggerRef }
+const noopNavigationMode: (mode: DesktopNavigationMode) => void = () => {}
+export function useDesktopNavigation() {
+  const value = useContext(SidebarContext)
+  if (!value) return { navigationMode: "menu" as DesktopNavigationMode, setNavigationMode: noopNavigationMode }
+  return { navigationMode: value.navigationMode, setNavigationMode: value.setNavigationMode }
+}
 
 function persistPreference(open: boolean) {
   try { window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(open)) } catch {}
   try { document.cookie = `${SIDEBAR_COOKIE}=${open}; Path=/; Max-Age=31536000; SameSite=Lax${window.location.protocol === "https:" ? "; Secure" : ""}` } catch {}
 }
 
-export function SidebarProvider({ children, initialOpen }: { children: React.ReactNode; initialOpen?: boolean }) {
+export function SidebarProvider({ children, initialOpen, initialNavigationMode = "menu" }: { children: React.ReactNode; initialOpen?: boolean; initialNavigationMode?: DesktopNavigationMode }) {
+  const [navigationMode, updateNavigationMode] = useState(initialNavigationMode)
+  function setNavigationMode(mode: DesktopNavigationMode) {
+    updateNavigationMode(mode)
+    document.cookie = `${NAVIGATION_COOKIE}=${mode}; Path=/; Max-Age=31536000; SameSite=Lax${window.location.protocol === "https:" ? "; Secure" : ""}`
+  }
   const [initialPreference] = useState(initialOpen)
   const [desktopOpen, setDesktopOpen] = useState(initialPreference ?? false)
   const [ready, setReady] = useState(initialPreference !== undefined)
@@ -68,9 +81,9 @@ export function SidebarProvider({ children, initialOpen }: { children: React.Rea
   }
 
   return (
-    <SidebarContext.Provider value={{ desktopOpen, mobileOpen, ready, desktopTriggerRef, toggleDesktop, setMobileOpen }}>
+    <SidebarContext.Provider value={{ navigationMode, setNavigationMode, desktopOpen, mobileOpen, ready, desktopTriggerRef, toggleDesktop, setMobileOpen }}>
       <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
-        <div className="group/sidebar" data-sidebar={desktopOpen ? "open" : "closed"} data-sidebar-animate={animate}>
+        <div className="group/sidebar" data-navigation={navigationMode} data-sidebar={desktopOpen ? "open" : "closed"} data-sidebar-animate={animate}>
           {children}
         </div>
       </DialogPrimitive.Root>
@@ -122,14 +135,12 @@ export function SidebarPanel({ children, title, closeLabel }: {
   title: string
   closeLabel: string
 }) {
-  const { desktopOpen, desktopTriggerRef, setMobileOpen } = useSidebar()
+  const { navigationMode, desktopTriggerRef, setMobileOpen } = useSidebar()
   return (
     <>
       <aside
-        id="lumyn-sidebar" aria-label={title} aria-hidden={!desktopOpen || undefined} inert={!desktopOpen}
-        className="hidden"
-        style={{ transform: desktopOpen ? "translateX(0)" : "translateX(-100%)" }}
-        data-closed={!desktopOpen}
+        id="lumyn-sidebar" aria-label={title} aria-hidden={navigationMode !== "sidebar" || undefined} inert={navigationMode !== "sidebar"}
+        className={cn("fixed top-14 bottom-0 left-0 z-30 hidden w-56 flex-col gap-1 overflow-y-auto overscroll-contain bg-background px-4 pt-5 pb-4", navigationMode === "sidebar" && "lg:flex")}
       >
         {children}
       </aside>

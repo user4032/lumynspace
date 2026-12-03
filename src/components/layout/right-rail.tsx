@@ -12,6 +12,7 @@ import { VerifiedBadge } from "@/components/verified-badge"
 import { FollowButton } from "@/components/profile/follow-button"
 import { getT } from "@/lib/i18n/server"
 import type { Translator } from "@/lib/i18n/server"
+import { FollowingRail } from "./following-rail"
 
 function RailSection({
   title,
@@ -175,6 +176,7 @@ export async function RightRail() {
   const tr = await getT()
   return (
     <aside data-right-rail className="sticky top-14 col-start-3 row-start-1 hidden h-[calc(100dvh-3.5rem)] w-[300px] max-w-full flex-col gap-3 overflow-y-auto py-4 pl-5 no-scrollbar xl:flex group-data-[focus=true]/calm:hidden group-data-[wide=true]/shell:hidden">
+      <FollowingRail placement="right" />
       {isMockMode ? (
         <RailContent trends={mockTrends.slice(0, 4)} people={suggestedUsers.slice(0, 3)} communities={mockCommunities.slice(3, 6)} tr={tr} />
       ) : (
