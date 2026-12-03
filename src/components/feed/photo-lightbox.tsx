@@ -1,9 +1,10 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import { AnimatePresence, motion } from "framer-motion"
 import { ChevronLeft, ChevronRight, Download, X } from "lucide-react"
+import { ZoomablePhoto } from "@/components/zoomable-photo"
 
 export function PhotoLightbox({
   photos,
@@ -37,15 +38,6 @@ export function PhotoLightbox({
     }
   }, [])
 
-  const touchX = useRef(0)
-  const onStart = (e: React.TouchEvent) => {
-    touchX.current = e.touches[0].clientX
-  }
-  const onEnd = (e: React.TouchEvent) => {
-    const dx = e.changedTouches[0].clientX - touchX.current
-    if (Math.abs(dx) > 48) (dx < 0 ? next : prev)()
-  }
-
   const photo = photos[i]
   if (!photo) return null
 
@@ -59,8 +51,6 @@ export function PhotoLightbox({
       aria-modal="true"
       aria-label="Перегляд фото"
       onClick={onClose}
-      onTouchStart={onStart}
-      onTouchEnd={onEnd}
     >
       <div className="flex items-center justify-between p-3 text-white" onClick={(e) => e.stopPropagation()}>
         <span className="font-mono text-sm tabular">
@@ -94,11 +84,10 @@ export function PhotoLightbox({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="flex max-h-full max-w-full items-center justify-center"
+            className="flex size-full min-h-0 min-w-0 items-center justify-center"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- Storage URL повного розміру */}
-            <img src={photo.url} alt={photo.alt ?? ""} className="max-h-[82dvh] max-w-full select-none object-contain" draggable={false} />
+            <ZoomablePhoto src={photo.url} alt={photo.alt ?? ""} className="size-full" onSwipe={direction => (direction === "next" ? next : prev)()} />
           </motion.div>
         </AnimatePresence>
 

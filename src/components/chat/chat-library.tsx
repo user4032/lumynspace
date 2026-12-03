@@ -13,6 +13,7 @@ import { formatFullDate } from "@/lib/format"
 import { useI18n } from "@/lib/i18n/context"
 import type { ChatCursor } from "@/lib/chat-history"
 import type { Message } from "@/types"
+import { ChatPhoto } from "./chat-photo"
 
 export function ChatLibrary({ conversationId, ownerId, compact = false }: { conversationId: string; ownerId: string; compact?: boolean }) {
   const [open,setOpen] = useState(false)
@@ -57,7 +58,13 @@ function LibraryContent({conversationId,ownerId}: {conversationId: string; owner
       <ul className={kind === "photos" || kind === "videos" ? "grid grid-cols-2 gap-2 sm:grid-cols-3" : "space-y-1"}>{shown.map(item => {
         const url = item.url ?? (item.attachment ? urls[item.attachment.path] : undefined)
         return <li key={item.id} className="min-w-0 overflow-hidden rounded-xl bg-subtle p-2">
-          {kind === "photos" ? url ? <a href={url} target="_blank" rel="noopener noreferrer"><Image src={url} alt={item.name} width={240} height={180} unoptimized loading="lazy" className="aspect-square w-full rounded-lg object-cover"/></a> : <div className="grid aspect-square place-items-center rounded-lg bg-muted"><Loader2 className="size-4 animate-spin"/></div> : kind === "videos" ? url ? <video src={url} controls preload="none" className="aspect-square w-full rounded-lg bg-black object-contain" aria-label={item.name}/> : <div className="aspect-square bg-muted"/> : kind === "files" ? <CachedDownload name={item.name} url={url} className="flex min-h-11 items-center gap-2 text-sm"><FileText className="size-4 shrink-0"/><span className="min-w-0 truncate">{item.name}</span><span className="ml-auto shrink-0 text-xs text-muted-foreground">{formatBytes(item.attachment?.size ?? 0)}</span></CachedDownload> : <a href={url} target="_blank" rel="noopener noreferrer" className="block min-h-11 truncate text-sm underline-offset-4 hover:underline"><span className="block font-medium">{item.name}</span><span className="text-xs text-muted-foreground">{url}</span></a>}
+          {kind === "photos" ? (
+            url ? (
+              <ChatPhoto src={url} name={item.name} className="block w-full cursor-zoom-in">
+                <Image src={url} alt={item.name} width={240} height={180} unoptimized loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
+              </ChatPhoto>
+            ) : <div className="grid aspect-square place-items-center rounded-lg bg-muted"><Loader2 className="size-4 animate-spin" /></div>
+          ) : kind === "videos" ? url ? <video src={url} controls preload="none" className="aspect-square w-full rounded-lg bg-black object-contain" aria-label={item.name}/> : <div className="aspect-square bg-muted"/> : kind === "files" ? <CachedDownload name={item.name} url={url} className="flex min-h-11 items-center gap-2 text-sm"><FileText className="size-4 shrink-0"/><span className="min-w-0 truncate">{item.name}</span><span className="ml-auto shrink-0 text-xs text-muted-foreground">{formatBytes(item.attachment?.size ?? 0)}</span></CachedDownload> : <a href={url} target="_blank" rel="noopener noreferrer" className="block min-h-11 truncate text-sm underline-offset-4 hover:underline"><span className="block font-medium">{item.name}</span><span className="text-xs text-muted-foreground">{url}</span></a>}
           <time dateTime={item.createdAt} className="mt-1 block truncate text-[11px] text-muted-foreground">{formatFullDate(item.createdAt,locale)}</time>
         </li>
       })}</ul>

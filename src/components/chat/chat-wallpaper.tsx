@@ -1,12 +1,16 @@
 "use client"
 
 import { useRef, useState, useSyncExternalStore } from "react"
-import { Images } from "lucide-react"
+import { Images, Shuffle } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 
 const presets = [
+  { id: "roblox", name: "Roblox", src: "/chat-wallpapers/roblox.webp" },
+  { id: "minecraft", name: "Minecraft", src: "/chat-wallpapers/minecraft.webp" },
+]
+const legacyPresets = [
   { id: "city", name: "Місто", src: "/mock/post-1.jpg" },
   { id: "field", name: "Поле", src: "/mock/post-3.jpg" },
 ]
@@ -25,7 +29,8 @@ export function useChatWallpaper(owner: string, conversation: string) {
   const value = useSyncExternalStore(subscribe, () => {
     try { return key ? localStorage.getItem(key) : null } catch { return null }
   }, () => null)
-  const src = presets.find(preset => preset.id === value)?.src ??
+  const preset = presets.find(preset => preset.id === value) ?? legacyPresets.find(preset => preset.id === value)
+  const src = preset?.src ??
     (value?.startsWith("data:image/jpeg;base64,") ? value : null)
   return {
     key, value,
@@ -33,7 +38,10 @@ export function useChatWallpaper(owner: string, conversation: string) {
   }
 }
 
-export function ChatWallpaperPicker({ wallpaper }: { wallpaper: ReturnType<typeof useChatWallpaper> }) {
+export function ChatWallpaperPicker({ wallpaper, compact = false }: {
+  wallpaper: ReturnType<typeof useChatWallpaper>
+  compact?: boolean
+}) {
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   function save(value: string | null) {
@@ -43,6 +51,11 @@ export function ChatWallpaperPicker({ wallpaper }: { wallpaper: ReturnType<typeo
       else localStorage.removeItem(wallpaper.key)
       window.dispatchEvent(new Event(changed))
     } catch { toast.error("Не вдалося зберегти фон. Перевірте вільне місце в браузері.") }
+  }
+  function pickRandom() {
+    const options = presets.filter(preset => preset.id !== wallpaper.value)
+    const next = options[Math.floor(Math.random() * options.length)]
+    if (next) save(next.id)
   }
   async function upload(file?: File) {
     if (!file) return
@@ -68,7 +81,12 @@ export function ChatWallpaperPicker({ wallpaper }: { wallpaper: ReturnType<typeo
     finally { URL.revokeObjectURL(url); setBusy(false) }
   }
   return <Dialog>
-    <DialogTrigger asChild><Button variant="ghost" size="icon-sm" disabled={!wallpaper.key} title="Фон чату" aria-label="Фон чату"><Images /></Button></DialogTrigger>
+    <DialogTrigger asChild>
+      <Button variant="ghost" size={compact ? "icon-sm" : "sm"} disabled={!wallpaper.key} title="Фон чату" aria-label="Фон чату" className={compact ? undefined : "w-full justify-start"}>
+        <Images />
+        {!compact && "Фон чату"}
+      </Button>
+    </DialogTrigger>
     <DialogContent className="sm:max-w-sm">
       <DialogHeader><DialogTitle>Фон чату</DialogTitle><DialogDescription>Цей фон бачите лише ви в цьому браузері.</DialogDescription></DialogHeader>
       <div className="grid grid-cols-2 gap-3">{presets.map(preset =>
@@ -77,6 +95,7 @@ export function ChatWallpaperPicker({ wallpaper }: { wallpaper: ReturnType<typeo
           <span className="block px-2 py-1 text-sm">{preset.name}</span>
         </button>
       )}</div>
+      <Button variant="outline" disabled={busy} onClick={pickRandom}><Shuffle />Випадковий фон</Button>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={event => { void upload(event.target.files?.[0]); event.target.value = "" }} />
       <Button disabled={busy} onClick={() => input.current?.click()}>{busy ? "Обробляємо фото…" : "Вибрати своє фото"}</Button>
       <Button variant="ghost" disabled={busy || !wallpaper.value} onClick={() => save(null)}>Повернути стандартний фон</Button>

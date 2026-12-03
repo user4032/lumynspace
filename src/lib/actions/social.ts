@@ -1,5 +1,6 @@
 "use server"
 
+import { revalidatePath } from "next/cache"
 import { articlePlainText } from "@/lib/article-markdown"
 
 import { getSupabaseServerClient } from "@/lib/supabase/server"
@@ -194,6 +195,7 @@ export async function toggleFollow(targetUserId: string, follow: boolean): Promi
       tag: "follow",
     })
   }
+  revalidatePath("/explore")
   return { ok: true }
 }
 

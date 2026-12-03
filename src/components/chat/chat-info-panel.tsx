@@ -6,14 +6,14 @@ import { profileThemeVars } from "@/lib/profile-theme"
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useEffect, useState, useTransition } from "react"
-import { BellOff, Ban, Flag, LogOut, UserMinus, UserPlus, Users2, X } from "lucide-react"
+import { useEffect, useId, useRef, useState, useTransition } from "react"
+import { BellOff, Ban, ChevronDown, Flag, LogOut, UserMinus, UserPlus, Users2, X } from "lucide-react"
 import { toast } from "sonner"
-import type { Conversation, Message } from "@/types"
+import type { Conversation, Message, User } from "@/types"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { UserAvatar } from "@/components/user-avatar"
+import { avatarGradient, UserAvatar } from "@/components/user-avatar"
 import { VerifiedBadge } from "@/components/verified-badge"
 import { StatusIcon, isStatusIconKey } from "@/components/status-icon"
 import { ReportDialog } from "@/components/moderation/report-dialog"
@@ -27,6 +27,9 @@ import { AddGroupMembersDialog } from "@/components/chat/add-group-members-dialo
 import { useI18n } from "@/lib/i18n/context"
 import { CachedDownload } from "@/components/cached-download"
 import { ChatLibrary } from "./chat-library"
+import { ChatPhoto } from "./chat-photo"
+import { ChatWallpaperPicker, type useChatWallpaper } from "./chat-wallpaper"
+import { hiResAvatarUrl } from "@/lib/avatar"
 
 export function ChatInfoPanel({
   conversation,
@@ -34,6 +37,7 @@ export function ChatInfoPanel({
   messages,
   meId,
   blocked,
+  wallpaper,
   onClose,
   embedded = false,
 }: {
@@ -42,6 +46,7 @@ export function ChatInfoPanel({
   messages: Message[]
   meId: string
   blocked: boolean
+  wallpaper: ReturnType<typeof useChatWallpaper>
   onClose: () => void
   embedded?: boolean
 }) {
@@ -55,7 +60,7 @@ export function ChatInfoPanel({
   const [muted, setMuted] = useState<boolean | null>(null)
   const saved = /^[0-9a-f-]{36}$/i.test(convId)
   const isGroup = Boolean(conversation.group)
-  const panelClassName = embedded ? "flex h-full min-h-0 min-w-0 flex-col overflow-y-auto bg-background" : "absolute inset-0 z-20 flex flex-col overflow-y-auto bg-background md:static md:w-80 md:shrink-0 md:border-l"
+  const panelClassName = "flex h-full min-h-0 min-w-0 flex-col overflow-y-auto overscroll-contain bg-background"
   const [isCreator, setIsCreator] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const [kick, setKick] = useState<{ id: string; name: string } | null>(null)
@@ -155,14 +160,14 @@ export function ChatInfoPanel({
   const atts = messages.flatMap((m) => m.attachments ?? [])
   const legacy = messages.flatMap((m) => splitLegacy(m.content).images)
   const urls = useSignedUrls(atts)
-  const media = [...legacy.map((u) => ({ key: u, src: u })), ...atts.filter((a) => a.kind === "image").map((a) => ({ key: a.path, src: urls[a.path] }))]
+  const media = [...legacy.map((u) => ({ key: u, src: u, name: t("chat.photo") })), ...atts.filter((a) => a.kind === "image").map((a) => ({ key: a.path, src: urls[a.path], name: a.name }))]
   const files = atts.filter((a) => a.kind === "file")
   const statusLive = user.status && (!user.statusExpiresAt || Date.parse(user.statusExpiresAt) > now)
 
   if (conversation.group)
     return (
       <aside data-chat-info className={panelClassName}>
-        <div className={embedded ? "hidden" : "flex h-14 shrink-0 items-center justify-between border-b px-4"}>
+        <div data-chat-info-header className={embedded ? "hidden" : "flex h-14 shrink-0 items-center justify-between border-b px-4"}>
           <span className="text-sm font-semibold">{t("chat.groupInfo")}</span>
           <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label={t("common.close")}>
             <X />
@@ -231,7 +236,10 @@ export function ChatInfoPanel({
             ))}
           </ul>
         </section>
-        <section className="border-t px-4 py-4"><ChatLibrary conversationId={convId} ownerId={meId}/></section>
+        <section className="grid gap-2 border-t px-4 py-4">
+          <ChatWallpaperPicker wallpaper={wallpaper} />
+          <ChatLibrary conversationId={convId} ownerId={meId}/>
+        </section>
         <section className="mt-auto border-t px-4 py-4">
           {muted !== null && (
             <label className="flex items-center justify-between gap-3 py-2 text-sm">
@@ -270,14 +278,14 @@ export function ChatInfoPanel({
 
   return (
     <aside data-chat-info data-profile-theme={!!user.profileTheme || undefined} style={profileThemeVars(user.profileTheme)} className={panelClassName}>
-      <div className={embedded ? "hidden" : "flex h-14 shrink-0 items-center justify-between border-b px-4"}>
+      <div data-chat-info-header className={embedded ? "hidden" : "flex h-14 shrink-0 items-center justify-between border-b px-4"}>
         <span className="text-sm font-semibold">{t("chat.info")}</span>
         <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label={t("common.close")}>
           <X />
         </Button>
       </div>
-      <div className="flex flex-col items-center gap-1 px-4 pt-6 text-center">
-        <UserAvatar user={user} size="xl" />
+      <ChatProfileAvatar key={user.avatarUrl ?? user.id} user={user} />
+      <div className="flex shrink-0 flex-col items-center gap-1 px-4 text-center">
         <p className="mt-2 flex items-center gap-1 font-semibold">
           {user.name} {user.verified && <VerifiedBadge />}
         </p>
@@ -298,16 +306,19 @@ export function ChatInfoPanel({
       </div>
 
       <section className="mt-6 border-t px-4 py-4">
-        <div className="mb-4"><ChatLibrary conversationId={convId} ownerId={meId}/></div>
+        <div className="mb-4 grid gap-2">
+          <ChatWallpaperPicker wallpaper={wallpaper} />
+          <ChatLibrary conversationId={convId} ownerId={meId}/>
+        </div>
         <h3 className="text-xs font-medium tracking-wider text-muted-foreground uppercase">{t("chat.media")}</h3>
         {media.length ? (
           <div className="mt-3 grid grid-cols-3 gap-1">
             {media.slice(-30).reverse().map((m) =>
               m.src ? (
-                <a key={m.key} href={m.src} target="_blank" rel="noopener noreferrer" className="block aspect-square overflow-hidden rounded-md bg-muted">
+                <ChatPhoto key={m.key} src={m.src} name={m.name} className="block aspect-square w-full cursor-zoom-in overflow-hidden rounded-md bg-muted">
                   {/* eslint-disable-next-line @next/next/no-img-element -- підписані URL */}
                   <img src={m.src} alt="" loading="lazy" className="size-full object-cover" />
-                </a>
+                </ChatPhoto>
               ) : (
                 <div key={m.key} className="aspect-square animate-pulse rounded-md bg-muted" />
               ),
@@ -351,6 +362,48 @@ export function ChatInfoPanel({
       </section>
       <ReportDialog open={reportOpen} onOpenChange={setReportOpen} targetType="profile" targetId={user.id} subject={t("chat.profileSubject", { username: user.username })} />
     </aside>
+  )
+}
+
+function ChatProfileAvatar({ user }: { user: User }) {
+  const id = useId()
+  const [expanded, setExpanded] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const gesture = useRef<{ x: number; y: number } | null>(null)
+  const src = user.avatarUrl && !failed ? hiResAvatarUrl(user.avatarUrl) : null
+
+  return (
+    <div data-chat-profile-avatar data-expanded={expanded}>
+      <button
+        type="button"
+        className="chat-avatar-toggle"
+        aria-label={expanded ? "Згорнути фото профілю" : "Розгорнути фото профілю"}
+        aria-controls={id}
+        aria-expanded={expanded}
+        onClick={() => setExpanded(value => !value)}
+        onTouchStart={event => {
+          const touch = event.touches[0]
+          gesture.current = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null
+        }}
+        onTouchCancel={() => { gesture.current = null }}
+        onTouchEnd={event => {
+          const start = gesture.current
+          gesture.current = null
+          const end = event.changedTouches[0]
+          if (start && end && Math.abs(end.clientY - start.y) > Math.max(28, Math.abs(end.clientX - start.x) * 1.5)) {
+            setExpanded(!expanded)
+          }
+        }}
+      >
+        <span id={id} className="chat-avatar-photo">
+          {src ? (
+            // eslint-disable-next-line @next/next/no-img-element -- профільне фото може бути із зовнішнього джерела
+            <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+          ) : <span aria-hidden="true" className="block size-full" style={{ backgroundImage: avatarGradient(user.username) }} />}
+        </span>
+        <span className="chat-avatar-grip" aria-hidden="true"><ChevronDown size={15} /></span>
+      </button>
+    </div>
   )
 }
 

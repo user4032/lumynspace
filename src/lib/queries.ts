@@ -360,6 +360,31 @@ export async function listSuggestedPeople(limit = 6): Promise<User[]> {
     .map(profileRowToUser)
 }
 
+export type ViewerFollowStates = {
+  viewerId: string
+  byUserId: ReadonlyMap<string, "accepted" | "pending">
+}
+
+export async function listViewerFollowStates(userIds: string[]): Promise<ViewerFollowStates | null> {
+  if (!userIds.length) return null
+  const supabase = await getSupabaseServerClient()
+  if (!supabase) return null
+  const viewerId = await myId(supabase)
+  if (!viewerId) return null
+
+  const { data, error } = await supabase.from("follows")
+    .select("following_id, status")
+    .eq("follower_id", viewerId)
+    .in("following_id", userIds)
+  if (error) return null
+
+  const byUserId = new Map<string, "accepted" | "pending">()
+  for (const row of data ?? []) {
+    if (row.status === "accepted" || row.status === "pending") byUserId.set(row.following_id, row.status)
+  }
+  return { viewerId, byUserId }
+}
+
 export async function listRecentPhotos(limit = 12): Promise<{ src: string; postId: string }[]> {
   const supabase = await getSupabaseServerClient()
   if (!supabase) return []

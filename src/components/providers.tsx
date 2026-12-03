@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { Suspense } from "react"
 import { NavigationHistory } from "@/components/layout/navigation-history"
 import { LiquidGlassFilters } from "@/components/liquid-glass-filters"
+import { PwaTouchGestures } from "@/components/pwa-touch-gestures"
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -14,6 +15,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <MotionConfig reducedMotion="user">
         <TooltipProvider>
           <LiquidGlassFilters />
+          <PwaTouchGestures />
           <Suspense fallback={null}><NavigationHistory /></Suspense>
           {children}
           <Toaster position="bottom-right" />

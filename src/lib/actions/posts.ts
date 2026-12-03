@@ -135,6 +135,42 @@ export async function toggleLight(postId: string, light: boolean): Promise<Actio
   return { ok: true }
 }
 
+type PostLightPerson = { id: string; username: string; name: string; avatarUrl: string | null }
+type PostLightsPage = { people: PostLightPerson[]; nextOffset: number | null }
+
+export async function listPostLightPeople(postId: string, offset: number): Promise<ActionResult<PostLightsPage>> {
+  const { supabase, userId } = await requireUser()
+  const { t } = await getT()
+  if (!supabase || !userId) return { ok: false, error: t("action.unauthorized") }
+  if (notSavedYet(postId) || !Number.isSafeInteger(offset) || offset < 0 || offset > Number.MAX_SAFE_INTEGER - 30) {
+    return { ok: false, error: t("action.generic") }
+  }
+
+  const pageSize = 30
+  // The lights select policy checks whether the signed-in viewer can see this post.
+  const { data: lights, error } = await supabase.from("lights")
+    .select("user_id")
+    .eq("post_id", postId)
+    .order("created_at", { ascending: false })
+    .order("user_id")
+    .range(offset, offset + pageSize)
+  if (error) return { ok: false, error: t("action.generic") }
+
+  const ids = (lights ?? []).slice(0, pageSize).map(light => light.user_id)
+  if (!ids.length) return { ok: true, data: { people: [], nextOffset: null } }
+  const profiles = await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", ids)
+  if (profiles.error) return { ok: false, error: t("action.generic") }
+
+  const byId = new Map((profiles.data ?? []).map(person => [person.id, person]))
+  return { ok: true, data: {
+    people: ids.flatMap(id => {
+      const person = byId.get(id)
+      return person?.username ? [{ id, username: person.username, name: person.display_name || person.username, avatarUrl: person.avatar_url }] : []
+    }),
+    nextOffset: (lights?.length ?? 0) > pageSize ? offset + pageSize : null,
+  } }
+}
+
 export async function toggleRepost(postId: string, repost: boolean): Promise<ActionResult> {
   const { supabase, userId } = await requireUser()
   if (!supabase) {

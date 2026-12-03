@@ -48,6 +48,7 @@ import {
   Forward,
   Info,
   Mic,
+  List,
   ListChecks,
   Paperclip,
   MoreHorizontal,
@@ -79,6 +80,7 @@ import { useMe, useViewer } from "@/lib/viewer-store";
 import { useModeration } from "@/components/moderation/use-moderation";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { isHexColor } from "@/lib/accent";
 import { useI18n } from "@/lib/i18n/context";
 import { Hint } from "@/components/ui/tooltip"
 
@@ -133,6 +135,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
   const wideChat = useWideChat()
   const [toolMode, setToolMode] = useState<"search" | "pins" | null>(null)
   const [pins, setPins] = useState<Message[]>([])
+  const [pinCursor, setPinCursor] = useState(0)
   const [pinsError, setPinsError] = useState(false)
   const [historyContext, setHistoryContext] = useState(false)
   const [hasMoreBefore, setHasMoreBefore] = useState(Boolean(conversation.hasMoreBefore))
@@ -637,7 +640,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
       toast.success("Копію збережено у «Збережене»", { action: { label: "Відкрити", onClick: () => router.push(`/messages/${result.data}`) } })
     } catch { toast.error("Не вдалося зберегти повідомлення") }
   }
-  const jumpToMessage = async (message: Message) => {
+  const jumpToMessage = async (message: Pick<Message, "id">) => {
     if (loadingContext) return
     followLatest.current = false
     setSelectionMode(false); setSelectedIds(new Set())
@@ -714,6 +717,18 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
     } finally { sendingRef.current = false; setSending(false) }
   }
 
+  const pinIndex = pins.length ? pinCursor % pins.length : 0
+  const visiblePin = pins[pinIndex]
+  const showSend = Boolean(text.trim() || localFiles.length || sending)
+  const openPins = () => {
+    void refreshPins()
+    setToolMode("pins")
+  }
+  const toggleChatInfo = () => {
+    if (wideChat) setSideMode(mode => mode === "profile" ? "hidden" : "profile")
+    else setInfoOpen(open => !open)
+  }
+
   return (
     <div data-chat-thread className="relative flex h-full min-h-0 min-w-0">
     <div data-chat-column data-chat-wallpaper={wallpaper.style ? "" : undefined} style={wallpaper.style} className="flex h-full min-w-0 flex-1 flex-col">
@@ -731,7 +746,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
         {conversation.saved ? <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full border bg-subtle"><Bookmark className="size-4"/></span><div className="min-w-0"><p className="truncate text-sm font-semibold">Збережене</p><p className="truncate text-xs text-muted-foreground">Доступно лише вам</p></div></div> : conversation.group ? (
           <button
             type="button"
-            onClick={() => setInfoOpen((v) => !v)}
+            onClick={toggleChatInfo}
             className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-0.5 text-left transition-colors hover:bg-subtle/60"
           >
             {conversation.group.avatarUrl ? <UserAvatar user={{ username: conversation.group.title, name: conversation.group.title, avatarUrl: conversation.group.avatarUrl }} size="md"/> : <span className="grid size-8 shrink-0 place-items-center rounded-full bg-subtle"><Users2 className="size-4 text-muted-foreground"/></span>}
@@ -743,16 +758,17 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
             </span>
           </button>
         ) : (
-        <Link
-          href={`/${conversation.user.username}`}
-          className="flex min-w-0 flex-1 items-center gap-3"
+        <button
+          type="button"
+          onClick={toggleChatInfo}
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left outline-offset-4"
         >
           <UserAvatar user={conversation.user} size="md" showOnline />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold">
               {conversation.user.name}
-            </p>
-            <p className="h-4 text-xs text-muted-foreground">
+            </span>
+            <span className="block h-4 text-xs text-muted-foreground">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span
                   key={typing ? "typing" : "status"}
@@ -769,13 +785,13 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                       : `@${conversation.user.username}`}
                 </motion.span>
               </AnimatePresence>
-            </p>
-          </div>
-        </Link>
+            </span>
+          </span>
+        </button>
         )}
-        <ChatWallpaperPicker key={wallpaper.key} wallpaper={wallpaper} />
+        {conversation.saved && <ChatWallpaperPicker compact wallpaper={wallpaper} />}
         <Hint content="Пошук у розмові"><Button variant="ghost" size="icon-sm" aria-label="Пошук у розмові" onClick={() => setToolMode("search")}><Search/></Button></Hint>
-        <Hint content="Закріплені повідомлення"><Button variant="ghost" size="icon-sm" aria-label="Закріплені повідомлення" onClick={() => { void refreshPins(); setToolMode("pins") }}><Pin/></Button></Hint>
+        {!visiblePin && <Hint content="Закріплені повідомлення"><Button variant="ghost" size="icon-sm" aria-label="Закріплені повідомлення" onClick={openPins}><Pin/></Button></Hint>}
         {conversation.saved && <ChatLibrary compact conversationId={convId} ownerId={meId}/>}
         {(!conversation.saved || wideChat) && <Button
           ref={infoButtonRef}
@@ -783,30 +799,66 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
           size="icon-sm"
           aria-label={conversation.saved ? "Кліпи поруч" : t("chat.info")}
           aria-pressed={conversation.saved ? sideMode === "clips" : wideChat ? sideMode === "profile" : infoOpen}
-          onClick={() => conversation.saved ? setSideMode(mode => mode === "clips" ? "hidden" : "clips") : wideChat ? setSideMode(mode => mode === "profile" ? "hidden" : "profile") : setInfoOpen(value => !value)}
+          onClick={() => conversation.saved ? setSideMode(mode => mode === "clips" ? "hidden" : "clips") : toggleChatInfo()}
         >
           {conversation.saved ? <Clapperboard/> : <Info />}
         </Button>}
       </div>
 
-      {pins.length > 0 && <button type="button" className="flex h-12 shrink-0 items-center gap-3 border-b bg-subtle/50 px-4 text-left hover:bg-muted/60" onClick={() => setToolMode("pins")}><Pin className="size-4 shrink-0 text-muted-foreground"/><span className="min-w-0 flex-1"><span className="block text-[11px] font-medium text-muted-foreground">Закріплені · {pins.length}</span><span className="block truncate text-xs">{messageSummary(pins[0].content, pins[0].attachments, t("chat.story"))}</span></span></button>}
+      {visiblePin && (
+        <div data-chat-pin-bar className="flex h-12 shrink-0 items-center gap-2 px-3 sm:px-4">
+          <button type="button" disabled={loadingContext} className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-md text-left outline-offset-[-2px] hover:bg-muted/40" onClick={() => {
+            setPinCursor((pinIndex + 1) % pins.length)
+            void jumpToMessage(visiblePin)
+          }}>
+            <span aria-hidden="true" className="flex h-8 w-[3px] shrink-0 flex-col gap-px">
+              {pins.map((pin, index) => <span key={pin.id} className={cn("min-h-px flex-1 rounded-full", index === pinIndex ? "bg-foreground" : "bg-foreground/20")} />)}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-xs font-semibold">Закріплене повідомлення{pins.length > 1 && ` · ${pinIndex + 1}/${pins.length}`}</span>
+              <span key={visiblePin.id} className="chat-pin-preview block truncate text-xs text-muted-foreground">{messageSummary(visiblePin.content, visiblePin.attachments, t("chat.story")) || t("chat.attachment")}</span>
+            </span>
+          </button>
+          <Button variant="ghost" size="icon-sm" aria-label="Усі закріплені повідомлення" title="Усі закріплені повідомлення" onClick={openPins}><List /></Button>
+        </div>
+      )}
       {historyContext && <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2 text-xs text-muted-foreground"><span>Фрагмент історії</span><Button variant="ghost" size="sm" disabled={loadingContext} onClick={() => void returnToLatest()}>До останніх повідомлень</Button></div>}
       {outbox && !outbox.online && <div role="status" className="shrink-0 border-b bg-subtle/60 px-4 py-2 text-xs text-muted-foreground">Без інтернету · повідомлення збережуться на цьому пристрої</div>}
       {selectionMode && <div role="toolbar" aria-label="Вибрані повідомлення" className="flex h-12 shrink-0 items-center gap-1 border-b px-3"><span className="min-w-0 flex-1 text-sm font-medium">Вибрано: {selectedMessages.length}</span><Button variant="ghost" size="icon-sm" title="Переслати вибране" aria-label="Переслати вибране" disabled={batchBusy || !selectedMessages.length} onClick={() => setForwardIds(selectedMessages.map(m => m.id))}><Forward/></Button><Button variant="ghost" size="icon-sm" title="Зберегти вибране" aria-label="Зберегти вибране" disabled={batchBusy || !selectedMessages.length} onClick={() => void saveSelection()}><Bookmark/></Button><Button variant="ghost" size="icon-sm" title="Видалити вибране" aria-label="Видалити вибране" disabled={batchBusy || !selectedMessages.length || !selectedMessages.every(canDelete)} onClick={() => void deleteSelection()}><Trash2/></Button><Button variant="ghost" size="icon-sm" title="Скасувати вибір" aria-label="Скасувати вибір" disabled={batchBusy} onClick={() => { setSelectionMode(false); setSelectedIds(new Set()) }}><X/></Button></div>}
-      {unreadCount > 0 && firstUnread && <button type="button" className="shrink-0 border-b px-4 py-1.5 text-center text-xs text-muted-foreground hover:bg-subtle hover:text-foreground" onClick={() => { setUnreadMarker(firstUnread.id); void jumpToMessage({ id: firstUnread.id, createdAt: firstUnread.createdAt, senderId: conversation.user.id, content: "" }) }}>До непрочитаних · {unreadCount}</button>}
+      {unreadCount > 0 && firstUnread && <button type="button" className="shrink-0 border-b px-4 py-1.5 text-center text-xs text-muted-foreground hover:bg-subtle hover:text-foreground" onClick={() => { setUnreadMarker(firstUnread.id); void jumpToMessage(firstUnread) }}>До непрочитаних · {unreadCount}</button>}
 
       <div ref={scrollerRef} data-chat-scroller onWheelCapture={event=>{userScrollUntil.current=performance.now()+1500;if(event.deltaY<0)followLatest.current=false}} onTouchMoveCapture={()=>{userScrollUntil.current=performance.now()+1500}} onPointerDownCapture={()=>{userScrollUntil.current=performance.now()+1500}} onKeyDownCapture={event=>{if(["PageUp","PageDown","Home","End","ArrowUp","ArrowDown"].includes(event.key))userScrollUntil.current=performance.now()+1500}} onScroll={event => { const element = event.currentTarget; const near=element.scrollHeight-element.clientHeight-element.scrollTop<80; setNearLatest(near && !hasMoreAfter && !historyContext); if(near && !hasMoreAfter && !historyContext)followLatest.current=true;else if(performance.now()<userScrollUntil.current)followLatest.current=false; if(performance.now()<userScrollUntil.current) { if(element.scrollTop<80) void loadHistoryPage("before"); else if(near) void loadHistoryPage("after") } }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6">
         <div ref={historyRef} data-chat-history onLoadCapture={scrollToLatest} onLoadedMetadataCapture={scrollToLatest} className="flex min-h-full w-full min-w-0 flex-col justify-end gap-1">
           {hasMoreBefore && <Button variant="ghost" size="sm" className="mx-auto shrink-0" disabled={loadingPage || loadingContext} onClick={() => void loadHistoryPage("before", true)}>{loadingPage ? "Завантаження…" : "Попередні повідомлення"}</Button>}
           <AnimatePresence initial={false}>
-          {timeline.map(({ message: m, day, startsDay, grouped }, i) => {
+          {timeline.map(({ message: m, day, startsDay, grouped: sameSenderAsPrevious }, i) => {
             const mine = m.senderId === meId;
+            const grouped = sameSenderAsPrevious && !timeline[i - 1]?.message.systemEvent && m.id !== unreadMarker
+            const next = timeline[i + 1]
+            const groupedNext = Boolean(next?.grouped && !next.message.systemEvent && next.message.id !== unreadMarker)
             const voiceOnly = !m.content.trim() && !!m.attachments?.length && m.attachments.every(attachment => attachment.kind === "audio")
             const pollMessage = chatPolls.polls.has(m.id)
+            const editing = editingId === m.id
             const hasMedia = (m.attachments ?? []).some(attachment => attachment.kind === "image" || attachment.mime.startsWith("video/")) || splitLegacy(m.content).images.length > 0
             const sender = mine
               ? null
-              : conversation.group?.members.find((u) => u.id === m.senderId) ?? conversation.user;
+              : conversation.group
+                ? conversation.group.members.find((u) => u.id === m.senderId)
+                : conversation.user;
+            const senderAccent = sender?.accentColor;
+            const parentId = m.replyTo
+            const parent = parentId ? messages.find(message => message.id === parentId) : undefined
+            const parentName = parent?.senderId === meId
+              ? t("chat.me")
+              : conversation.group
+                ? conversation.group.members.find(member => member.id === parent?.senderId)?.name
+                : parent && conversation.user.name
+            const messageTime = (
+              <span className="chat-message-time">
+                <time dateTime={m.createdAt}>{formatTime(m.createdAt, locale)}{m.editedAt ? ` · ${t("chat.edited")}` : ""}</time>
+                {mine && <MessageDelivery message={m} peerReadAt={peerReadAt} showRead={!conversation.saved}/>}
+              </span>
+            )
             return (
               <motion.div
                 key={m.id}
@@ -841,7 +893,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                   "flex gap-2",
                   selectionMode && "relative pl-8",
                   mine ? "justify-end" : "justify-start",
-                  !grouped && i > 0 && "mt-2.5",
+                  !grouped && !startsDay && i > 0 && "mt-1.5",
                 )}
               >
                 {selectionMode && <label data-message-select className="chat-message-select absolute top-1/2 -left-1 grid size-8 -translate-y-1/2 cursor-pointer place-items-center">
@@ -850,7 +902,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                 </label>}
                 {!mine && (
                   <span className="w-7 shrink-0 self-end">
-                    {!grouped && sender && <Link href={`/${sender.username}`} aria-label={`Профіль ${sender.name}`} className="block rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"><UserAvatar user={sender} size="sm" showOnline /></Link>}
+                    {!groupedNext && sender && <Link href={`/${sender.username}`} aria-label={`Профіль ${sender.name}`} className="block rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"><UserAvatar user={sender} size="sm" showOnline /></Link>}
                   </span>
                 )}
                 <div
@@ -865,39 +917,36 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                     </span>
                   )}
                   <MessageGesture
-                    disabled={editingId===m.id || selectionMode}
+                    disabled={editing || selectionMode}
                     onHold={()=>setActionMessage(m)} onReply={()=>replyToMessage(m)}
+                    style={!voiceOnly && !pollMessage && senderAccent && isHexColor(senderAccent)
+                      ? { "--chat-sender-accent": senderAccent } as React.CSSProperties
+                      : undefined}
                     className={cn(
-                      "chat-bubble group/msg relative min-w-0 max-w-full text-[15px] leading-normal [overflow-wrap:anywhere]",
-                      voiceOnly ? "chat-voice-shell" : pollMessage ? "chat-poll-shell px-3 py-2" : hasMedia ? "chat-bubble-media p-1" : "px-3 py-2",
-                      !voiceOnly && !pollMessage && (mine ? "bubble-me bubble-out" : "bubble-in"),
+                      "chat-bubble group/msg relative min-w-0 max-w-full text-[15px] leading-[1.32] [overflow-wrap:anywhere]",
+                      voiceOnly ? "chat-voice-shell" : pollMessage ? "chat-poll-shell px-3 py-2" : hasMedia ? "chat-bubble-media p-1" : "px-2.5 py-1",
+                      !voiceOnly && !pollMessage && (mine ? "chat-glass chat-glass-out" : "chat-glass chat-glass-in"),
                       highlight === m.id && "ring-2 ring-ring ring-offset-2 ring-offset-background",
-                      mine && grouped && "rounded-tr-md",
-                      !mine && grouped && "rounded-tl-md",
+                      grouped && "chat-group-prev",
+                      groupedNext && "chat-group-next",
                     )}
                   >
                   {m.forwardedFrom && <Link href={`/${m.forwardedFrom.username}`} className="mb-1.5 flex items-center gap-1 text-xs text-muted-foreground hover:underline"><Forward className="size-3"/>Переслано від {m.forwardedFrom.name}</Link>}
-                  {m.replyTo &&
-                    (() => {
-                      const parent = messages.find((x) => x.id === m.replyTo);
-                      const parentName =
-                        parent?.senderId === meId
-                          ? t("chat.me")
-                          : conversation.group?.members.find((u) => u.id === parent?.senderId)?.name ?? conversation.user.name;
-                      return (
-                        <p
-                          className={cn(
-                            "mb-1.5 truncate border-l-2 pl-2 text-xs",
-                            mine ? "border-brand/40 text-muted-foreground" : "border-border text-muted-foreground",
-                          )}
-                        >
-                          <CornerUpLeft className="mr-1 inline size-3" />
-                          {parentName}
-                          {parent ? `: ${messageSummary(parent.content, parent.attachments, t("chat.story")).slice(0, 90) || t("chat.attachment")}` : ""}
-                        </p>
-                      );
-                    })()}
-                  {editingId === m.id ? (
+                  {parentId && (
+                    <button
+                      type="button"
+                      disabled={loadingContext || selectionMode}
+                      title={t("chat.jumpToOriginal")}
+                      onClick={() => void jumpToMessage({ id: parentId })}
+                      className="mb-1 block w-full min-w-0 rounded-md border-l-2 border-foreground/35 bg-foreground/8 px-1.5 py-0.5 text-left text-[11px] leading-tight hover:bg-foreground/15 focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {parentName && <span className="block truncate font-semibold">{parentName}</span>}
+                      <span className="block truncate text-muted-foreground">
+                        {parent ? messageSummary(parent.content, parent.attachments, t("chat.story")).slice(0, 90) || t("chat.attachment") : t("chat.jumpToOriginal")}
+                      </span>
+                    </button>
+                  )}
+                  {editing ? (
                     <div className="flex min-w-[13rem] flex-col gap-1.5">
                       <PostTextEditor
                         compact
@@ -935,19 +984,17 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                         </button>
                       </div>
                     </div>
-                  ) : chatPolls.polls.has(m.id) ? <ChatPoll id={m.id} meId={meId} revision={chatPolls.revision}/> : (
+                  ) : pollMessage ? <ChatPoll id={m.id} meId={meId} revision={chatPolls.revision}/> : (
                     <MessageBody
                       content={m.content}
                       attachments={m.attachments}
                       urls={urls}
                       mine={mine}
+                      footer={messageTime}
                       onOpenStory={(story) => void openStory(story)}
                     />
                   )}
-                  <div className="chat-message-time mt-1 flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-[10px] text-muted-foreground tabular-nums">
-                    <time dateTime={m.createdAt}>{formatTime(m.createdAt, locale)}{m.editedAt ? ` · ${t("chat.edited")}` : ""}</time>
-                    {mine && <MessageDelivery message={m} peerReadAt={peerReadAt} showRead={!conversation.saved}/>}
-                  </div>
+                  {(editing || pollMessage) && messageTime}
                   {m.delivery && m.delivery !== "sending" && <div className="mt-1 flex max-w-64 flex-wrap items-center justify-end gap-2 text-[10px]">{m.delivery === "failed" && <button type="button" className="underline underline-offset-2" onClick={() => void outbox?.retry(m.id.slice(6))}>Повторити</button>}<button type="button" className="underline underline-offset-2" onClick={() => void outbox?.cancel(m.id.slice(6))}>Скасувати</button></div>}
 
                   <span
@@ -1137,7 +1184,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
               })}
             </div>
           )}
-          <div ref={composerRef} data-chat-composer className="relative flex w-full min-w-0 items-end gap-2 rounded-xl border bg-subtle p-1.5 pl-2 transition-colors focus-within:border-ring">
+          <div ref={composerRef} data-chat-composer className="relative flex w-full min-w-0 items-end border transition-colors focus-within:border-ring">
             {!recording && mentions.menu}
             {recording ? (
               <div className="flex min-h-8 flex-1 items-center gap-3 py-1 text-sm">
@@ -1170,17 +1217,6 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                   <Paperclip />
                 </Button>}
                 <input ref={fileRef} type="file" multiple hidden disabled={!draftReady} onChange={onPickFile} />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={t("chat.recordVoice")}
-                  className="rounded-lg"
-                  disabled={sending || !draftReady || localFiles.length >= 10}
-                  onClick={startRecording}
-                >
-                  <Mic />
-                </Button>
                 <PostTextEditor
                   compact
                   value={text}
@@ -1202,14 +1238,15 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                 />
                 <EmojiPicker onPick={(e) => setText((t) => t + e)} />
                 <Button
-                  type="submit"
-                  size="icon-sm"
-                  disabled={(!text.trim() && !localFiles.length) || sending}
-                  onPointerDown={event => { if (event.button === 0) event.preventDefault() }}
-                  aria-label={t("chat.send")}
-                  className="rounded-lg"
+                  type={showSend ? "submit" : "button"}
+                  size="icon"
+                  data-chat-composer-action={showSend ? "send" : "voice"}
+                  disabled={sending || !draftReady}
+                  onClick={showSend ? undefined : startRecording}
+                  onPointerDown={event => { if (showSend && event.button === 0) event.preventDefault() }}
+                  aria-label={t(showSend ? "chat.send" : "chat.recordVoice")}
                 >
-                  <ArrowUp />
+                  {showSend ? <ArrowUp className="size-5" /> : <Mic className="size-5" />}
                 </Button>
               </>
             )}
@@ -1223,17 +1260,30 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
         onClose={()=>setActionMessage(null)} onReply={()=>{if(actionMessage)replyToMessage(actionMessage)}} onEdit={()=>{if(actionMessage)beginEdit(actionMessage)}} onDelete={()=>{if(actionMessage)void removeMessage(actionMessage)}} onReact={emoji=>{if(actionMessage)toggleReaction(actionMessage,emoji)}} canPin={canPin} pinned={Boolean(actionMessage && pins.some(pin => pin.id === actionMessage.id))} onPin={()=>{if(actionMessage)void pinMessage(actionMessage,!pins.some(pin=>pin.id===actionMessage.id))}} onSave={!conversation.saved ? ()=>{if(actionMessage)void saveMessage(actionMessage)} : undefined} onRetry={()=>{if(actionMessage)void outbox?.retry(actionMessage.id.slice(6))}} onCancelPending={()=>{if(actionMessage)void outbox?.cancel(actionMessage.id.slice(6))}} />
       <ChatToolsDialog mode={toolMode} onClose={()=>setToolMode(null)} conversation={conversation} conversationId={convId} meId={meId} pins={pins} pinsError={pinsError} canPin={canPin} onJump={message=>void jumpToMessage(message)} onUnpin={message=>void pinMessage(message,false)}/>
       <ForwardMessagesDialog ids={forwardIds} sourceId={convId} ownerId={meId} conversations={conversations} onClose={() => setForwardIds([])} onComplete={result => { finishBatch(result, "Переслано"); setForwardIds(result.failed.map(item => item.id)) }}/>
-      {wideChat && sideMode !== "hidden" && <ChatSidePanel mode={sideMode} onModeChange={mode => { setSideMode(mode); if (mode === "hidden") infoButtonRef.current?.focus() }} conversation={conversation} convId={convId} messages={messages} meId={meId} blocked={blocked}/>}
+      {wideChat && sideMode !== "hidden" && <ChatSidePanel mode={sideMode} onModeChange={mode => { setSideMode(mode); if (mode === "hidden") infoButtonRef.current?.focus() }} conversation={conversation} convId={convId} messages={messages} meId={meId} blocked={blocked} wallpaper={wallpaper}/>}
+      <AnimatePresence initial={false}>
       {!wideChat && infoOpen && (
+        <motion.div
+          key="chat-info"
+          data-chat-info-overlay
+          className="absolute inset-0 z-20 min-w-0 bg-background md:static md:w-80 md:shrink-0"
+          initial={reducedMotion ? false : { opacity: 0, x: 24 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={reducedMotion ? { transition: { duration: 0 } } : { opacity: 0, x: 24 }}
+          transition={{ duration: reducedMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+        >
         <ChatInfoPanel
           conversation={conversation}
           convId={convId}
           messages={messages}
           meId={meId}
           blocked={blocked}
+          wallpaper={wallpaper}
           onClose={() => { setInfoOpen(false); infoButtonRef.current?.focus() }}
         />
+        </motion.div>
       )}
+      </AnimatePresence>
       {pollOpen && <CreateChatPoll open onClose={() => setPollOpen(false)} conversationId={convId} onCreated={() => { chatPolls.refresh(); void returnToLatest() }}/>}
       {storyPeek &&
         (storyPeek.group ? (

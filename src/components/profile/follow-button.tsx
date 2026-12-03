@@ -28,7 +28,7 @@ export function FollowButton({
 }) {
   const [state, setState] = useState<FollowState>(initial ? "following" : requested ? "pending" : "none")
   const [optimistic, setOptimistic] = useOptimistic(state)
-  const [, startTransition] = useTransition()
+  const [pending, startTransition] = useTransition()
 
   const onClick = () => {
     const next: FollowState = optimistic === "none" ? (isPrivate ? "pending" : "following") : "none"
@@ -47,6 +47,7 @@ export function FollowButton({
   return (
     <Button
       size={size}
+      disabled={pending}
       variant={active ? "secondary" : "outline"}
       onClick={(e) => {
         e.stopPropagation()

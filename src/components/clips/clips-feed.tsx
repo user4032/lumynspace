@@ -106,7 +106,7 @@ function Clip({ post, index, audio, embedded = false }: { post: Post; index: num
       {flash > 0 && (
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-0 z-10"
+          className="pointer-events-none absolute inset-0 z-10 motion-reduce:hidden"
           style={{ boxShadow: "inset 0 0 120px -20px color-mix(in oklab, var(--glow) 60%, transparent)" }}
         />
       )}
@@ -123,7 +123,7 @@ function Clip({ post, index, audio, embedded = false }: { post: Post; index: num
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/75 to-transparent" />
 
       <div className={cn("absolute right-1 z-20 flex flex-col items-center gap-3 text-white sm:right-3", embedded ? "bottom-28" : "bottom-[calc(7rem+var(--mobile-nav-space))] md:bottom-28")}>
-        <LightButton lit={light.lit} count={light.lights} onToggle={light.toggle} size="lg" layout="stacked" />
+        <LightButton postId={post.id} lit={light.lit} count={light.lights} pending={light.pending} onToggle={light.toggle} size="lg" layout="stacked" />
         <button
           type="button"
           aria-label={`Відкрити коментарі: ${formatCount(post.replies)} відповідей`}

@@ -31,8 +31,12 @@ test("sidebar hydrates hidden preferences without flashing, toggles reliably, an
         React.createElement("header", null, React.createElement(SidebarToggle, { openLabel: "Open menu", closeLabel: "Hide menu" })),
         React.createElement(DesktopSidebarToggle, { openLabel: "Open menu", closeLabel: "Hide menu" }),
         React.createElement("button", { id: "page-action" }, "Page action"),
-        React.createElement(SidebarPanel, { title: "Main navigation", closeLabel: "Hide menu" },
-          React.createElement("a", { href: "#clips" }, "Clips")))
+        React.createElement(SidebarPanel, {
+          title: "Main navigation",
+          closeLabel: "Hide menu",
+          mobileChildren: React.createElement("a", { href: "#clips" }, "Clips"),
+          mobileFooter: React.createElement("a", { href: "#new" }, "New post"),
+        }, React.createElement("a", { href: "#clips" }, "Clips")))
     }
     const settle = () => new Promise(resolve => setTimeout(resolve, 25))
     const sidebar = () => document.getElementById("lumyn-sidebar")

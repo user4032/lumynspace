@@ -17,6 +17,7 @@ import { protectedPostMediaUrl } from "@/lib/media-path"
 import { isPrivatePostMediaEnabled, SUPABASE_URL } from "@/lib/env"
 import { CachedDownload } from "@/components/cached-download"
 import { useAudioEnvelope } from "@/lib/use-audio-envelope"
+import { ChatPhoto } from "./chat-photo"
 
 export function splitLegacy(content: string): { text: string; images: string[] } {
   const {text,images}=splitMessageText(content)
@@ -187,12 +188,14 @@ export function MessageBody({
   urls,
   mine,
   onOpenStory,
+  footer,
 }: {
   content: string
   attachments?: ChatAttachment[]
   urls: Record<string, string>
   mine: boolean
   onOpenStory?: (story: ChatStorySnapshot) => void
+  footer: React.ReactNode
 }) {
   const { t } = useI18n()
   const { text, images } = splitLegacy(content)
@@ -208,6 +211,8 @@ export function MessageBody({
   const voices = attachments.filter((a) => a.kind === "audio")
   const profileUrl = firstProfileUrl(textForEmbeds(text))
   const postUrl = firstPostUrl(textForEmbeds(text))
+  const inlineTime = Boolean(text && !attachments.length && !images.length && !profileUrl && !postUrl)
+  const singleFile = !text && !images.length && attachments.length === 1 && files.length === 1
 
   return (
     <div data-message-body className="flex min-w-0 flex-col gap-1.5">
@@ -218,7 +223,7 @@ export function MessageBody({
         <div className={cn("grid gap-1", pics.length > 1 && "grid-cols-2")}>
           {pics.map((p) =>
             p.src ? (
-            <a key={p.key} href={p.src} target="_blank" rel="noopener noreferrer" className="block w-fit max-w-full overflow-hidden rounded-xl" aria-label={t("chat.imageOpen", { name: p.name })}>
+            <ChatPhoto key={p.key} src={p.src} name={p.name} className="block w-fit max-w-full cursor-zoom-in overflow-hidden rounded-xl">
                 {/* eslint-disable-next-line @next/next/no-img-element -- підписані URL, змінні розміри */}
                 <img
                   src={p.src}
@@ -228,7 +233,7 @@ export function MessageBody({
                   loading="lazy"
                   className="chat-message-image h-auto max-h-[420px] w-auto max-w-full object-contain transition-opacity hover:opacity-90"
                 />
-              </a>
+              </ChatPhoto>
             ) : (
               <div key={p.key} className="aspect-[4/3] w-48 animate-pulse rounded-xl bg-muted" />
             ),
@@ -237,30 +242,35 @@ export function MessageBody({
       )}
       {voices.map((v) => <VoiceMessage key={v.path} path={v.path} src={urls[v.path]} duration={v.duration} />)}
       {videos.map(video=>urls[video.path]?<video key={video.path} src={urls[video.path]} controls playsInline preload="metadata" aria-label={video.name} className="max-h-80 max-w-full rounded-xl"/>:<div key={video.path} className="aspect-video w-56 max-w-full animate-pulse rounded-xl bg-muted"/>)}
-      {files.map((f) => (
-        <CachedDownload
+      {files.map((f) => {
+        const extension = f.name.match(/\.([a-z0-9]{1,5})$/i)?.[1]
+        return <CachedDownload
           key={f.path}
           url={urls[f.path] ? `${urls[f.path]}&download=${encodeURIComponent(f.name)}` : undefined}
           name={f.name}
           className={cn(
-            "chat-attachment flex min-w-0 items-center gap-3 rounded-xl border px-3 py-2",
-            mine ? "border-border/70 bg-background/60" : "bg-background",
+            "chat-attachment chat-file-row flex min-w-0 items-center gap-2 rounded-xl",
+            !singleFile && "bg-foreground/5 p-1.5",
             !urls[f.path] && "pointer-events-none opacity-60",
           )}
         >
-          <FileText className="size-5 shrink-0" />
+          <span aria-hidden="true" className="grid h-9 w-8 shrink-0 place-items-center rounded-md bg-foreground/10">
+            {extension ? <span className="text-[9px] font-semibold uppercase">{extension}</span> : <FileText className="size-4" />}
+          </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">{f.name}</span>
-            <span className="block text-xs text-muted-foreground">
-              {formatBytes(f.size)} · {f.mime.split("/")[1]?.toUpperCase() || t("chat.file")}
+            <span className="block truncate text-sm font-medium leading-tight">{f.name}</span>
+            <span className="chat-file-info flex flex-wrap items-center justify-between gap-x-2 text-[11px] leading-tight text-muted-foreground">
+              <span>{formatBytes(f.size)}</span>
+              {singleFile && footer}
             </span>
           </span>
           <Download className="size-4 shrink-0" />
         </CachedDownload>
-      ))}
-      {text && <div data-message-text><RichText text={text} /></div>}
+      })}
+      {text && <div data-message-text className={inlineTime ? "chat-text-inline" : undefined}><RichText text={text} />{inlineTime && footer}</div>}
       {profileUrl && <ProfileLinkPreview url={profileUrl} />}
       {postUrl && <PostLinkPreview key={postUrl} id={postIdFromUrl(postUrl)!} />}
+      {!inlineTime && !singleFile && footer}
     </div>
   )
 }

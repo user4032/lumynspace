@@ -13,8 +13,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import type { User } from "@/types"
 import { UserAvatar } from "@/components/user-avatar"
-import { ThemeSwitcher } from "@/components/theme-toggle"
-import { LanguageSwitcher } from "@/components/language-switcher"
 import { CloseFriendsIcon } from "@/components/icons"
 import { isMockMode } from "@/lib/env"
 import { viewerActions } from "@/lib/viewer-store"
@@ -80,16 +78,6 @@ export function AccountMenu({ user, showName = false, sidebar = false }: { user:
                   </Link>
                 </DropdownMenuItem>
               )}
-              <DropdownMenuSeparator />
-              <div className="flex items-center justify-between px-2 py-1.5 text-sm">
-                <span className="text-muted-foreground">{t("nav.theme")}</span>
-                <ThemeSwitcher />
-              </div>
-              <DropdownMenuSeparator />
-              <div className="flex items-center justify-between px-2 py-1.5 text-sm">
-                <span className="text-muted-foreground">{t("common.language")}</span>
-                <LanguageSwitcher />
-              </div>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onSelect={() => {

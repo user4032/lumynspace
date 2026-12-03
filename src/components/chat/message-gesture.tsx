@@ -1,10 +1,17 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode, type PointerEvent } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type PointerEvent } from "react"
 import { CornerUpLeft } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-export function MessageGesture({ children, className, disabled = false, onHold, onReply }: { children: ReactNode; className?: string; disabled?: boolean; onHold: () => void; onReply: () => void }) {
+export function MessageGesture({ children, className, style, disabled = false, onHold, onReply }: {
+  children: ReactNode
+  className?: string
+  style?: CSSProperties
+  disabled?: boolean
+  onHold: () => void
+  onReply: () => void
+}) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const gesture = useRef<{id:number;x:number;y:number;dragging:boolean;held:boolean}|null>(null)
   const suppressClick = useRef(0)
@@ -36,7 +43,7 @@ export function MessageGesture({ children, className, disabled = false, onHold, 
     reset()
   }
   return <div className={cn("touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-ring/70 [@media(pointer:coarse)]:select-none [-webkit-touch-callout:none]",className)}
-    style={{translate:`${offset}px 0`,transition:dragging?"none":"translate 160ms ease-out"}}
+    style={{...style,translate:`${offset}px 0`,transition:dragging?"none":"translate 160ms ease-out"}}
     onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={reset} onLostPointerCapture={event=>{if(event.target===event.currentTarget)reset()}}
     onContextMenu={event=>{if(disabled||interactive(event.target))return;event.preventDefault();cancelTimer();suppressClick.current=Date.now()+800;onHold()}}
     onClickCapture={event=>{if(Date.now()<suppressClick.current){event.preventDefault();event.stopPropagation()}}}

@@ -15,7 +15,7 @@
 .dark { --mira-side-fill: rgb(10 10 12 / .92); }
 
 /* Бічна навігація: плоска Mira-поверхня без рефракції та сяйва */
-:is(.lumyn-mega-menu, .lumyn-mobile-sheet) {
+.lumyn-mega-menu {
   isolation: isolate;
   background: var(--mira-side-fill);
   border-color: color-mix(in srgb, var(--foreground) 14%, transparent);
@@ -26,7 +26,7 @@
     rgb(255 255 255 / .28) 1px 1px 0 0 inset,
     0 20px 48px -24px rgb(0 0 0 / .45);
 }
-:is(.lumyn-mega-menu, .lumyn-mobile-sheet)::before { display: none; }
+.lumyn-mega-menu::before { display: none; }
 .lumyn-mega-menu { --glass-surface: var(--mira-side-fill);  position: relative; color: var(--foreground); }
 
 .mobile-nav-glass {
@@ -91,6 +91,11 @@
   mask-image: linear-gradient(transparent, #000 36px);
 }
 .dark [data-messages-page] :is([data-chat-list], [data-chat-side-panel], [data-chat-info]) { background: #080808; }
+@media (width < 64rem) {
+  [data-messages-page] { background: var(--background); }
+  .dark [data-messages-page] :is([data-chat-list], [data-chat-thread], [data-chat-info]) { background: var(--background); }
+  [data-messages-page] [data-chat-list] { border-radius: 0; border: 0; box-shadow: none; }
+}
 .dark [data-chat-topbar] { background: rgb(0 0 0 / .80); }
 .dark [data-chat-list-header] { border-bottom-color: transparent; }
 .dark [data-messages-page] [data-chat-composer] { background: #0d0d0d; box-shadow: inset 0 1px 0 rgb(255 255 255 / .045); }
@@ -101,12 +106,12 @@
   [data-chat-wallpaper] [data-chat-compose-shell] { padding-inline: 12px; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :is(.lumyn-mega-menu, .lumyn-mobile-sheet) { background: var(--background); }
+  .lumyn-mega-menu { background: var(--background); }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   :root { --lumyn-glass-filter: none; --lumyn-glass-small-filter: none; }
-  :is(.lumyn-mega-menu, .lumyn-mobile-sheet, [data-chat-topbar]) { background: var(--background); }
-  :is(.lumyn-mega-menu, .mobile-nav-glass, .lumyn-mobile-sheet)::before { display: none; }
+  :is(.lumyn-mega-menu, [data-chat-topbar]) { background: var(--background); }
+  :is(.lumyn-mega-menu, .mobile-nav-glass)::before { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mobile-nav-selection, .mobile-nav-item > svg { transition: none; }

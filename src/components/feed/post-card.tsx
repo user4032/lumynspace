@@ -150,7 +150,7 @@ export function LightFlash({ flash }: { flash: number }) {
         <motion.span
           key={flash}
           aria-hidden
-          className="pointer-events-none absolute inset-0 z-10"
+          className="pointer-events-none absolute inset-0 z-10 motion-reduce:hidden"
           style={{
             boxShadow:
               "inset 0 0 0 1px color-mix(in oklab, var(--glow) 70%, transparent), inset 0 0 48px -12px color-mix(in oklab, var(--glow) 55%, transparent)",

@@ -18,8 +18,10 @@ import { usePostLight } from "@/hooks/usePostLight"
 import { usePostViews } from "@/hooks/usePostViews"
 import { useNow } from "@/hooks/useNow"
 import { useMe } from "@/lib/viewer-store"
+import { useT } from "@/lib/i18n/context"
 import { Composer } from "./composer"
 import { PostActions } from "./post-actions"
+import { PostLightPeople } from "./post-light-people"
 import { LightFlash, PostCard, PostEditBox, PostMediaView, QuotedPost, useSpotlight } from "./post-card"
 import { PostMenu } from "./post-menu"
 import { CloseFriendsChip, GlowBadge, PermanentBadge } from "./post-meta"
@@ -30,6 +32,7 @@ import { plainPostLinkPreviewId } from "@/lib/link-embeds"
 import { PostLinkPreviewCard } from "./post-link-preview-card"
 
 export function PostDetail({ post, replies: initialReplies, guest = false }: { post: Post; replies: Post[]; guest?: boolean }) {
+  const t = useT()
   const [replies, setReplies] = useState(initialReplies)
   const [flash, setFlash] = useState(0)
   const [replyFocus, setReplyFocus] = useState(0)
@@ -122,7 +125,13 @@ export function PostDetail({ post, replies: initialReplies, guest = false }: { p
 
           <div data-public-count className="mt-3 flex gap-5 border-y py-3 text-sm">
             <span><b className="font-semibold tabular">{formatCount(post.reposts)}</b> <span className="text-muted-foreground">{plural(post.reposts, ["репост", "репости", "репостів"])}</span></span>
-            <span><b className="font-semibold tabular">{formatCount(light.lights)}</b> <span className="text-muted-foreground">світла</span></span>
+            {!guest && light.lights > 0 ? (
+              <PostLightPeople postId={post.id} lit={light.lit}>
+                <button type="button" disabled={light.pending} aria-label={t("post.light.people")} className="rounded-sm text-left hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                  <b className="font-semibold tabular">{formatCount(light.lights)}</b> <span className="text-muted-foreground">світла</span>
+                </button>
+              </PostLightPeople>
+            ) : <span><b className="font-semibold tabular">{formatCount(light.lights)}</b> <span className="text-muted-foreground">світла</span></span>}
             <span><b className="font-semibold tabular">{formatCount(post.replies)}</b> <span className="text-muted-foreground">{plural(post.replies, ["відповідь", "відповіді", "відповідей"])}</span></span>
           </div>
 

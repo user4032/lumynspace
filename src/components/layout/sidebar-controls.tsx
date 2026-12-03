@@ -102,7 +102,7 @@ function MenuToggleIcon({ open }: { open: boolean }) {
 
 export function SidebarToggle({ openLabel, closeLabel }: { openLabel: string; closeLabel: string }) {
   const { mobileOpen } = useSidebar()
-  const buttonClass = "rounded-xl border transition-[background-color,border-color,transform] duration-200 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
+  const buttonClass = "rounded-full border transition-[background-color,border-color,transform] duration-200 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
   return (
       <DialogPrimitive.Trigger asChild>
         <Button variant="ghost" size="icon" className={cn(buttonClass, "mobile-sidebar-trigger border-border/70 bg-card/60 hover:bg-muted lg:hidden")} aria-label={mobileOpen ? closeLabel : openLabel}>
@@ -130,8 +130,10 @@ export function DesktopSidebarToggle({ openLabel, closeLabel }: { openLabel: str
   </Button>
 }
 
-export function SidebarPanel({ children, title, closeLabel }: {
+export function SidebarPanel({ children, mobileChildren, mobileFooter, title, closeLabel }: {
   children: React.ReactNode
+  mobileChildren: React.ReactNode
+  mobileFooter: React.ReactNode
   title: string
   closeLabel: string
 }) {
@@ -145,7 +147,7 @@ export function SidebarPanel({ children, title, closeLabel }: {
         {children}
       </aside>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="lumyn-mobile-overlay fixed inset-0 z-50 bg-black/50 duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none lg:hidden" />
+        <DialogPrimitive.Overlay className="lumyn-mobile-overlay fixed inset-0 z-50 lg:hidden" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           onCloseAutoFocus={(event) => {
@@ -154,19 +156,22 @@ export function SidebarPanel({ children, title, closeLabel }: {
               desktopTriggerRef.current?.focus()
             }
           }}
-          className="lumyn-mobile-sheet fixed inset-y-0 left-0 z-50 flex w-72 max-w-[calc(100%-3rem)] flex-col rounded-r-3xl border-r outline-none duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-left data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left motion-reduce:animate-none lg:hidden"
+          className="lumyn-mobile-drawer fixed inset-y-0 left-0 z-50 flex w-[min(88vw,24rem)] flex-col overflow-hidden outline-none lg:hidden"
           onClick={(event) => {
             if ((event.target as Element).closest("a[href]")) setMobileOpen(false)
           }}
         >
-          <div className="flex h-14 shrink-0 items-center justify-between border-b px-4">
-            <DialogPrimitive.Title className="text-sm font-semibold">{title}</DialogPrimitive.Title>
+          <div className="mobile-drawer-header flex shrink-0 items-center justify-between px-5">
+            <DialogPrimitive.Title className="text-base font-semibold">Lumyn<span className="sr-only"> · {title}</span></DialogPrimitive.Title>
             <DialogPrimitive.Close asChild>
-              <Button variant="ghost" size="icon-sm" aria-label={closeLabel}><X /></Button>
+              <Button variant="ghost" size="icon" className="rounded-full bg-foreground/5" aria-label={closeLabel}><X /></Button>
             </DialogPrimitive.Close>
           </div>
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            {children}
+          <div className="mobile-drawer-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-2">
+            {mobileChildren}
+          </div>
+          <div className="mobile-drawer-footer shrink-0 px-4 pt-3">
+            {mobileFooter}
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

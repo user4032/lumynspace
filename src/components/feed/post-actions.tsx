@@ -132,7 +132,7 @@ export function ShareMenu({ post, iconClass, children, variant = "inline" }: { p
   )
 }
 
-type LightProps = { lights: number; lit: boolean; toggle: () => void; expired?: boolean }
+type LightProps = { lights: number; lit: boolean; toggle: () => void | boolean; expired?: boolean; pending?: boolean }
 
 export function PostActions({
   post,
@@ -212,6 +212,8 @@ export function PostActions({
       </ActionButton>
 
       <LightButton
+        postId={post.id}
+        pending={light.pending}
         lit={light.lit}
         count={light.lights}
         onToggle={light.toggle}

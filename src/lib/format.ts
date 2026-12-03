@@ -38,7 +38,7 @@ export function plural(n: number, forms: [string, string, string]) {
 const dateCache = new Map<Locale, Intl.DateTimeFormat>()
 const fullCache = new Map<Locale, Intl.DateTimeFormat>()
 const timeCache = new Map<Locale, Intl.DateTimeFormat>()
-const relativeCache = new Map<Locale, Intl.RelativeTimeFormat>()
+const relativeCache = new Map<string, Intl.RelativeTimeFormat>()
 
 function dateFmt(locale: Locale) {
   let fmt = dateCache.get(locale)
@@ -82,11 +82,15 @@ function timeFmt(locale: Locale) {
   return fmt
 }
 
-function relative(locale: Locale) {
-  let fmt = relativeCache.get(locale)
+function relative(locale: Locale, always = false) {
+  const key = `${locale}:${always}`
+  let fmt = relativeCache.get(key)
   if (!fmt) {
-    fmt = new Intl.RelativeTimeFormat(INTL_LOCALES[locale], { numeric: "auto", style: "short" })
-    relativeCache.set(locale, fmt)
+    fmt = new Intl.RelativeTimeFormat(INTL_LOCALES[locale], {
+      numeric: always ? "always" : "auto",
+      style: always ? "long" : "short",
+    })
+    relativeCache.set(key, fmt)
   }
   return fmt
 }
@@ -107,8 +111,8 @@ export function timeAgoLong(iso: string, now: number, locale: Locale = DEFAULT_L
   const diff = Math.max(0, now - Date.parse(iso))
   const m = Math.floor(diff / 60_000)
   if (m < 60) return relative(locale).format(-Math.max(0, m), "minute")
-  const h = Math.floor(m / 60)
-  if (h < 24 * 7) return relative(locale).format(-h, "hour")
+  const days = Math.floor(m / (60 * 24))
+  if (days >= 1 && days < 7) return relative(locale, true).format(-days, "day")
   return timeAgo(iso, now, locale)
 }
 

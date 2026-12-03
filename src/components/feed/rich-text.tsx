@@ -7,7 +7,7 @@ import { remarkPostLinks } from "@/lib/post-markdown"
 import { ArticleSpoiler } from "@/components/updates/article-spoiler"
 
 const components:Components={
-  p:({children})=><span className="block">{children}</span>,
+  p:({children})=><span data-rich-text-paragraph className="block">{children}</span>,
   strong:({children})=><strong className="font-semibold">{children}</strong>,
   em:({children})=><em>{children}</em>,
   u:({children})=><u className="underline-offset-4">{children}</u>,

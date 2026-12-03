@@ -5,6 +5,7 @@ import { useEffect, useId, useState, useSyncExternalStore } from "react"
 import { Clapperboard, Loader2, RotateCw, UserRound, Users, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ChatInfoPanel } from "./chat-info-panel"
+import type { useChatWallpaper } from "./chat-wallpaper"
 import { loadChatClips } from "@/lib/actions/chat-clips"
 import type { Conversation, Message, Post } from "@/types"
 
@@ -20,7 +21,7 @@ export function useWideChat() {
   return useSyncExternalStore(subscribe, () => typeof window.matchMedia === "function" && window.matchMedia(query).matches, () => false)
 }
 
-export function ChatSidePanel({ mode, onModeChange, conversation, convId, messages, meId, blocked }: {
+export function ChatSidePanel({ mode, onModeChange, conversation, convId, messages, meId, blocked, wallpaper }: {
   mode: "profile" | "clips"
   onModeChange: (mode: "profile" | "clips" | "hidden") => void
   conversation: Conversation
@@ -28,6 +29,7 @@ export function ChatSidePanel({ mode, onModeChange, conversation, convId, messag
   messages: Message[]
   meId: string
   blocked: boolean
+  wallpaper: ReturnType<typeof useChatWallpaper>
 }) {
   const id = useId()
   return <aside data-chat-side-panel aria-label="Панель розмови" className="flex h-full w-80 min-w-0 shrink-0 flex-col border-l bg-background 2xl:w-[352px]">
@@ -45,7 +47,7 @@ export function ChatSidePanel({ mode, onModeChange, conversation, convId, messag
     </div>
     <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${mode}`} className="min-h-0 flex-1 overflow-hidden">
       <div key={mode} data-side-content={mode} className="chat-side-content h-full min-h-0">
-        {mode === "profile" ? <ChatInfoPanel embedded conversation={conversation} convId={convId} messages={messages} meId={meId} blocked={blocked} onClose={() => onModeChange("hidden")}/> : <ChatClipsPane/>}
+        {mode === "profile" ? <ChatInfoPanel embedded conversation={conversation} convId={convId} messages={messages} meId={meId} blocked={blocked} wallpaper={wallpaper} onClose={() => onModeChange("hidden")}/> : <ChatClipsPane/>}
       </div>
     </div>
   </aside>

@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react"
 import Link from "next/link"
-import { ChevronDown, PenSquare, ArrowUpRight } from "lucide-react"
+import { ChevronDown, ArrowUpRight } from "lucide-react"
+import { DraftsNavIcon } from "./navigation-icons"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useMe } from "@/lib/viewer-store"
 import { useUnreadCounts } from "@/hooks/useUnreadCounts"
@@ -67,7 +68,7 @@ export function DesktopMenu() {
           </div>
           <div className="flex flex-col">
             <MenuGroup group={groups[1]} items={items} pathname={pathname} />
-            <div className="mt-auto px-7 pt-2 pb-7"><Link href="/?compose=1" className="flex min-h-12 items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 px-4 font-semibold transition-colors hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><PenSquare className="size-5" />{t("nav.newPost")}<ArrowUpRight className="ml-auto size-4 text-muted-foreground" /></Link></div>
+            <div className="mt-auto px-7 pt-2 pb-7"><Link href="/?compose=1" className="flex min-h-12 items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 px-4 font-semibold transition-colors hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><DraftsNavIcon className="size-5" />{t("nav.newPost")}<ArrowUpRight className="ml-auto size-4 text-muted-foreground" /></Link></div>
           </div>
         </nav>
         <div className="desktop-only items-center justify-end border-t border-foreground/10 bg-foreground/[0.025] px-7 py-4 text-xs text-muted-foreground">Довідка · F1</div>

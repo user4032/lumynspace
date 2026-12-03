@@ -18,7 +18,7 @@ export function usePostLight(post: Post, onLit?: (becamePermanent: boolean) => v
     mode: post.mode,
     expiresAt: post.expiresAt ?? null,
   })
-  const [, startTransition] = useTransition()
+  const [pending, startTransition] = useTransition()
   const busy = useRef(false)
   const now = useNow(30_000)
   const { t } = useI18n()
@@ -30,7 +30,7 @@ export function usePostLight(post: Post, onLit?: (becamePermanent: boolean) => v
     Date.parse(state.expiresAt as string) <= now
 
   const toggle = () => {
-    if (busy.current) return
+    if (busy.current) return false
 
     if (
       state.mode === "glow" &&
@@ -38,7 +38,7 @@ export function usePostLight(post: Post, onLit?: (becamePermanent: boolean) => v
       Date.parse(state.expiresAt) <= getNow()
     ) {
       toast.error(t("post.light.expired"), { description: t("post.light.expiredDesc") })
-      return
+      return false
     }
 
     busy.current = true
@@ -49,20 +49,26 @@ export function usePostLight(post: Post, onLit?: (becamePermanent: boolean) => v
     const next: LightState = { lit, lights, mode: glow.mode, expiresAt: glow.expiresAt }
     setState(next)
     if (lit) onLit?.(glow.becamePermanent)
-    if (glow.becamePermanent) {
-      toast(t("post.light.permanentTitle"), {
-        description: t("post.light.permanentDesc", { count: GLOW.permanentAt }),
-      })
-    }
     startTransition(async () => {
-      const res = await toggleLight(post.id, lit)
-      busy.current = false
-      if (!res.ok) {
+      try {
+        const res = await toggleLight(post.id, lit)
+        if (!res.ok) {
+          setState(prev)
+          toast.error(res.error)
+        } else if (glow.becamePermanent) {
+          toast(t("post.light.permanentTitle"), {
+            description: t("post.light.permanentDesc", { count: GLOW.permanentAt }),
+          })
+        }
+      } catch {
         setState(prev)
-        toast.error(res.error)
+        toast.error(t("action.generic"))
+      } finally {
+        busy.current = false
       }
     })
+    return true
   }
 
-  return { ...state, expired, toggle }
+  return { ...state, expired, pending, toggle }
 }

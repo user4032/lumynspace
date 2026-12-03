@@ -9,10 +9,10 @@ import { UserAvatar } from "@/components/user-avatar"
 import { VerifiedBadge } from "@/components/verified-badge"
 import { FollowButton } from "@/components/profile/follow-button"
 import { RichText } from "@/components/feed/rich-text"
-import { photos, trends, users } from "@/lib/mock-data"
+import { currentUser, followingIds, photos, trends, users } from "@/lib/mock-data"
 import { formatCount } from "@/lib/format"
 import { isMockMode } from "@/lib/env"
-import { listRecentPhotos, listSuggestedPeople, listTrends, searchAll } from "@/lib/queries"
+import { listRecentPhotos, listSuggestedPeople, listTrends, listViewerFollowStates, searchAll, type ViewerFollowStates } from "@/lib/queries"
 import { CommunityIcon } from "@/components/community-icon"
 import { PostCard } from "@/components/feed/post-card"
 import type { Trend, User } from "@/types"
@@ -34,11 +34,19 @@ async function LiveExplore({ searchParams }: { searchParams: SearchParams }) {
   const q = await readQuery(searchParams)
   if (q) return <SearchResultsView query={q} t={t} tp={tp} locale={locale} />
   const [people, photos, trends] = await Promise.all([listSuggestedPeople(6), listRecentPhotos(12), listTrends(10)])
-  return <ExploreSections trends={trends} people={people} photos={photos.map((p) => p.src)} t={t} tp={tp} locale={locale} />
+  const followStates = await listViewerFollowStates(people.map(user => user.id))
+  return <ExploreSections trends={trends} people={people} followStates={followStates} photos={photos.map((p) => p.src)} t={t} tp={tp} locale={locale} />
+}
+
+function ExploreFollowButton({ user, followStates }: { user: User; followStates: ViewerFollowStates | null }) {
+  if (!followStates || user.id === followStates.viewerId) return null
+  const status = followStates.byUserId.get(user.id)
+  return <FollowButton key={status ?? "none"} userId={user.id} size="xs" initial={status === "accepted"} requested={status === "pending"} isPrivate={user.isPrivate} />
 }
 
 async function SearchResultsView({ query, t, tp, locale }: { query: string; t: Translator["t"]; tp: Translator["tp"]; locale: Locale }) {
   const { people, communities, posts } = await searchAll(query)
+  const followStates = await listViewerFollowStates(people.map(user => user.id))
   const nothing = people.length + communities.length + posts.length === 0
   return (
     <>
@@ -62,7 +70,7 @@ async function SearchResultsView({ query, t, tp, locale }: { query: string; t: T
                     <span className="block truncate text-xs text-muted-foreground">@{u.username}</span>
                   </span>
                 </Link>
-                <FollowButton userId={u.id} size="xs" />
+                <ExploreFollowButton user={u} followStates={followStates} />
               </li>
             ))}
           </ul>
@@ -133,7 +141,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Sear
       </PageHeader>
 
       {isMockMode ? (
-        <ExploreSections trends={trends} people={users.slice(1, 7)} photos={photos} t={t} tp={tp} locale={locale} />
+        <ExploreSections trends={trends} people={users.slice(1, 7)} followStates={{ viewerId: currentUser.id, byUserId: new Map(Array.from(followingIds, id => [id, "accepted"] as const)) }} photos={photos} t={t} tp={tp} locale={locale} />
       ) : (
         <Suspense fallback={<div className="space-y-2 p-4" aria-hidden><div className="shimmer h-10 rounded" /><div className="shimmer h-24 rounded-lg" /></div>}>
           <LiveExplore searchParams={searchParams} />
@@ -143,7 +151,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Sear
   )
 }
 
-function ExploreSections({ trends, people, photos, t, tp, locale }: { trends: Trend[]; people: User[]; photos: string[]; t: Translator["t"]; tp: Translator["tp"]; locale: Locale }) {
+function ExploreSections({ trends, people, followStates, photos, t, tp, locale }: { trends: Trend[]; people: User[]; followStates: ViewerFollowStates | null; photos: string[]; t: Translator["t"]; tp: Translator["tp"]; locale: Locale }) {
   return (
     <>
       <section className="border-b">
@@ -185,7 +193,7 @@ function ExploreSections({ trends, people, photos, t, tp, locale }: { trends: Tr
                 <p className="truncate text-xs text-muted-foreground">@{u.username}</p>
                 <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground"><RichText text={u.bio}/></p>
               </div>
-              <FollowButton userId={u.id} size="xs" />
+              <ExploreFollowButton user={u} followStates={followStates} />
             </div>
           ))}
         </div>

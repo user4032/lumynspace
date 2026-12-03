@@ -73,7 +73,7 @@ async function Thread({ params }: { params: PageProps<"/messages/[[...id]]">["pa
       <div data-chat-list className={cn("h-full min-h-0 min-w-0 border-r", conversation ? "hidden lg:block" : "block")}>
         <ConversationList conversations={conversation ? conversations.map(item => item.id === conversation.id ? { ...item, unread: conversation.unread } : item) : conversations} activeId={conversation?.id} meId={meId} />
       </div>
-      <div className={cn("h-full min-h-0 min-w-0", conversation ? "block" : "hidden lg:block")}>
+      <div data-chat-screen={conversation ? "" : undefined} className={cn("h-full min-h-0 min-w-0", conversation ? "block" : "hidden lg:block")}>
         {conversation ? <ChatThread key={conversation.id} conversation={conversation} viewerId={meId} conversations={conversations} /> : <EmptyState empty={conversations.length === 0} />}
       </div>
     </div>

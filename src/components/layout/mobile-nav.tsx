@@ -10,13 +10,7 @@ import { useT } from "@/lib/i18n/context"
 import { useMe } from "@/lib/viewer-store"
 import { UserAvatar } from "@/components/user-avatar"
 
-const dockIcons = {
-  home: <path d="M2.8 10.2a3 3 0 0 1 1.1-2.3l6.1-5a3.2 3.2 0 0 1 4 0l6.1 5a3 3 0 0 1 1.1 2.3v8.6a2.5 2.5 0 0 1-2.5 2.5H15v-5.1a3 3 0 0 0-6 0v5.1H5.3a2.5 2.5 0 0 1-2.5-2.5z" />,
-  clips: <><path d="M6 3h12a1 1 0 0 1 0 2H6a1 1 0 0 1 0-2Z" /><path fillRule="evenodd" d="M6.5 7h11A4.5 4.5 0 0 1 22 11.5v5a4.5 4.5 0 0 1-4.5 4.5h-11A4.5 4.5 0 0 1 2 16.5v-5A4.5 4.5 0 0 1 6.5 7Zm4 3.5v7l5.5-3.5z" /></>,
-  explore: <path fillRule="evenodd" d="M12 1.8a10.2 10.2 0 1 1 0 20.4 10.2 10.2 0 0 1 0-20.4Zm5.5 4.7-7.9 3.1-3.1 7.9 7.9-3.1zM12 10.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8Z" />,
-  chat: <path fillRule="evenodd" d="M8 3h8a6 6 0 0 1 6 6v5a6 6 0 0 1-6 6h-5.8l-5 2.5a.8.8 0 0 1-1.2-.7v-3.5A6 6 0 0 1 2 14V9a6 6 0 0 1 6-6Zm-.5 6a1 1 0 0 0 0 2h9a1 1 0 0 0 0-2Zm0 4a1 1 0 0 0 0 2h5a1 1 0 0 0 0-2Z" />,
-  profile: <><circle cx="12" cy="7.3" r="4.4" /><path d="M3.7 19.1c.6-4.4 4.4-6.1 8.3-6.1s7.7 1.7 8.3 6.1c.2 1.3-.8 2.1-2 2.1H5.7c-1.2 0-2.2-.8-2-2.1Z" /></>,
-}
+import { ChatNavIcon, ClipsNavIcon, ExploreNavIcon, HomeNavIcon, ProfileNavIcon } from "./navigation-icons"
 
 export function MobileNav() {
   return (
@@ -35,11 +29,11 @@ function MobileNavInner({ pathname }: { pathname: string | null }) {
   const me = useMe()
   const t = useT()
   const items = [
-    { href: "/", label: t("nav.home"), icon: dockIcons.home },
-    { href: "/clips", label: t("nav.clips"), icon: dockIcons.clips },
-    { href: "/explore", label: t("nav.explore"), icon: dockIcons.explore },
-    { href: "/messages", label: t("nav.messages"), icon: dockIcons.chat, badge: unread.messages },
-    { href: me.username ? `/${me.username}` : "/settings", label: t("nav.profile"), icon: dockIcons.profile, profile: true },
+    { href: "/", label: t("nav.home"), icon: HomeNavIcon },
+    { href: "/clips", label: t("nav.clips"), icon: ClipsNavIcon },
+    { href: "/explore", label: t("nav.explore"), icon: ExploreNavIcon },
+    { href: "/messages", label: t("nav.messages"), icon: ChatNavIcon, badge: unread.messages },
+    { href: me.username ? `/${me.username}` : "/settings", label: t("nav.profile"), icon: ProfileNavIcon, profile: true },
   ]
   const activeIndex = items.findIndex(item => pathname !== null && isActive(pathname, item.href))
   return (
@@ -54,7 +48,7 @@ function MobileNavInner({ pathname }: { pathname: string | null }) {
         {items.map((item, index) => {
           const active = activeIndex === index
           const contents = <>
-            {item.profile && me.username ? <UserAvatar user={me} size="sm" className="size-6" borderless /> : <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{item.icon}</svg>}
+            {item.profile && me.username ? <UserAvatar user={me} size="sm" className="size-6" borderless /> : <item.icon aria-hidden="true" />}
             {item.badge ? <span className="mobile-nav-badge" aria-hidden="true">{item.badge > 99 ? "99+" : item.badge}</span> : null}
           </>
           const className = cn("mobile-nav-item", active && "mobile-nav-item-active")
