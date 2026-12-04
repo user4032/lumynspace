@@ -1,7 +1,14 @@
 .welcome-jumps { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin-top: 24px; }
 .welcome-jumps a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 8px; border-radius: 8px; color: var(--muted-foreground); font-size: 12px; transition: color 150ms ease-out, background-color 150ms ease-out; }
 .welcome-jumps a:hover { color: var(--foreground); background: var(--welcome-surface); }
-.welcome-jumps svg { width: 12px; height: 12px; }
+.welcome-jumps svg { width: 12px; height: 12px; transition: translate 180ms ease-out; }
+.welcome-jumps a:is(:hover, :focus-visible) svg { translate: 0 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.welcome-page) { scroll-behavior: smooth; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-jumps svg { transition: none; }
+}
 :is(.welcome-story-link,.welcome-jumps a,.welcome-scene-switch button,.welcome-compare-switch button,.welcome-device-response button,.welcome-faq summary):focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
 :is(.welcome-story,.welcome-comparisons) { scroll-margin-top: 96px; }
 .welcome-stories,.welcome-comparisons,.welcome-faq { max-width: 1184px; margin: 112px auto; padding-inline: 32px; }
@@ -162,13 +169,10 @@
 .welcome-hero .welcome-actions { justify-content: flex-start; }
 .welcome-hero .welcome-availability { display: flex; align-items: center; gap: 9px; }
 .welcome-hero .welcome-availability::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #cb925c; }
-.welcome-moment { position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 1.05; border-radius: 22px; background: #282420; color: white; }
-.welcome-moment img { object-fit: cover; object-position: 58% center; }
-.welcome-moment::after { content: ""; position: absolute; inset: 30% 0 0; background: linear-gradient(transparent, rgb(0 0 0 / .86)); pointer-events: none; }
-.welcome-moment figcaption { position: absolute; z-index: 1; inset: auto 0 0; padding: clamp(20px, 3vw, 42px); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; }
-.welcome-moment figcaption span { margin-left: 7px; }
-.welcome-moment figcaption div > span { opacity: .7; font-size: 13px; }
-.welcome-moment figcaption p { grid-column: 1 / -1; max-width: 37ch; font-size: clamp(17px, 1.5vw, 23px); line-height: 1.32; }
+.welcome-moment { min-width: 0; width: 100%; max-width: 500px; justify-self: center; }
+.welcome-moment > article { margin: 0; border: 1px solid var(--welcome-edge); box-shadow: 0 20px 55px -36px rgb(0 0 0 / .5); }
+.welcome-moment article .group\/img { width: min(100%, 325px); }
+.welcome-moment article .group\/img img { max-height: min(325px, 72vw); }
 .welcome-hero > :is(.welcome-jumps,.welcome-preview) { grid-column: 1 / -1; }
 .welcome-hero .welcome-jumps { width: 100%; justify-content: flex-start; border-block: 1px solid var(--welcome-edge); padding-block: 8px; margin-top: 36px; }
 .welcome-hero .welcome-preview { margin-top: 38px; }
@@ -178,6 +182,6 @@
   .welcome-hero .welcome-description { margin-top: 16px; line-height: 1.5; }
   .welcome-hero .welcome-actions { flex-direction: row; margin-top: 20px; gap: 8px; }
   .welcome-hero .welcome-actions > a { width: auto; font-size: 14px; padding-inline: 16px; }
-  .welcome-moment { margin-top: 26px; aspect-ratio: 1.24; border-radius: 16px; }
+  .welcome-moment { margin-top: 24px; }
   .welcome-hero .welcome-jumps { margin-top: 20px; }
 }

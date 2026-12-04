@@ -2,9 +2,8 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import Image from "next/image"
 import { motion } from "framer-motion"
-import { ArrowRight, Bookmark, Check, ChevronDown, FolderKanban, Home, Loader2, MessageCircle, Timer, X } from "lucide-react"
+import { ArrowRight, Check, ChevronDown, ImageIcon, Loader2, Search, Timer, X } from "lucide-react"
 import { Logo } from "@/components/logo"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -19,7 +18,10 @@ import { PublicAccountProvider, usePublicAccount } from "@/components/public-acc
 import { PublicHeader } from "@/components/public-header"
 import { useSurfaceMotion } from "@/hooks/use-surface-motion"
 import { PostCard } from "@/components/feed/post-card"
-import type { Post } from "@/types"
+import { FeedTabs } from "@/components/feed/feed"
+import { UserAvatar } from "@/components/user-avatar"
+import { navItems } from "@/components/layout/nav-items"
+import type { FeedTab, Post } from "@/types"
 import { WelcomeShowcase, WelcomeComparisons, WelcomeFaq } from "./welcome-showcase"
 
 const HANDLE_RE = /^[a-z0-9_]{3,24}$/
@@ -104,26 +106,55 @@ const HERO = [
   { handle: "sofia.codes", nameKey: "welcome.hero.name3", textKey: "welcome.hero.text3", hue: "#438b7a", lights: 3, hoursKey: "welcome.hero.hours3" },
 ] as const
 
-function HeroPreview() {
-  const t = useT()
-  const examples: Post[] = HERO.map((example, index) => ({
+const previewNav = ["/", "/messages", "/explore", "/clips", "/projects", "/bookmarks"]
+
+function welcomePosts(t: ReturnType<typeof useT>): Post[] {
+  return HERO.map((example, index) => ({
     id: "welcome-example-" + example.handle,
     author: { id: "welcome-author-" + example.handle, username: example.handle, name: t(example.nameKey), bio: "", status: "", joinedAt: "2026-01-01T12:00:00.000Z", followers: 0, following: 0, postsCount: 0, accentColor: example.hue },
     content: t(example.textKey), media: [], createdAt: "2026-11-23T12:" + String(12 + index * 8).padStart(2,"0") + ":00.000Z",
-    lights: example.lights, lit: false, replies: index + 2, reposts: index, reposted: false, mode: "permanent", audience: "public",
+    lights: example.lights, lit: false, replies: index + 2, reposts: index, reposted: false, views: 120 + index * 21, mode: "permanent", audience: "public",
   }))
+}
+
+function HeroPreview() {
+  const t = useT()
+  const [tab, setTab] = useState<FeedTab>("for-you")
+  const examples = welcomePosts(t)
+  const viewer = examples[0].author
+  const shown = tab === "for-you" ? examples : examples.filter((_, index) => index !== 1)
   return <figure data-surface-reveal className="welcome-preview" aria-label={t("welcome.preview.aria")}>
     <div className="welcome-preview-frame"><div className="welcome-preview-window">
-      <div className="welcome-preview-toolbar"><Logo/><span>{t("welcome.preview.feed")}</span><Link href="/demo">{t("welcome.preview.try")} <ArrowRight aria-hidden/></Link></div>
+      <div className="welcome-preview-toolbar">
+        <Logo />
+        <span className="welcome-preview-search"><Search aria-hidden />{t("nav.searchPlaceholder")}</span>
+        <Link href="/demo">{t("welcome.preview.try")} <ArrowRight aria-hidden /></Link>
+      </div>
       <div className="welcome-preview-body">
         <aside className="welcome-preview-rail" aria-hidden="true">
-          <div className="welcome-preview-nav"><span className="is-current"><Home/>{t("welcome.preview.navHome")}</span><span><MessageCircle/>{t("welcome.preview.navMessages")}</span><span><FolderKanban/>{t("welcome.preview.navProjects")}</span><span><Bookmark/>{t("welcome.preview.navSaved")}</span></div>
-          <div className="welcome-preview-note"><SparkIcon filled/><h3>{t("welcome.preview.noteTitle")}</h3><p>{t("welcome.preview.noteText")}</p></div>
+          <div className="welcome-preview-nav">
+            {previewNav.map(href => {
+              const item = navItems.find(item => item.href === href)
+              return item && <span className={href === "/" ? "is-current" : undefined} key={href}><item.icon />{t(item.labelKey)}</span>
+            })}
+          </div>
+          <div className="welcome-preview-account"><UserAvatar user={viewer} size="sm" /><span><strong>{viewer.name}</strong><span>@{viewer.username}</span></span></div>
         </aside>
         <div className="welcome-preview-feed">
-          <div className="welcome-preview-feed-heading"><span>{t("welcome.preview.feedHeading")}</span><span>{t("welcome.preview.feedSub")}</span></div>
-          <div inert className="welcome-real-feed" aria-hidden="true">{examples.map(post => <PostCard key={post.id} post={post}/>)}</div>
+          <FeedTabs value={tab} onChange={setTab} />
+          <div className="welcome-preview-composer" aria-hidden="true">
+            <UserAvatar user={viewer} size="sm" /><span>{t("composer.placeholder")}</span><ImageIcon />
+          </div>
+          <div className="welcome-real-feed">{shown.map(post => <PostCard key={post.id} post={post} preview />)}</div>
         </div>
+        <aside className="welcome-preview-people" aria-hidden="true">
+          <div>
+            <h3>{t("rail.now")}</h3>
+            {examples.slice(1).map(({ author }) => <div className="welcome-preview-account" key={author.id}>
+              <UserAvatar user={author} size="sm" /><span><strong>{author.name}</strong><span>@{author.username}</span></span>
+            </div>)}
+          </div>
+        </aside>
       </div>
     </div></div>
     <figcaption>{t("welcome.preview.caption")}</figcaption>
@@ -132,14 +163,15 @@ function HeroPreview() {
 
 function FeaturedMoment() {
   const t = useT()
-  const [lit, setLit] = useState(false)
+  const example = welcomePosts(t)[0]
+  const post: Post = {
+    ...example,
+    id: "welcome-featured-cat",
+    content: t("welcome.cat.caption"),
+    media: [{ type: "image", url: "/mock/welcome-cat.jpg", alt: t("welcome.cat.alt"), width: 184, height: 184 }],
+  }
   return <figure className="welcome-moment">
-    <Image src="/mock/post-1.jpg" fill sizes="(max-width: 760px) 100vw, 58vw" priority alt={t("about.scene.photoText")} />
-    <figcaption>
-      <div><strong>{t("welcome.hero.name1")}</strong><span>@olena</span></div>
-      <LightButton lit={lit} count={24 + Number(lit)} onToggle={() => setLit(!lit)} />
-      <p>{t("about.scene.photoText")}</p>
-    </figcaption>
+    <PostCard post={post} preview />
   </figure>
 }
 

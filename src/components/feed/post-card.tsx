@@ -205,11 +205,13 @@ export function PostCard({
   index = 0,
   animate = false,
   stagger = false,
+  preview = false,
 }: {
   post: Post
   index?: number
   animate?: boolean
   stagger?: boolean
+  preview?: boolean
 }) {
   const router = useRouter()
   const now = useNow()
@@ -223,7 +225,7 @@ export function PostCard({
   const [edited, setEdited] = useState<Post | null>(null)
   const shown = edited ?? post
   const previewPostId = useMemo(() => plainPostLinkPreviewId(shown), [shown])
-  const light = usePostLight(post, () => setFlash((f) => f + 1))
+  const light = usePostLight(post, () => setFlash((f) => f + 1), preview)
   const { ref: spotRef, onPointerMove } = useSpotlight<HTMLElement>()
   const { views, ref: viewsRef } = usePostViews(post)
 
@@ -259,14 +261,14 @@ export function PostCard({
           ease: [0.22, 1, 0.36, 1],
           layout: { type: "spring", stiffness: 380, damping: 36 },
         }}
-        onClick={onCardClick}
+        onClick={preview ? undefined : onCardClick}
         onPointerMove={onPointerMove}
         style={
           {
             ...accentVars(post.author.accentColor),
           } as React.CSSProperties
         }
-        className="spotlight group/post relative mx-3 my-2.5 cursor-pointer overflow-hidden rounded-2xl bg-card px-4 pt-4 pb-2 transition-colors hover:bg-raised"
+        className={cn("spotlight group/post relative mx-3 my-2.5 overflow-hidden rounded-2xl bg-card px-4 pt-4 pb-2 transition-colors", !preview && "cursor-pointer hover:bg-raised")}
       >
         <LightFlash flash={flash} />
 
@@ -303,26 +305,30 @@ export function PostCard({
         )}
 
         <div className="flex gap-3">
-          <Link href={`/${post.author.username}`} className="h-fit shrink-0 rounded-full">
-            <UserAvatar user={post.author} size="lg" accentColor={post.author.accentColor} />
-          </Link>
+          {preview ? <UserAvatar user={post.author} size="lg" accentColor={post.author.accentColor} /> : (
+            <Link href={`/${post.author.username}`} className="h-fit shrink-0 rounded-full">
+              <UserAvatar user={post.author} size="lg" accentColor={post.author.accentColor} />
+            </Link>
+          )}
 
           <div className="min-w-0 flex-1">
             <header className="flex items-center gap-1.5 text-[14.5px] leading-5">
-              <Link href={`/${post.author.username}`} className="flex min-w-0 items-center gap-1 font-semibold hover:underline">
-                <span className="truncate">{post.author.name}</span>
-                {post.author.verified && <VerifiedBadge />}
-              </Link>
+              {preview ? <span className="min-w-0 truncate font-semibold">{post.author.name}</span> : (
+                <Link href={`/${post.author.username}`} className="flex min-w-0 items-center gap-1 font-semibold hover:underline">
+                  <span className="truncate">{post.author.name}</span>
+                  {post.author.verified && <VerifiedBadge />}
+                </Link>
+              )}
               <span className="truncate text-muted-foreground max-sm:hidden">@{post.author.username}</span>
               <span className="text-muted-foreground">·</span>
-              <Tooltip>
+              {preview ? <time className="shrink-0 text-muted-foreground" dateTime={post.createdAt}>{now ? timeAgo(post.createdAt, now, locale) : ""}</time> : <Tooltip>
                 <TooltipTrigger asChild>
                   <Link href={href} className="shrink-0 text-muted-foreground hover:underline">
                     <time dateTime={post.createdAt}>{now ? timeAgo(post.createdAt, now, locale) : ""}</time>
                   </Link>
                 </TooltipTrigger>
                 <TooltipContent>{formatFullDate(post.createdAt, locale)}</TooltipContent>
-              </Tooltip>
+              </Tooltip>}
               {shown.edited && <span className="text-xs text-muted-foreground">· {t("post.edited")}</span>}
               {isGlow && <GlowBadge post={{ expiresAt: light.expiresAt, lights: light.lights }} now={now} className="ml-1" />}
               {becamePermanent && (
@@ -330,7 +336,7 @@ export function PostCard({
                   <PermanentBadge />
                 </motion.span>
               )}
-              <PostMenu post={post} onEdit={() => setEditing(true)} />
+              <span inert={preview} className="contents"><PostMenu post={post} onEdit={() => setEditing(true)} /></span>
             </header>
 
             <div className={cn(isGlow && "glow-fade")} style={isGlow ? ({ "--life": life } as React.CSSProperties) : undefined}>
@@ -374,7 +380,7 @@ export function PostCard({
             </div>
 
             <div className="mt-1.5">
-              <PostActions post={post} light={light} views={views} />
+              <PostActions post={post} light={light} views={views} preview={preview} />
             </div>
           </div>
         </div>

@@ -110,6 +110,40 @@ test("clip sound and volume survive switching videos, and hidden clips stop", as
     assert.equal(videos[1].currentTime, 11)
     assert.equal(bar.lastElementChild.style.left, "100%")
 
+    Object.defineProperty(videos[1], "duration", { configurable: true, value: Infinity })
+    Object.defineProperty(videos[1], "seekable", { configurable: true, value: { length: 1, start: () => 0, end: () => 20 } })
+    await act(async () => videos[1].dispatchEvent(new dom.window.Event("progress")))
+    assert.match(bar.getAttribute("aria-valuetext"), /\/ 0:20$/, "seekable range supplies missing container duration")
+    const finger = (type, clientX) => {
+      const event = new dom.window.MouseEvent(type, { bubbles: true, clientX, buttons: 0 })
+      Object.defineProperty(event, "pointerId", { value: 5 })
+      return event
+    }
+    await act(async () => {
+      bar.dispatchEvent(finger("pointercancel", 75))
+      bar.dispatchEvent(finger("pointerdown", 10))
+      bar.dispatchEvent(finger("pointermove", 55))
+    })
+    assert.equal(videos[1].currentTime, 11, "touch drag stays active without a mouse-button mask")
+    await act(async () => bar.dispatchEvent(finger("pointerup", 80)))
+    assert.equal(videos[1].currentTime, 16, "the final touch point is applied")
+
+    const realFetch = globalThis.fetch
+    try {
+      let requests = 0
+      globalThis.fetch = async () => { requests++; return new Response("fixture video", { headers: { "content-type": "video/mp4" } }) }
+      Object.defineProperty(videos[1], "duration", { configurable: true, value: 20 })
+      Object.defineProperty(videos[1], "readyState", { configurable: true, value: 2 })
+      Object.defineProperty(videos[1], "seekable", { configurable: true, value: { length: 1, start: () => 0, end: () => 3 } })
+      await act(async () => bar.dispatchEvent(new dom.window.KeyboardEvent("keydown", { bubbles: true, key: "End" })))
+      assert.equal(requests, 1, "unseekable network media is only downloaded on a seek request")
+      assert.match(videos[1].src, /^blob:/)
+      await act(async () => videos[1].dispatchEvent(new dom.window.Event("loadedmetadata")))
+      assert.equal(videos[1].currentTime, 20, "the requested position is applied after the local copy loads")
+    } finally {
+      globalThis.fetch = realFetch
+    }
+
     await act(async () => button.click())
     assert.ok(videos.every(video => video.muted))
     await act(async () => button.click())

@@ -65,7 +65,7 @@ function ClipPlayback({ src, audio, index, embedded, footerData, renderFooter }:
   renderFooter: ComponentType<ClipFooterProps>
 }) {
   const autoplay = useViewer(s => s.calm.autoplay && !s.calm.focus)
-  return <ClipMedia src={src} audio={audio} preload={index < 2 ? "auto" : "metadata"} autoplay={autoplay} embedded={embedded} footerData={footerData} renderFooter={renderFooter} />
+  return <ClipMedia key={src} src={src} audio={audio} preload={index < 2 ? "auto" : "metadata"} autoplay={autoplay} embedded={embedded} footerData={footerData} renderFooter={renderFooter} />
 }
 
 function Clip({ post, index, audio, embedded = false }: { post: Post; index: number; audio: ClipAudio; embedded?: boolean }) {

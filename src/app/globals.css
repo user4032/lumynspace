@@ -10,6 +10,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* iOS magnifies focused text fields when the effective font size is below 16px. */
+@media (width < 48rem), (any-pointer: coarse) {
+  :is(
+    input:not([type]),
+    input:is([type="text"], [type="search"], [type="email"], [type="password"], [type="url"], [type="tel"], [type="number"], [type="date"], [type="time"], [type="datetime-local"]),
+    textarea,
+    select,
+    [contenteditable="true"],
+    [contenteditable="plaintext-only"]
+  ) {
+    font-size: max(16px, 1em) !important;
+  }
+}
+
 [data-focus="true"] [data-public-count] {
   display: none !important;
 }

@@ -1,29 +1,29 @@
 import { createLucideIcon } from "lucide-react"
 
 export const HomeNavIcon = createLucideIcon({ name: "lumyn-home", node: [
-  ["path", { fill: "currentColor", stroke: "none", d: "M2.8 10.2a3 3 0 0 1 1.1-2.3l6.1-5a3.2 3.2 0 0 1 4 0l6.1 5a3 3 0 0 1 1.1 2.3v8.6a2.5 2.5 0 0 1-2.5 2.5H15v-5.1a3 3 0 0 0-6 0v5.1H5.3a2.5 2.5 0 0 1-2.5-2.5z" }],
+  ["path", { key: "shape-1", fill: "currentColor", stroke: "none", d: "M2.8 10.2a3 3 0 0 1 1.1-2.3l6.1-5a3.2 3.2 0 0 1 4 0l6.1 5a3 3 0 0 1 1.1 2.3v8.6a2.5 2.5 0 0 1-2.5 2.5H15v-5.1a3 3 0 0 0-6 0v5.1H5.3a2.5 2.5 0 0 1-2.5-2.5z" }],
 ] })
 
 export const ClipsNavIcon = createLucideIcon({ name: "lumyn-clips", node: [
-  ["path", { fill: "currentColor", stroke: "none", d: "M6 3h12a1 1 0 0 1 0 2H6a1 1 0 0 1 0-2Z" }],
-  ["path", { fill: "currentColor", stroke: "none", fillRule: "evenodd", d: "M6.5 7h11A4.5 4.5 0 0 1 22 11.5v5a4.5 4.5 0 0 1-4.5 4.5h-11A4.5 4.5 0 0 1 2 16.5v-5A4.5 4.5 0 0 1 6.5 7Zm4 3.5v7l5.5-3.5z" }],
+  ["path", { key: "shape-2", fill: "currentColor", stroke: "none", d: "M6 3h12a1 1 0 0 1 0 2H6a1 1 0 0 1 0-2Z" }],
+  ["path", { key: "shape-3", fill: "currentColor", stroke: "none", fillRule: "evenodd", d: "M6.5 7h11A4.5 4.5 0 0 1 22 11.5v5a4.5 4.5 0 0 1-4.5 4.5h-11A4.5 4.5 0 0 1 2 16.5v-5A4.5 4.5 0 0 1 6.5 7Zm4 3.5v7l5.5-3.5z" }],
 ] })
 
 export const ExploreNavIcon = createLucideIcon({ name: "lumyn-explore", node: [
-  ["path", { fill: "currentColor", stroke: "none", fillRule: "evenodd", d: "M12 1.8a10.2 10.2 0 1 1 0 20.4 10.2 10.2 0 0 1 0-20.4Zm5.5 4.7-7.9 3.1-3.1 7.9 7.9-3.1zM12 10.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8Z" }],
+  ["path", { key: "shape-4", fill: "currentColor", stroke: "none", fillRule: "evenodd", d: "M12 1.8a10.2 10.2 0 1 1 0 20.4 10.2 10.2 0 0 1 0-20.4Zm5.5 4.7-7.9 3.1-3.1 7.9 7.9-3.1zM12 10.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8Z" }],
 ] })
 
 export const ChatNavIcon = createLucideIcon({ name: "lumyn-chat", node: [
-  ["path", { fill: "currentColor", stroke: "none", fillRule: "evenodd", d: "M8 3h8a6 6 0 0 1 6 6v5a6 6 0 0 1-6 6h-5.8l-5 2.5a.8.8 0 0 1-1.2-.7v-3.5A6 6 0 0 1 2 14V9a6 6 0 0 1 6-6Zm-.5 6a1 1 0 0 0 0 2h9a1 1 0 0 0 0-2Zm0 4a1 1 0 0 0 0 2h5a1 1 0 0 0 0-2Z" }],
+  ["path", { key: "shape-5", fill: "currentColor", stroke: "none", fillRule: "evenodd", d: "M8 3h8a6 6 0 0 1 6 6v5a6 6 0 0 1-6 6h-5.8l-5 2.5a.8.8 0 0 1-1.2-.7v-3.5A6 6 0 0 1 2 14V9a6 6 0 0 1 6-6Zm-.5 6a1 1 0 0 0 0 2h9a1 1 0 0 0 0-2Zm0 4a1 1 0 0 0 0 2h5a1 1 0 0 0 0-2Z" }],
 ] })
 
 export const ProfileNavIcon = createLucideIcon({ name: "lumyn-profile", node: [
-  ["circle", { cx: 12, cy: 7.3, r: 4.4, fill: "currentColor", stroke: "none" }],
-  ["path", { fill: "currentColor", stroke: "none", d: "M3.7 19.1c.6-4.4 4.4-6.1 8.3-6.1s7.7 1.7 8.3 6.1c.2 1.3-.8 2.1-2 2.1H5.7c-1.2 0-2.2-.8-2-2.1Z" }],
+  ["circle", { key: "shape-6", cx: 12, cy: 7.3, r: 4.4, fill: "currentColor", stroke: "none" }],
+  ["path", { key: "shape-7", fill: "currentColor", stroke: "none", d: "M3.7 19.1c.6-4.4 4.4-6.1 8.3-6.1s7.7 1.7 8.3 6.1c.2 1.3-.8 2.1-2 2.1H5.7c-1.2 0-2.2-.8-2-2.1Z" }],
 ] })
 
 function filledNavIcon(name: string, d: string) {
-  return createLucideIcon({ name, node: [["path", { d, fill: "currentColor", fillRule: "evenodd", stroke: "none" }]] })
+  return createLucideIcon({ name, node: [["path", { key: "shape-8", d, fill: "currentColor", fillRule: "evenodd", stroke: "none" }]] })
 }
 
 export const ProjectsNavIcon = filledNavIcon("lumyn-projects", "M3 7a3 3 0 0 1 3-3h4.1c.8 0 1.5.3 2.1.9L13.4 6H18a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7Zm5 4a1 1 0 0 0-1 1v4a1 1 0 1 0 2 0v-4a1 1 0 0 0-1-1Zm4-2a1 1 0 0 0-1 1v6a1 1 0 1 0 2 0v-6a1 1 0 0 0-1-1Zm4 3a1 1 0 0 0-1 1v3a1 1 0 1 0 2 0v-3a1 1 0 0 0-1-1Z")

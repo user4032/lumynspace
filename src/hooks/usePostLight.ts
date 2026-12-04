@@ -11,7 +11,7 @@ import type { Post } from "@/types"
 
 export type LightState = Pick<Post, "lights" | "lit" | "mode" | "expiresAt">
 
-export function usePostLight(post: Post, onLit?: (becamePermanent: boolean) => void) {
+export function usePostLight(post: Post, onLit?: (becamePermanent: boolean) => void, localOnly = false) {
   const [state, setState] = useState<LightState>({
     lights: post.lights,
     lit: post.lit,
@@ -49,6 +49,10 @@ export function usePostLight(post: Post, onLit?: (becamePermanent: boolean) => v
     const next: LightState = { lit, lights, mode: glow.mode, expiresAt: glow.expiresAt }
     setState(next)
     if (lit) onLit?.(glow.becamePermanent)
+    if (localOnly) {
+      busy.current = false
+      return true
+    }
     startTransition(async () => {
       try {
         const res = await toggleLight(post.id, lit)

@@ -1,7 +1,9 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import { Download, FileText, Pause, Play, Volume2, VolumeX } from "lucide-react"
+import { toast } from "sonner"
 import type { ChatAttachment, ChatStorySnapshot } from "@/types"
 import { formatBytes } from "@/lib/chat-files"
 import { cn } from "@/lib/utils"
@@ -29,63 +31,92 @@ export function messageSummary(content: string, attachments: ChatAttachment[] = 
 }
 
 export function formatVoice(sec?: number) {
-  if (!sec || sec < 0) return "0:00"
-  return `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`
+  const seconds = Number.isFinite(sec) ? Math.max(0, Math.round(sec ?? 0)) : 0
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
 }
+
+const validAudioDuration = (seconds?: number) => Number.isFinite(seconds) && (seconds ?? 0) > 0 ? seconds ?? 0 : 0
 
 function VoiceMessage({ path, src, duration: initialDuration }: { path: string; src?: string; duration?: number }) {
   const { t } = useI18n()
   const audioRef = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
   const [elapsed, setElapsed] = useState(0)
-  const [duration, setDuration] = useState(initialDuration ?? 0)
+  const [metadata, setMetadata] = useState<{ src: string; duration: number } | null>(null)
+  const [fallback, setFallback] = useState<{ src: string; url: string } | null>(null)
+  const [recoverySource, setRecoverySource] = useState<string | null>(null)
+  const pendingRecovery = useRef<AbortController | null>(null)
+  const playbackAttempted = useRef(false)
   const [rate, setRate] = useState(1)
   const [volume, setVolume] = useState(1)
   const [muted, setMuted] = useState(false)
-  const { ref: waveformRef, bars } = useAudioEnvelope(path, src)
-  const progress = duration > 0 ? Math.min(1, elapsed / duration) : 0
+  const { ref: waveformRef, bars, duration: decodedDuration } = useAudioEnvelope(path, src)
+  const actualDuration = (metadata?.src === src ? metadata?.duration : 0) || decodedDuration
+  const duration = actualDuration || validAudioDuration(initialDuration)
+  const visibleElapsed = duration > 0 ? Math.min(elapsed, duration) : elapsed
+  const progress = duration > 0 ? visibleElapsed / duration : 0
+  const playbackSource = fallback?.src === src ? fallback?.url : src
+  const recovering = Boolean(src && recoverySource === src)
 
-  useEffect(() => {
+  useEffect(() => () => {
+    pendingRecovery.current?.abort()
+    pendingRecovery.current = null
+    playbackAttempted.current = false
+  }, [src])
+  useEffect(() => () => { if (fallback) URL.revokeObjectURL(fallback.url) }, [fallback])
+
+  const recoverPlayback = async () => {
     const audio = audioRef.current
-    if (!audio) return
-    const updateDuration = () => setDuration(Number.isFinite(audio.duration) ? audio.duration : initialDuration ?? 0)
-    const updateTime = () => setElapsed(audio.currentTime)
-    const finish = () => setPlaying(false)
-    audio.addEventListener("loadedmetadata", updateDuration)
-    audio.addEventListener("durationchange", updateDuration)
-    audio.addEventListener("timeupdate", updateTime)
-    audio.addEventListener("ended", finish)
-    updateDuration()
-    return () => {
-      audio.removeEventListener("loadedmetadata", updateDuration)
-      audio.removeEventListener("durationchange", updateDuration)
-      audio.removeEventListener("timeupdate", updateTime)
-      audio.removeEventListener("ended", finish)
+    if (!src || !audio || pendingRecovery.current) return
+    if (fallback?.src === src || audio.getAttribute("src") !== src) {
+      toast.error(t("chat.audioPlaybackFailed"))
+      return
     }
-  }, [src, initialDuration])
+    const controller = new AbortController()
+    pendingRecovery.current = controller
+    setRecoverySource(src)
+    try {
+      const response = await fetch(src, { signal: controller.signal })
+      if (!response.ok) throw new Error("Audio download failed")
+      const blob = await response.blob()
+      if (controller.signal.aborted || audioRef.current !== audio) return
+      if (!blob.size) throw new Error("Empty audio")
+      const url = URL.createObjectURL(blob)
+      flushSync(() => setFallback({ src, url }))
+      await audio.play()
+    } catch {
+      if (!controller.signal.aborted) toast.error(t("chat.audioPlaybackFailed"))
+    } finally {
+      if (pendingRecovery.current === controller) {
+        pendingRecovery.current = null
+        setRecoverySource(null)
+      }
+    }
+  }
 
   const togglePlayback = async () => {
     const audio = audioRef.current
-    if (!audio) return
-    if (audio.paused) {
-      try {
-        await audio.play()
-        setPlaying(true)
-      } catch {
-        setPlaying(false)
-      }
-    } else {
+    if (!audio || recovering) return
+    if (!audio.paused) {
       audio.pause()
-      setPlaying(false)
+      return
+    }
+    playbackAttempted.current = true
+    if (audio.ended || (actualDuration > 0 && audio.currentTime >= actualDuration)) audio.currentTime = 0
+    try {
+      await audio.play()
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return
+      await recoverPlayback()
     }
   }
 
   const seek = (clientX: number, element: HTMLElement) => {
     const audio = audioRef.current
-    if (!audio || !duration) return
+    if (!audio || !actualDuration || !audio.seekable.length) return
     const rect = element.getBoundingClientRect()
     const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
-    audio.currentTime = ratio * duration
+    audio.currentTime = ratio * actualDuration
     setElapsed(audio.currentTime)
   }
 
@@ -101,13 +132,33 @@ function VoiceMessage({ path, src, duration: initialDuration }: { path: string; 
         type="button"
         onClick={() => void togglePlayback()}
         aria-label={t(playing ? "chat.audioPause" : "chat.audioPlay")}
-        disabled={!src}
+        disabled={!src || recovering}
         className="grid size-10 shrink-0 place-items-center rounded-full bg-foreground text-background transition-opacity hover:opacity-80 disabled:opacity-40"
       >
         {playing ? <Pause className="size-4 fill-current" /> : <Play className="ml-0.5 size-4 fill-current" />}
       </button>
-      {src ? (
-        <audio ref={audioRef} src={src} preload="metadata" className="sr-only" />
+      {playbackSource ? (
+        <audio
+          ref={audioRef}
+          src={playbackSource}
+          crossOrigin="anonymous"
+          preload="metadata"
+          className="sr-only"
+          onDurationChange={event => { if (src) setMetadata({ src, duration: validAudioDuration(event.currentTarget.duration) }) }}
+          onPlaying={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onEnded={event => { setPlaying(false); setElapsed(event.currentTarget.currentTime) }}
+          onEmptied={() => { setPlaying(false); setElapsed(0) }}
+          onTimeUpdate={event => {
+            const audio = event.currentTarget
+            if (!Number.isFinite(audio.duration) && actualDuration > 0 && audio.currentTime >= actualDuration) audio.pause()
+            setElapsed(audio.currentTime)
+          }}
+          onError={() => {
+            setPlaying(false)
+            if (playbackAttempted.current && !pendingRecovery.current) void recoverPlayback()
+          }}
+        />
       ) : (
         <span className="h-8 min-w-0 flex-1 animate-pulse rounded bg-muted" />
       )}
@@ -118,14 +169,14 @@ function VoiceMessage({ path, src, duration: initialDuration }: { path: string; 
           aria-label={t("chat.audioSeek")}
           aria-valuemin={0}
           aria-valuemax={Math.round(duration)}
-          aria-valuenow={Math.round(elapsed)}
+          aria-valuenow={Math.round(duration ? visibleElapsed : 0)}
           onClick={(event) => seek(event.clientX, event.currentTarget)}
           onKeyDown={(event) => {
             const audio = audioRef.current
-            if (!audio) return
+            if (!audio || !actualDuration || !audio.seekable.length) return
             if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return
             event.preventDefault()
-            if (event.key === "ArrowRight") audio.currentTime = Math.min(duration, audio.currentTime + 5)
+            if (event.key === "ArrowRight") audio.currentTime = Math.min(actualDuration, audio.currentTime + 5)
             if (event.key === "ArrowLeft") audio.currentTime = Math.max(0, audio.currentTime - 5)
             setElapsed(audio.currentTime)
           }}
@@ -142,7 +193,7 @@ function VoiceMessage({ path, src, duration: initialDuration }: { path: string; 
           ))}
         </div>
       )}
-      <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">{formatVoice(playing ? elapsed : duration || initialDuration)}</span>
+      <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">{formatVoice(playing ? visibleElapsed : duration)}</span>
       <button type="button" onClick={cycleRate} aria-label={t("chat.audioRate")} className="shrink-0 rounded px-1 py-1 text-[10px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground">
         {rate}×
       </button>

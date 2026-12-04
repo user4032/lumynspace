@@ -47,12 +47,14 @@ function ActionButton({
   label,
   active,
   onClick,
+  inert,
   children,
   className,
 }: {
   label: string
   active?: boolean
   onClick?: () => void
+  inert?: boolean
   children: React.ReactNode
   className?: string
 }) {
@@ -61,6 +63,7 @@ function ActionButton({
       type="button"
       aria-label={label}
       aria-pressed={active}
+      inert={inert}
       onClick={(e) => {
         e.stopPropagation()
         onClick?.()
@@ -140,12 +143,14 @@ export function PostActions({
   size = "md",
   views,
   onReply,
+  preview = false,
 }: {
   post: Post
   light: LightProps
   size?: "md" | "lg"
   views?: number
   onReply?: () => void
+  preview?: boolean
 }) {
   const router = useRouter()
   const { t } = useI18n()
@@ -188,7 +193,7 @@ export function PostActions({
 
   return (
     <div className={cn("flex items-center justify-between", size === "lg" ? "max-w-none" : "max-w-[440px]")}>
-      <ActionButton label={t("post.reply")} onClick={reply} className="hover:text-foreground">
+      <ActionButton label={t("post.reply")} inert={preview} onClick={reply} className="hover:text-foreground">
         <span className={cn(hoverBg, "group-hover/action:bg-muted")}>
           <MessageCircle className={icon} />
         </span>
@@ -197,6 +202,7 @@ export function PostActions({
 
       <ActionButton
         label={t("post.repost")}
+        inert={preview}
         active={optimistic.reposted}
         onClick={repost}
         className={cn("hover:text-foreground", optimistic.reposted && "text-foreground")}
@@ -212,7 +218,7 @@ export function PostActions({
       </ActionButton>
 
       <LightButton
-        postId={post.id}
+        postId={preview ? undefined : post.id}
         pending={light.pending}
         lit={light.lit}
         count={light.lights}
@@ -221,14 +227,14 @@ export function PostActions({
         disabled={light.expired}
       />
 
-      <ActionButton label={t("post.views")} className="hidden hover:text-foreground sm:inline-flex">
+      <ActionButton label={t("post.views")} inert={preview} className="hidden hover:text-foreground sm:inline-flex">
         <span className={cn(hoverBg, "group-hover/action:bg-muted")}>
           <BarChart3 className={icon} />
         </span>
         <AnimatedCount value={views ?? post.views ?? 0} />
       </ActionButton>
 
-      <div className="flex items-center">
+      <div inert={preview} className="flex items-center">
         <ActionButton
           label={t("post.save")}
           active={saved}

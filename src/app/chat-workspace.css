@@ -107,9 +107,6 @@
 @media (prefers-reduced-motion: reduce) {
   [data-chat-thread] [data-chat-composer-action] > svg { animation: none; }
 }
-@media (max-width: 767px) {
-  [data-chat-thread] [data-chat-composer] textarea { font-size: 16px; }
-}
 @media (max-width: 479px) {
   [data-chat-thread] [data-chat-composer] > button { width: 44px; height: 44px; }
 }

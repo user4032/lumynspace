@@ -92,6 +92,7 @@ const MOCK_REPLIES = [
 ];
 
 const REACTIONS = ["👍", "❤️", "😂", "🔥", "😢", "🎉"] as const;
+const recordingClock = () => performance.now()
 
 export function ChatThread({ conversation, viewerId, conversations = [] }: { conversation: Conversation; viewerId?: string; conversations?: Conversation[] }) {
   const { t, locale } = useI18n();
@@ -562,7 +563,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
   }
   const [recording, setRecording] = useState(false)
   const [recSeconds, setRecSeconds] = useState(0)
-  const recSecondsRef = useRef(0)
+  const recordingStarted = useRef(0)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
   const recTimer = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -585,19 +586,18 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
       return toast(t("chat.voiceUnsupported"))
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((m) => MediaRecorder.isTypeSupported(m))
+      const mime = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find(m => MediaRecorder.isTypeSupported(m))
       const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined)
       chunksRef.current = []
       rec.ondataavailable = (e) => e.data.size && chunksRef.current.push(e.data)
       rec.onstop = () => stream.getTracks().forEach((t) => t.stop())
       recorderRef.current = rec
       rec.start(250)
+      recordingStarted.current = recordingClock()
       setRecording(true)
       setRecSeconds(0)
-      recSecondsRef.current = 0
       recTimer.current = setInterval(() => {
-        const seconds = Math.min(recSecondsRef.current + 1, 120)
-        recSecondsRef.current = seconds
+        const seconds = Math.min(120, Math.floor((recordingClock() - recordingStarted.current) / 1000))
         setRecSeconds(seconds)
         if (seconds >= 120) void finalizeRecording(true)
       }, 1000)
@@ -610,17 +610,19 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
     const rec = recorderRef.current
     if (!rec || stopLock.current) return
     stopLock.current = true
-    const seconds = recSecondsRef.current
+    const seconds = Math.min(120, (recordingClock() - recordingStarted.current) / 1000)
     const chunks = chunksRef.current
-    const willSend = shouldSend && seconds >= 1 && chunks.length > 0
-    await new Promise<void>((resolve) => {
-      rec.addEventListener("stop", () => resolve(), { once: true })
-      rec.stop()
-    })
+    if (rec.state !== "inactive") {
+      await new Promise<void>(resolve => {
+        rec.addEventListener("stop", () => resolve(), { once: true })
+        rec.stop()
+      })
+    }
     teardownRecording()
-    if (!willSend) return
-    const type = chunks[0]?.type || "audio/webm"
-    const ext = type.includes("mp4") ? "m4a" : "webm"
+    if (!shouldSend || seconds < 1 || !chunks.length) return
+    const recordedMime = (chunks[0].type || rec.mimeType || "audio/webm").split(";")[0]
+    const type = recordedMime.replace(/^video\//, "audio/")
+    const ext = type === "audio/mp4" ? "m4a" : "webm"
     const file = new File(chunks, `voice.${ext}`, { type })
     await send([{ id: crypto.randomUUID(), blob: file, name: file.name, type, duration: seconds }])
   }
