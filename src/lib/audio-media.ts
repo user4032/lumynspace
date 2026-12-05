@@ -25,6 +25,11 @@ export function audioTitle(name: string) {
   return name.replace(/\.[a-z\d]{2,5}$/i, "").trim().slice(0, 100)
 }
 
+/** Multipart uploads use the Blob's MIME, even when contentType is supplied. */
+export function audioUploadBody(file: File, mime: string): Blob {
+  return file.type === mime ? file : file.slice(0, file.size, mime)
+}
+
 export function audioExtension(mime: string) {
   return Object.keys(extensions).find(ext => extensions[ext] === mime) ?? "mp3"
 }

@@ -1,6 +1,20 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { readAudioMetadata } from "../src/lib/audio-metadata"
+import { audioMime, audioUploadBody } from "../src/lib/audio-media"
+
+test("M4A uploads normalize the actual multipart file MIME and preserve bytes", async () => {
+  for (const type of ["audio/x-m4a", "application/octet-stream", ""]) {
+    const file = new File([new Uint8Array([0, 0, 0, 20, 102, 116, 121, 112])], "song.m4a", { type })
+    const mime = audioMime(file.type, file.name)!
+    const body = audioUploadBody(file, mime)
+    const form = new FormData()
+    form.append("file", body)
+    const uploaded = form.get("file") as File
+    assert.equal(uploaded.type, "audio/mp4")
+    assert.deepEqual(await uploaded.arrayBuffer(), await file.arrayBuffer())
+  }
+})
 
 test("embedded ID3 artwork and title are extracted from the audio itself", async () => {
   const frame = (id: string, data: Buffer) => {

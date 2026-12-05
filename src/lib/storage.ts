@@ -2,7 +2,7 @@
 
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { isPrivatePostMediaEnabled } from "@/lib/env"
-import { AUDIO_ACCEPT, audioExtension, audioMime } from "@/lib/audio-media"
+import { AUDIO_ACCEPT, audioExtension, audioMime, audioUploadBody } from "@/lib/audio-media"
 import { normalizeGifFile } from "@/lib/gif-media"
 
 export type MediaBucket = "avatars" | "covers" | "post-media" | "community-media"
@@ -39,7 +39,7 @@ export async function uploadImage(bucket: MediaBucket, file: File): Promise<Uplo
 
   const ext = (file.type.split("/")[1] ?? "jpg").replace("jpeg", "jpg").replace("quicktime", "mov")
   const path = `${uid}/${crypto.randomUUID()}.${audio ? audioExtension(audio) : ext}`
-  const { error } = await supabase.storage.from(bucket).upload(path, file, { contentType: audio ?? file.type, cacheControl: "31536000", upsert: false })
+  const { error } = await supabase.storage.from(bucket).upload(path, audio ? audioUploadBody(file, audio) : file, { contentType: audio ?? file.type, cacheControl: "31536000", upsert: false })
   if (error) return { ok: false, error: error.message }
   if (bucket === "post-media" && isPrivatePostMediaEnabled) return { ok: true, url: `/api/media/post-media/${path}`, path }
   const { data } = supabase.storage.from(bucket).getPublicUrl(path)

@@ -4,7 +4,7 @@ import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { AudioCard } from "@/components/audio-card"
 import { Button } from "@/components/ui/button"
-import { AUDIO_ACCEPT, audioExtension, audioMime, audioTitle } from "@/lib/audio-media"
+import { AUDIO_ACCEPT, audioExtension, audioMime, audioTitle, audioUploadBody } from "@/lib/audio-media"
 import { readAudioMetadata } from "@/lib/audio-metadata"
 import { saveDemoProfileTrack, useDemoProfileTrack } from "@/lib/demo-profile-track"
 import { isMockMode } from "@/lib/env"
@@ -45,7 +45,7 @@ export function ProfileTrackEditor() {
         if (!remove && audio && mime) {
           const base = `${me.id}/${crypto.randomUUID()}`
           const path = `${base}.${audioExtension(mime)}`
-          const result = await bucket.upload(path, audio, { contentType: mime })
+          const result = await bucket.upload(path, audioUploadBody(audio, mime), { contentType: mime })
           if (result.error) throw new Error(result.error.message)
           files.push(path)
           let coverPath: string | undefined

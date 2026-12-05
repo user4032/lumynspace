@@ -319,7 +319,7 @@ export function PostCard({
           )}
 
           <div className="min-w-0 flex-1">
-            <header className="flex items-center gap-1.5 text-[14.5px] leading-5">
+            <header className={cn("flex items-center gap-1.5 text-[14.5px] leading-5", hasVisualMedia && "max-sm:min-h-10")}>
               {preview ? <span className="min-w-0 truncate font-semibold">{post.author.name}</span> : (
                 <Link href={`/${post.author.username}`} className="flex min-w-0 items-center gap-1 font-semibold hover:underline">
                   <span className="truncate">{post.author.name}</span>

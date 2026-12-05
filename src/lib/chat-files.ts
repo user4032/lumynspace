@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
-import { audioMime } from "@/lib/audio-media"
+import { audioMime, audioUploadBody } from "@/lib/audio-media"
 import { gifMime } from "@/lib/gif-media"
 import { isMockMode } from "@/lib/env"
 import type { ChatAttachment } from "@/types"
@@ -60,7 +60,7 @@ export async function uploadChatFile(
   if (opts?.uploadId && !/^[a-z0-9-]{1,100}$/i.test(opts.uploadId)) return { ok: false, error: "Некоректний ідентифікатор файлу" }
   const path = `${conversationId}/${uid}/${opts?.uploadId || crypto.randomUUID()}-${safe}`
   const mime = gifMime(file.type, file.name) || audioMime(file.type, file.name) || file.type || "application/octet-stream"
-  const { error } = await supabase.storage.from(CHAT_BUCKET).upload(path, file, { contentType: mime, upsert: false })
+  const { error } = await supabase.storage.from(CHAT_BUCKET).upload(path, audioUploadBody(file, mime), { contentType: mime, upsert: false })
   if (error && !(opts?.uploadId && String((error as { statusCode?: string }).statusCode) === "409")) return { ok: false, error: /bucket/i.test(error.message) ? "Сховище чату ще не налаштоване (apply-pending-3.sql)" : error.message }
   const isImage = IMAGE_TYPES.includes(mime)
   const isAudio = mime.startsWith("audio/")

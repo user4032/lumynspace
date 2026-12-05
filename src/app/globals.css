@@ -11,6 +11,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
+html[data-pwa-touch],
+html[data-pwa-touch] body {
+  overscroll-behavior-y: none;
+}
+
 /* iOS magnifies focused text fields when the effective font size is below 16px. */
 @media (width < 48rem), (any-pointer: coarse) {
   :is(
