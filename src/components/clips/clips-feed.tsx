@@ -3,25 +3,23 @@
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import type { ComponentType } from "react"
-import { Clapperboard, MessageCircle, X } from "lucide-react"
+import { Bookmark, Clapperboard, MessageCircle } from "lucide-react"
 import type { Post } from "@/types"
 import { UserAvatar } from "@/components/user-avatar"
 import { VerifiedBadge } from "@/components/verified-badge"
 import { LightButton } from "@/components/feed/light-button"
 import { ShareMenu } from "@/components/feed/post-actions"
 import { RichText } from "@/components/feed/rich-text"
-import { PostCard } from "@/components/feed/post-card"
-import { Composer } from "@/components/feed/composer"
+import { ClipComments } from "./clip-comments"
+import { toggleBookmark } from "@/lib/actions/posts"
+import { toast } from "sonner"
 import { usePostLight } from "@/hooks/usePostLight"
 import { useNow } from "@/hooks/useNow"
 import { formatCount, timeAgo } from "@/lib/format"
 import { accentVars } from "@/lib/accent"
 import { isMockMode } from "@/lib/env"
 import { cn } from "@/lib/utils"
-import { getSupabaseBrowserClient } from "@/lib/supabase/client"
-import { useViewer } from "@/lib/viewer-store"
-import { resolveFeedRows } from "@/lib/feed-map"
-import type { FeedPostRow } from "@/types/database"
+import { useViewer, viewerActions } from "@/lib/viewer-store"
 import { ClipAudioControls, ClipMedia, ClipSeekBar, type ClipAudio, type ClipMediaControls } from "./clip-media"
 import { mediaActionStyles } from "@/components/ui/media-action-styles"
 
@@ -68,41 +66,38 @@ function ClipPlayback({ src, audio, index, embedded, footerData, renderFooter }:
   return <ClipMedia key={src} src={src} audio={audio} preload={index < 2 ? "auto" : "metadata"} autoplay={autoplay} embedded={embedded} footerData={footerData} renderFooter={renderFooter} />
 }
 
-function Clip({ post, index, audio, embedded = false }: { post: Post; index: number; audio: ClipAudio; embedded?: boolean }) {
+function Clip({ post, index, audio, embedded = false, demo = false }: { post: Post; index: number; audio: ClipAudio; embedded?: boolean; demo?: boolean }) {
   const video = post.media.find((m) => m.type === "video")
   const [flash, setFlash] = useState(0)
   const [openComments, setOpenComments] = useState(false)
-  const [replies, setReplies] = useState<Post[]>([])
-  const [loadingReplies, setLoadingReplies] = useState(false)
-  const light = usePostLight(post, () => setFlash((f) => f + 1))
+  const desktopPanel = !embedded || demo
+  const [demoSaved, setDemoSaved] = useState(false)
+  const bookmarked = useViewer(state => state.bookmarks.includes(post.id))
+  const saved = demo ? demoSaved : bookmarked
+  const light = usePostLight(post, () => setFlash(value => value + 1), demo)
   const now = useNow()
 
-  useEffect(() => {
-    if (!openComments || replies.length) return
-    const supabase = getSupabaseBrowserClient()
-    if (!supabase) return
-    void supabase
-      .from("feed_posts")
-      .select("*")
-      .eq("reply_to", post.id)
-      .order("created_at", { ascending: true })
-      .limit(100)
-      .then(async ({ data }) => {
-        if (data) {
-          const resolved = await resolveFeedRows(supabase, data as FeedPostRow[])
-          setReplies(resolved)
-        }
-        setLoadingReplies(false)
-      })
-  }, [openComments, post.id, replies.length])
+  async function bookmark() {
+    if (demo) { setDemoSaved(value => !value); return }
+    const next = !saved
+    viewerActions.toggle("bookmarks", post.id, next)
+    try {
+      const result = await toggleBookmark(post.id, next)
+      if (result.ok) return
+      toast.error(result.error)
+    } catch { toast.error("Не вдалося зберегти кліп") }
+    viewerActions.toggle("bookmarks", post.id, !next)
+  }
 
   if (video?.type !== "video") return null
 
   return (
     <section
       style={accentVars(post.author.accentColor)}
-      className="relative flex h-full w-full snap-start snap-always items-center justify-center overflow-hidden bg-black"
+      onKeyDown={event => { if (event.key === "Escape" && openComments) setOpenComments(false) }}
+      className={cn("relative flex h-full w-full snap-start snap-always overflow-hidden bg-black", openComments && desktopPanel && "lg:gap-3 lg:p-3")}
     >
+      <div className={cn("relative flex h-full min-w-0 flex-1 items-center justify-center overflow-hidden", openComments && desktopPanel && "lg:rounded-2xl")}>
       {flash > 0 && (
         <span
           aria-hidden
@@ -123,14 +118,13 @@ function Clip({ post, index, audio, embedded = false }: { post: Post; index: num
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/75 to-transparent" />
 
       <div className={cn("absolute right-1 z-20 flex flex-col items-center gap-3 text-white sm:right-3", embedded ? "bottom-28" : "bottom-[calc(7rem+var(--mobile-nav-space))] md:bottom-28")}>
-        <LightButton postId={post.id} lit={light.lit} count={light.lights} pending={light.pending} onToggle={light.toggle} size="lg" layout="stacked" />
+        <LightButton postId={demo ? undefined : post.id} lit={light.lit} count={light.lights} pending={light.pending} onToggle={light.toggle} size="lg" layout="stacked" />
         <button
           type="button"
           aria-label={`Відкрити коментарі: ${formatCount(post.replies)} відповідей`}
           onClick={(e) => {
             e.stopPropagation()
-            if (!replies.length && getSupabaseBrowserClient()) setLoadingReplies(true)
-            setOpenComments(true)
+            setOpenComments(value => !value)
           }}
           className={mediaActionStyles.button}
         >
@@ -139,65 +133,30 @@ function Clip({ post, index, audio, embedded = false }: { post: Post; index: num
           </span>
           <span data-public-count className={mediaActionStyles.caption}>{formatCount(post.replies)}</span>
         </button>
-        <ShareMenu post={post} variant="overlay" />
+        <button type="button" aria-label={saved ? "Прибрати зі збережених" : "Зберегти кліп"} aria-pressed={saved} className={mediaActionStyles.button} onClick={() => void bookmark()}>
+          <span className={mediaActionStyles.circle}><Bookmark className={cn("size-6", saved && "fill-current")} /></span>
+          <span className={mediaActionStyles.caption}>{saved ? "Збережено" : "Зберегти"}</span>
+        </button>
+        {!demo && <ShareMenu post={post} variant="overlay" />}
       </div>
-
+      </div>
       {openComments && (
         <>
-          <div
-            aria-hidden
-            className="absolute inset-0 z-30 bg-black/60 backdrop-blur-sm"
-            onClick={() => setOpenComments(false)}
-          />
-          <aside className="absolute top-0 right-0 z-40 flex h-full w-full max-w-md flex-col border-l border-white/10 bg-background text-foreground shadow-2xl animate-in slide-in-from-right duration-200">
-            <header className="flex items-center justify-between border-b px-4 py-3">
-              <p className="text-sm font-semibold">Коментарі</p>
-              <button
-                type="button"
-                aria-label="Закрити"
-                onClick={() => setOpenComments(false)}
-                className="grid size-8 place-items-center rounded-full hover:bg-muted"
-              >
-                <X className="size-4" />
-              </button>
-            </header>
-            <div className="flex-1 overflow-y-auto">
-              <div className="border-b">
-                <PostCard post={post} index={0} />
-              </div>
-              <div className="px-4 py-3 text-sm text-muted-foreground">Відповіді</div>
-              {loadingReplies && (
-                <div className="space-y-2 px-4">
-                  <div className="shimmer h-16 rounded-xl" />
-                  <div className="shimmer h-16 rounded-xl" />
-                </div>
-              )}
-              {!loadingReplies && replies.length === 0 && (
-                <div style={{ minHeight: "200px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <p className="px-4 text-center text-sm text-muted-foreground">Поки немає відповідей</p>
-                </div>
-              )}
-              {replies.map((r, i) => (
-                <PostCard key={r.clientKey ?? r.id} post={r} index={i} />
-              ))}
-            </div>
-            <div className="border-t">
-              <Composer compact replyTo={post.id} placeholder={`Відповісти @${post.author.username}…`} submitLabel="Відповісти" onPublish={(p) => setReplies((prev) => [p, ...prev])} surface="flat" />
-            </div>
-          </aside>
+          <div aria-hidden="true" className={cn("absolute inset-0 z-30 bg-black/50", desktopPanel && "lg:hidden")} onClick={() => setOpenComments(false)} />
+          <ClipComments post={post} demo={demo} embedded={!desktopPanel} dockSpace={!embedded} onClose={() => setOpenComments(false)} />
         </>
       )}
     </section>
   )
 }
 
-export function ClipsFeed({ posts, embedded = false }: { posts: Post[]; embedded?: boolean }) {
+export function ClipsFeed({ posts, embedded = false, demo = false }: { posts: Post[]; embedded?: boolean; demo?: boolean }) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [audio, setAudio] = useState<ClipAudio>({ muted: true, volume: 1 })
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || (e.target instanceof Element && e.target.closest("input, textarea, select, video, button, [contenteditable=true], [role=slider]"))) return
+      if (e.defaultPrevented || (e.target instanceof Element && e.target.closest("input, textarea, select, video, button, [contenteditable=true], [role=slider], [data-clip-comments]"))) return
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return
       const el = containerRef.current
       if (!el) return
@@ -227,7 +186,7 @@ export function ClipsFeed({ posts, embedded = false }: { posts: Post[]; embedded
 
   return (
     <div data-clips-page data-embedded={embedded || undefined} className={cn("relative min-h-0 bg-black", embedded ? "h-full" : "h-[calc(100dvh-3.5rem)]")}>
-      <ClipAudioControls audio={audio} onChange={setAudio} />
+      <ClipAudioControls audio={audio} onChange={setAudio} className={cn((!embedded || demo) && "lg:right-auto lg:left-3")} />
       <div
         ref={containerRef}
         tabIndex={embedded ? 0 : undefined}
@@ -235,7 +194,7 @@ export function ClipsFeed({ posts, embedded = false }: { posts: Post[]; embedded
         className="no-scrollbar h-full snap-y snap-mandatory overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70"
       >
         {posts.map((p, i) => (
-          <Clip key={p.clientKey ?? p.id} post={p} index={i} audio={audio} embedded={embedded} />
+          <Clip key={p.clientKey ?? p.id} post={p} index={i} audio={audio} embedded={embedded} demo={demo} />
         ))}
       </div>
     </div>

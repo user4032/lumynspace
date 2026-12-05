@@ -7,7 +7,6 @@ import { Logo } from "@/components/logo"
 import { ThemeSwitcher } from "@/components/theme-toggle"
 import { getT } from "@/lib/i18n/server"
 import { PublicAccountProvider } from "@/components/public-account"
-import {QrLogin} from "@/components/auth/qr-login"
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT()
@@ -31,9 +30,9 @@ export default function LoginPage() {
         </div>
       </header>
 
-      <main data-login-main className="relative z-10 flex min-h-dvh items-center justify-center px-5 py-24">
+      <main data-login-main className="relative z-10 flex min-h-dvh items-start justify-center px-5 pt-28 pb-16 sm:pt-[clamp(112px,16vh,160px)]">
         <Suspense fallback={<div className="h-[420px] w-full max-w-[360px]" aria-busy="true" />}>
-          <PublicAccountProvider><div className="flex w-full max-w-[780px] items-center justify-center gap-16"><LoginCard/><QrLogin/></div></PublicAccountProvider>
+          <PublicAccountProvider><LoginCard/></PublicAccountProvider>
         </Suspense>
       </main>
     </div>

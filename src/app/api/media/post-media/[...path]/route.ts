@@ -1,5 +1,6 @@
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
+import { audioMime } from "@/lib/audio-media"
 import { validPostMediaPath } from "@/lib/media-path"
 
 export async function GET(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
@@ -23,7 +24,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
       return new Response(null, { status: [404, 416].includes(response.status) ? response.status : 502 })
     }
     const mime = response.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase()
-    if (!mime || !["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "video/mp4", "video/webm", "video/quicktime"].includes(mime)) {
+    if (!mime || (!audioMime(mime) && !["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "video/mp4", "video/webm", "video/quicktime"].includes(mime))) {
       await response.body?.cancel()
       return new Response(null, { status: 415, headers: { "Cache-Control": "private, no-store" } })
     }

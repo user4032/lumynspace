@@ -1,7 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { ChevronUp, Download, LogOut, Newspaper, Info, Settings, Shield, Ticket, User as UserIcon } from "lucide-react"
+import { ChevronUp, Download, LogOut, Info, Shield, Ticket } from "lucide-react"
+import { ProfileNavIcon, SettingsNavIcon, UpdatesNavIcon } from "./navigation-icons"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -40,12 +41,12 @@ export function AccountMenu({ user, showName = false, sidebar = false }: { user:
               <DropdownMenuGroup>
                 <DropdownMenuItem asChild>
                   <Link href={user.username ? `/${user.username}` : "/"}>
-                    <UserIcon /> {t("nav.profile")}
+                    <ProfileNavIcon /> {t("nav.profile")}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link href="/settings">
-                    <Settings /> {t("nav.settings")}
+                    <SettingsNavIcon /> {t("nav.settings")}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
@@ -62,7 +63,7 @@ export function AccountMenu({ user, showName = false, sidebar = false }: { user:
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
                 <Link href="/updates">
-                  <Newspaper /> {t("nav.updates")}
+                  <UpdatesNavIcon /> {t("nav.updates")}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>

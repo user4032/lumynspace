@@ -5,6 +5,9 @@ import { pushToUser } from "@/lib/push"
 import { getT } from "@/lib/i18n/server"
 import type { PostAudience, PostMedia, PostMode } from "@/types"
 import { requestFingerprint } from "@/lib/post-request"
+import { audioMime } from "@/lib/audio-media"
+import { protectedPostMediaUrl, validPostMediaPath } from "@/lib/media-path"
+import { SUPABASE_URL } from "@/lib/env"
 import { articlePlainText } from "@/lib/article-markdown"
 
 export type ActionResult<T = undefined> =
@@ -50,6 +53,13 @@ export async function createPost(input: {
     return { ok: true, mock: true }
   }
   if (!userId) return { ok: false, error: "Увійдіть, щоб публікувати" }
+  for (const item of input.media ?? []) {
+    if (item.type !== "audio") continue
+    const path = typeof item.url === "string" ? protectedPostMediaUrl(item.url, SUPABASE_URL) : ""
+    const prefix = "/api/media/post-media/"
+    if (!path.startsWith(`${prefix}${userId}/`) || !validPostMediaPath(path.slice(prefix.length).split("/")) || !audioMime(item.mime) ||
+      (item.name !== undefined && (typeof item.name !== "string" || item.name.length > 100))) return { ok: false, error: "Аудіофайл недоступний" }
+  }
 
   const { data: prof } = await supabase.from("profiles").select("onboarded_at").eq("id", userId).maybeSingle()
   if (!prof?.onboarded_at) {

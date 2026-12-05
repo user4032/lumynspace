@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils"
 import { GLOW } from "@/lib/glow"
 import { PublicAccountProvider, usePublicAccount } from "@/components/public-account"
 import { PublicHeader } from "@/components/public-header"
+import { PublicFooter } from "@/components/public-footer"
 import { useSurfaceMotion } from "@/hooks/use-surface-motion"
 import { PostCard } from "@/components/feed/post-card"
 import { FeedTabs } from "@/components/feed/feed"
@@ -145,7 +146,7 @@ function HeroPreview() {
           <div className="welcome-preview-composer" aria-hidden="true">
             <UserAvatar user={viewer} size="sm" /><span>{t("composer.placeholder")}</span><ImageIcon />
           </div>
-          <div className="welcome-real-feed">{shown.map(post => <PostCard key={post.id} post={post} preview />)}</div>
+          <div className="welcome-real-feed">{shown.map(post => <PostCard key={post.id} post={post} preview timeStyle="date" />)}</div>
         </div>
         <aside className="welcome-preview-people" aria-hidden="true">
           <div>
@@ -168,10 +169,12 @@ function FeaturedMoment() {
     ...example,
     id: "welcome-featured-cat",
     content: t("welcome.cat.caption"),
+    lights: 25,
+    lit: true,
     media: [{ type: "image", url: "/mock/welcome-cat.jpg", alt: t("welcome.cat.alt"), width: 184, height: 184 }],
   }
   return <figure className="welcome-moment">
-    <PostCard post={post} preview />
+    <PostCard post={post} preview timeStyle="date" />
   </figure>
 }
 
@@ -364,18 +367,7 @@ export function LandingContent() {
         </p>
       </section>
 
-      <footer className="flex flex-wrap items-center justify-between gap-4 border-t px-5 py-5 text-xs text-muted-foreground sm:px-8">
-  <Logo withWordmark={false} />
-  <div className="flex flex-wrap gap-4">
-    <Link href="/about" className="hover:text-foreground">{t("footer.about")}</Link>
-    <Link href="/download" className="hover:text-foreground">{t("pub.footer.downloadApp")}</Link>
-    <Link href="/contact" className="hover:text-foreground">{t("footer.contact")}</Link>
-    <Link href="/terms" className="hover:text-foreground">{t("footer.terms")}</Link>
-    <Link href="/privacy" className="hover:text-foreground">{t("footer.privacy")}</Link>
-    <Link href="/guidelines" className="hover:text-foreground">{t("pub.footer.guidelines")}</Link>
-    </div>
-  <span>OZHKHVSKI</span>
-</footer>
+      <PublicFooter />
     </div>
   )
 }

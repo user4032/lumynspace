@@ -9,11 +9,12 @@ const initialView: View = { x: 0, y: 0, scale: 1 }
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 const midpoint = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
 
-export function ZoomablePhoto({ src, alt, className, onSwipe }: {
+export function ZoomablePhoto({ src, alt, className, onSwipe, onDismiss }: {
   src: string
   alt: string
   className?: string
   onSwipe?: (direction: "previous" | "next") => void
+  onDismiss?: () => void
 }) {
   const frame = useRef<HTMLDivElement>(null)
   const image = useRef<HTMLImageElement>(null)
@@ -85,13 +86,15 @@ export function ZoomablePhoto({ src, alt, className, onSwipe }: {
     if (cancelled || !from || pinched.current) return
     const dx = event.clientX - from.x
     const dy = event.clientY - from.y
-    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.35) onSwipe?.(dx < 0 ? "next" : "previous")
+    if (dy > 64 && dy > Math.abs(dx) * 1.35) onDismiss?.()
+    else if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.35) onSwipe?.(dx < 0 ? "next" : "previous")
   }
 
   return (
     <div
       ref={frame}
       className={cn("relative min-h-0 min-w-0 touch-none overflow-hidden select-none", view.scale > 1 ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in", className)}
+      data-zoomed={view.scale > 1 || undefined}
       tabIndex={0}
       onPointerDown={down}
       onPointerMove={move}

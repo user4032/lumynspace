@@ -44,6 +44,7 @@ export type ReportReason =
 export type ReportStatus = "open" | "reviewing" | "resolved" | "dismissed"
 
 export type ImageMedia = {
+  mime?: string
   type: "image"
   url: string
   width?: number
@@ -60,11 +61,16 @@ export type VideoMedia = {
   height?: number
   poster?: string
 }
-export type PostMedia = ImageMedia | VideoMedia | CodeMedia | PollMedia
+export type AudioMedia = { type: "audio"; url: string; name?: string; mime?: string }
+export type PostMedia = ImageMedia | VideoMedia | AudioMedia | CodeMedia | PollMedia
+
+export type ProfileFeature = { kind: "post" | "project"; id: string }
 
 export type ProfileWidgets = {
+  featured?: ProfileFeature
   top4?: string[]
   now_playing?: { title: string; artist: string } | null
+  profile_track?: import("@/lib/profile-track").ProfileTrack
 }
 
 export type FeedPrefs = {

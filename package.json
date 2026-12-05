@@ -22,6 +22,7 @@
     "geist": "^1.7.2",
     "lucide-react": "^1.53.0",
     "micromark-util-decode-string": "^2.0.1",
+    "music-metadata": "^13.0.5",
     "next": "16.4.6",
     "next-themes": "^0.4.6",
     "nodemailer": "^10.2.1",

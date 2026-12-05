@@ -13,6 +13,7 @@ import { isActive, navItems, withBadges, withMyProfile } from "./nav-items"
 import { useUnreadCounts } from "@/hooks/useUnreadCounts"
 import { useT } from "@/lib/i18n/context"
 import { SidebarPanel } from "./sidebar-controls"
+import { AudioMiniPlayer } from "@/components/audio-mini-player"
 import { AccountMenu } from "./account-menu"
 
 const mobileShortcuts = ["/", "/messages", "/explore", "/clips"]
@@ -96,9 +97,11 @@ export function Sidebar() {
         </Link>
       </Button>
 
+      <div className="mt-auto hidden shrink-0 md:grid md:gap-2">
+      <Suspense fallback={null}><AudioMiniPlayer /></Suspense>
       <Link
         href={me.username ? `/${me.username}` : "#"}
-        className="mt-auto hidden shrink-0 items-center gap-3 rounded-xl p-2 transition-colors hover:bg-subtle md:flex"
+        className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-subtle"
       >
         <UserAvatar user={me} size="md" showOnline />
         <span className="min-w-0 flex-1">
@@ -106,6 +109,7 @@ export function Sidebar() {
           <span className="block truncate text-xs text-muted-foreground">@{me.username}</span>
         </span>
       </Link>
+      </div>
     </SidebarPanel>
     </>
   )

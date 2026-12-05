@@ -17,7 +17,8 @@ export function NavigationHistory() {
       push.call(history, { ...data, ...metadata(trail) }, unused, url)
     }
     const trackedReplace: History["replaceState"] = function(data, unused, url) {
-      replace.call(history, { ...data, ...metadata(readBackTrail(history.state?.lumynBackTrail)) }, unused, url)
+      const entry = url == null || new URL(url, location.href).href === location.href ? history.state?.lumynFeedEntry : undefined
+      replace.call(history, { ...(entry ? { lumynFeedEntry: entry } : {}), ...data, ...metadata(readBackTrail(history.state?.lumynBackTrail)) }, unused, url)
     }
     history.pushState = trackedPush
     history.replaceState = trackedReplace

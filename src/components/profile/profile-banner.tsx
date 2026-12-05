@@ -1,6 +1,8 @@
 "use client"
 
 import Image from "@/components/media-image"
+import { PhotoTrigger } from "@/components/feed/photo-trigger"
+import { useT } from "@/lib/i18n/context"
 import type { BannerStyle } from "@/types"
 import { cn } from "@/lib/utils"
 
@@ -71,12 +73,17 @@ export function BannerArt({ style, coverUrl, className }: { style: BannerStyle; 
   )
 }
 
-export function ProfileBanner({ style, coverUrl, children, themed = false }: { style: BannerStyle; coverUrl?: string | null; children?: React.ReactNode; themed?: boolean }) {
+export function ProfileBanner({ style, coverUrl, children, themed = false, photoCaption }: { style: BannerStyle; coverUrl?: string | null; children?: React.ReactNode; themed?: boolean; photoCaption?: string }) {
+  const t = useT()
   const photo = style === "image" && !!coverUrl
   return (
     <div data-profile-banner data-cover-image={photo || undefined} className={cn("relative z-0 aspect-[3/1] overflow-hidden", themed && !photo && "profile-theme-banner")}>
       <div className="profile-banner-art absolute inset-0">
-        {themed && !photo ? <div className="profile-banner-colors absolute inset-0" /> : <BannerArt style={style} coverUrl={coverUrl} />}
+        {photo && photoCaption ? (
+          <PhotoTrigger src={coverUrl} name={t("profile.openCover")} label={t("profile.openCover")} caption={photoCaption} className="absolute inset-0 block size-full cursor-zoom-in focus-visible:ring-2 focus-visible:ring-inset" frameClassName="size-full">
+            <BannerArt style={style} coverUrl={coverUrl} />
+          </PhotoTrigger>
+        ) : themed && !photo ? <div className="profile-banner-colors absolute inset-0" /> : <BannerArt style={style} coverUrl={coverUrl} />}
       </div>
       {!photo && <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/60 via-background/10 to-transparent" />}
       {children}

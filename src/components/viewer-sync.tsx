@@ -76,6 +76,7 @@ export function ViewerSync() {
           bannerStyle: row.banner_style,
           top4: widgets.top4 ?? [],
           nowPlaying: widgets.now_playing ?? null,
+          profileTrack: widgets.profile_track ?? null,
           lastfmUsername: String((row.widgets as { lastfm_username?: unknown } | null)?.lastfm_username ?? ""),
         },
         feedPrefs: readFeedPrefs(row.feed_prefs),

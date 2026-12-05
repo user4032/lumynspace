@@ -119,6 +119,9 @@ export function timeAgoLong(iso: string, now: number, locale: Locale = DEFAULT_L
 export const formatFullDate = (iso: string, locale: Locale = DEFAULT_LOCALE) =>
   fullFmt(locale).format(new Date(iso))
 
+export const formatShortDate = (iso: string, locale: Locale = DEFAULT_LOCALE) =>
+  dateFmt(locale).format(new Date(iso))
+
 export const formatTime = (iso: string, locale: Locale = DEFAULT_LOCALE) =>
   timeFmt(locale).format(new Date(iso))
 

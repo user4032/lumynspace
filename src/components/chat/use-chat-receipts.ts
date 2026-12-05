@@ -9,10 +9,19 @@ import { canTrustMemberRead, groupPeerReadAt, messageDeliveryState, newerReadAt,
 import { isMockMode } from "@/lib/env"
 import type { Conversation, Message } from "@/types"
 
+const demoReadByChat = new Map<string, string>()
+
 export function useChatReceipts(conversation: Conversation, meId: string, messages: Message[], root: RefObject<HTMLDivElement | null>, persisted: boolean, arrival = 0) {
   const [receivedReadAt, setReceivedReadAt] = useState<string | null>(null)
   const [ownReadAt, setOwnReadAt] = useState<string | null>(null)
   const [unread, setUnread] = useState({ count: conversation.unread, first: conversation.firstUnread ?? null })
+  const demoKey = `${meId}:${conversation.id}`
+  const [demoReadAt, setDemoReadAt] = useState(() => {
+    if (!isMockMode) return null
+    const incoming = conversation.messages.filter(message => message.senderId !== meId)
+    const initialRead = incoming[incoming.length - conversation.unread - 1]?.createdAt
+    return newerReadAt(initialRead, demoReadByChat.get(demoKey))
+  })
   const peerReadAt = newerReadAt(conversation.peerReadAt, receivedReadAt)
   const tracksReads = persisted && !conversation.saved
   const isGroup = Boolean(conversation.group)
@@ -112,5 +121,20 @@ export function useChatReceipts(conversation: Conversation, meId: string, messag
     return observeChatReads(root.current, conversation.lastReadAt, async id => { const result = await markConversationRead(conversation.id, id); if (result.ok) { setOwnReadAt(current => newerReadAt(current, messages.find(message => message.id === id)?.createdAt)); void refreshUnread(true) } return result })
   }, [conversation.id, conversation.lastReadAt, meId, messages, persisted, root])
 
+  useEffect(() => {
+    if (!isMockMode || conversation.saved || !root.current) return
+    return observeChatReads(root.current, demoReadAt ?? undefined, async id => {
+      const message = messages.find(item => item.id === id)
+      if (!message) return { ok: false }
+      demoReadByChat.set(demoKey, message.createdAt)
+      setDemoReadAt(message.createdAt)
+      return { ok: true }
+    })
+  }, [conversation.saved, demoKey, demoReadAt, messages, root])
+
+  if (isMockMode) {
+    const incoming = conversation.saved ? [] : messages.filter(message => message.senderId !== meId && messageDeliveryState(message, demoReadAt) !== "read")
+    return { peerReadAt, unreadCount: incoming.length, firstUnread: incoming[0] ?? null }
+  }
   return { peerReadAt, unreadCount: conversation.saved ? 0 : unread.count, firstUnread: unread.first }
 }

@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import { X } from "lucide-react"
+import { LogoMark } from "@/components/logo"
 import { Button } from "../ui/button"
 import { cn } from "@/lib/utils"
 import { parseSidebarPreference, SIDEBAR_COOKIE, SIDEBAR_STORAGE_KEY, NAVIGATION_COOKIE, type DesktopNavigationMode } from "@/lib/sidebar-preference"
@@ -162,7 +163,7 @@ export function SidebarPanel({ children, mobileChildren, mobileFooter, title, cl
           }}
         >
           <div className="mobile-drawer-header flex shrink-0 items-center justify-between px-5">
-            <DialogPrimitive.Title className="text-base font-semibold">Lumyn<span className="sr-only"> · {title}</span></DialogPrimitive.Title>
+            <DialogPrimitive.Title className="flex items-center gap-2 text-base font-semibold"><LogoMark />Lumyn<span className="sr-only"> · {title}</span></DialogPrimitive.Title>
             <DialogPrimitive.Close asChild>
               <Button variant="ghost" size="icon" className="rounded-full bg-foreground/5" aria-label={closeLabel}><X /></Button>
             </DialogPrimitive.Close>

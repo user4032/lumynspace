@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { audioMime } from "@/lib/audio-media"
+import { gifMime } from "@/lib/gif-media"
+import { isMockMode } from "@/lib/env"
 import type { ChatAttachment } from "@/types"
 import { authorizeMediaCache, type CacheAuthorization, type MediaCacheKind } from "@/lib/media-cache"
 import { CHAT_URL_CACHE_CHANGED, chatUrlCache as cache, chatUrlCacheState } from "@/lib/chat-url-cache"
@@ -9,6 +12,7 @@ import { CHAT_URL_CACHE_CHANGED, chatUrlCache as cache, chatUrlCacheState } from
 export const CHAT_BUCKET = "chat-files"
 export const CHAT_FILE_LIMIT = 25 * 1024 * 1024
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]
+const demoGifUrls = new Set<string>()
 
 export {LEGACY_IMAGE_RE} from "./message-text"
 
@@ -39,6 +43,12 @@ export async function uploadChatFile(
   file: File,
   opts?: { duration?: number; uploadId?: string; expectedOwner?: string }
 ): Promise<{ ok: true; attachment: ChatAttachment } | { ok: false; error: string }> {
+  if (file.size > CHAT_FILE_LIMIT) return { ok: false, error: "Файл завеликий (максимум 25 МБ)" }
+  if (isMockMode && gifMime(file.type, file.name)) {
+    const path = URL.createObjectURL(file)
+    demoGifUrls.add(path)
+    return { ok: true, attachment: { kind: "image", path, name: file.name, mime: "image/gif", size: file.size, ...await imageDims(file) } }
+  }
   const supabase = getSupabaseBrowserClient()
   if (!supabase) return { ok: false, error: "Вкладення доступні лише з Supabase" }
   if (file.size > CHAT_FILE_LIMIT) return { ok: false, error: "Файл завеликий (максимум 25 МБ)" }
@@ -49,7 +59,7 @@ export async function uploadChatFile(
   const safe = file.name.normalize("NFKD").replace(/[^\w.\-]+/g, "_").slice(-80) || "file"
   if (opts?.uploadId && !/^[a-z0-9-]{1,100}$/i.test(opts.uploadId)) return { ok: false, error: "Некоректний ідентифікатор файлу" }
   const path = `${conversationId}/${uid}/${opts?.uploadId || crypto.randomUUID()}-${safe}`
-  const mime = file.type || "application/octet-stream"
+  const mime = gifMime(file.type, file.name) || audioMime(file.type, file.name) || file.type || "application/octet-stream"
   const { error } = await supabase.storage.from(CHAT_BUCKET).upload(path, file, { contentType: mime, upsert: false })
   if (error && !(opts?.uploadId && String((error as { statusCode?: string }).statusCode) === "409")) return { ok: false, error: /bucket/i.test(error.message) ? "Сховище чату ще не налаштоване (apply-pending-3.sql)" : error.message }
   const isImage = IMAGE_TYPES.includes(mime)
@@ -98,6 +108,8 @@ export function useSignedUrls(items: (string | ChatAttachment)[]): Record<string
   },[urls,metadata,ready])
   useEffect(() => {
     const changed = () => {
+      demoGifUrls.forEach(url => URL.revokeObjectURL(url))
+      demoGifUrls.clear()
       setUrls({})
       setRefresh((value) => value + 1)
     }
@@ -115,7 +127,12 @@ export function useSignedUrls(items: (string | ChatAttachment)[]): Record<string
     let cancelled = false
     const supabase = getSupabaseBrowserClient()
     void (async()=>{
-        if(!supabase){if(!cancelled)setUrls({});return}
+        if (!supabase) {
+          // Demo conversations can reference public fixtures without signed storage URLs.
+          const fixtures = list.filter(path => demoGifUrls.has(path) || /^\/mock\/[a-z\d-]+\.(?:jpg|png|webp|gif|wav)$/.test(path))
+          if (!cancelled) setUrls(Object.fromEntries(fixtures.map(path => [path, path])))
+          return
+        }
         const {data:initial}=await supabase.auth.getClaims()
         const owner=initial?.claims?.sub,sessionId=initial?.claims?.session_id
         if(cancelled||generation!==chatUrlCacheState.generation)return

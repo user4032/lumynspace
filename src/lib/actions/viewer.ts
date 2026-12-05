@@ -3,11 +3,14 @@
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { getSupabaseServiceClient } from "@/lib/supabase/service"
 import type { BannerStyle, DmPolicy, FeedPrefs, ReportReason } from "@/types"
-import type { Json, ProfileRow, ReportTarget } from "@/types/database"
+import type { Json, ProfileFeature, ProfileRow, ReportTarget } from "@/types/database"
 import type { ActionResult } from "./posts"
 import { isStatusIconKey } from "@/components/status-icon"
 import { validBirthYear } from "@/lib/birth-year"
 import { readProfileTheme, type ProfileTheme } from "@/lib/profile-theme"
+import { PROFILE_AUDIO_BUCKET, readProfileTrack, type ProfileTrack } from "@/lib/profile-track"
+import { audioMime } from "@/lib/audio-media"
+import { readProfileFeature } from "@/lib/profiles"
 import { profileWebsite } from "@/lib/profile-details"
 import {
   INVITE_CODE_RE,
@@ -49,7 +52,9 @@ export async function updateProfile(input: {
   profileTheme?: ProfileTheme | null
   bannerStyle?: BannerStyle
   top4?: string[]
+  featured?: ProfileFeature | null
   nowPlaying?: { title: string; artist: string } | null
+  profileTrack?: ProfileTrack | null
   lastfmUsername?: string
   avatarUrl?: string | null
   coverUrl?: string | null
@@ -67,6 +72,25 @@ export async function updateProfile(input: {
   if (!me) return { ok: false, error: "Увійдіть" }
   if (expectedOwner !== undefined && expectedOwner !== me) return { ok: false, error: "Акаунт змінився. Налаштування не збережено" }
 
+  const profileTrack = readProfileTrack(input.profileTrack)
+  if (input.profileTrack !== undefined && input.profileTrack !== null) {
+    if (!profileTrack || !profileTrack.path.startsWith(`${me}/`)) return { ok: false, error: "Некоректне аудіо профілю" }
+    const bucket = supabase.storage.from(PROFILE_AUDIO_BUCKET)
+    const [audio, cover] = await Promise.all([bucket.info(profileTrack.path), profileTrack.cover ? bucket.info(profileTrack.cover) : null])
+    if (!audio.data || !audioMime(audio.data.contentType) || (cover && !["image/jpeg", "image/png", "image/webp"].includes(cover.data?.contentType ?? ""))) {
+      return { ok: false, error: "Файл аудіо або обкладинки недоступний" }
+    }
+  }
+
+  if (input.featured !== undefined && input.featured !== null) {
+    const feature = readProfileFeature(input.featured)
+    if (!feature) return { ok: false, error: "Некоректне закріплення" }
+    const result = feature.kind === "post"
+      ? await supabase.from("posts").select("id").eq("id", feature.id).eq("author_id", me).eq("audience", "public").eq("mode", "permanent").is("reply_to", null).is("repost_of", null).maybeSingle()
+      : await supabase.from("projects").select("id").eq("id", feature.id).eq("owner_id", me).maybeSingle()
+    if (!result.data || result.error) return { ok: false, error: "Можна закріпити лише власний проєкт або публічний постійний допис" }
+  }
+
   const patch: Partial<ProfileRow> = {}
   if (input.name !== undefined) patch.display_name = input.name.slice(0, 50)
   if (input.bio !== undefined) patch.bio = input.bio.slice(0, 300)
@@ -80,7 +104,7 @@ export async function updateProfile(input: {
   if (input.coverUrl !== undefined) patch.cover_url = input.coverUrl
   if (input.lastfmUsername && !/^[A-Za-z][\w-]{1,14}$/.test(input.lastfmUsername.trim()))
     return { ok: false, error: "Некоректний нік Last.fm" }
-  const changesWidgets = input.top4 !== undefined || input.nowPlaying !== undefined || input.lastfmUsername !== undefined || input.profileTheme !== undefined
+  const changesWidgets = input.profileTrack !== undefined || input.featured !== undefined || input.top4 !== undefined || input.nowPlaying !== undefined || input.lastfmUsername !== undefined || input.profileTheme !== undefined
   if (changesWidgets) {
     let stored = false
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -88,7 +112,14 @@ export async function updateProfile(input: {
       if (readError || !data) return { ok: false, error: "Не вдалося прочитати налаштування профілю" }
       const widgets = { ...((data.widgets as Record<string, Json>) ?? {}) }
       if (input.top4 !== undefined) widgets.top4 = input.top4
+      if (input.featured === null) delete widgets.featured
+      else if (input.featured) widgets.featured = { kind: input.featured.kind, id: input.featured.id }
       if (input.nowPlaying !== undefined) widgets.now_playing = input.nowPlaying
+      if (input.profileTrack !== undefined) {
+        delete widgets.now_playing
+        if (profileTrack) widgets.profile_track = { title: profileTrack.title, path: profileTrack.path, ...(profileTrack.artist ? { artist: profileTrack.artist } : {}), ...(profileTrack.cover ? { cover: profileTrack.cover } : {}) }
+        else delete widgets.profile_track
+      }
       if (input.lastfmUsername !== undefined) {
         if (input.lastfmUsername.trim()) widgets.lastfm_username = input.lastfmUsername.trim()
         else delete widgets.lastfm_username

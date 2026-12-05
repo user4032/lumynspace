@@ -17,7 +17,11 @@ test('publication drafts isolate owners, reject stale edits and publish due jobs
       create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}')$$;
       create function auth.uid() returns uuid language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claim.sub',true),''),auth.jwt()->>'sub')::uuid$$;
       create table auth.mfa_factors(user_id uuid,status text);
-      create table public.profiles(id uuid primary key,onboarded_at timestamptz default now(),blocked boolean default false);
+      create table public.profiles(id uuid primary key,onboarded_at timestamptz default now(),blocked boolean default false,is_private boolean default false,widgets jsonb default '{}');
+      create table public.blocks(blocker uuid,blocked uuid);
+      create table public.follows(follower uuid,following uuid);
+      create function public.is_blocked_between(uuid,uuid) returns boolean language sql stable as $$select exists(select 1 from public.blocks where (blocker,blocked) in (($1,$2),($2,$1)))$$;
+      create function public.is_accepted_follower(uuid,uuid) returns boolean language sql stable as $$select exists(select 1 from public.follows where (follower,following)=($1,$2))$$;
       create function public.lumyn_mfa_allowed() returns boolean language sql stable security definer as $$select auth.uid() is not null and (auth.jwt()->>'aal'='aal2' or not exists(select 1 from auth.mfa_factors where user_id=auth.uid() and status='verified'))$$;
       create function public.lumyn_account_active() returns boolean language sql stable security definer as $$select exists(select 1 from public.profiles where id=auth.uid() and not blocked)$$;
       create function public.lumyn_session_active() returns boolean language sql stable as $$select true$$;
@@ -26,6 +30,14 @@ test('publication drafts isolate owners, reject stale edits and publish due jobs
       create table public.circles(id uuid primary key,owner_id uuid);
       create table public.posts(id uuid primary key,author_id uuid references public.profiles,content text,media jsonb,mode public.post_mode,audience public.post_audience,circle_id uuid,community_id uuid,reply_to uuid,repost_of uuid,created_at timestamptz default now(),expires_at timestamptz);
       create table storage.objects(bucket_id text,name text,metadata jsonb);
+      create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+      insert into storage.buckets values('post-media','post-media',true,52428800,array['image/jpeg','video/mp4']);
+      create table public.messages(conversation_id uuid, content text, sender_id uuid);
+      create table public.conversation_members(conversation_id uuid,user_id uuid);
+      create function public.can_view_post(uuid) returns boolean language sql stable as $$select exists(select 1 from public.posts p where p.id=$1 and (p.author_id=auth.uid() or p.audience='public'))$$;
+      grant usage on schema storage to anon,authenticated;
+      grant select on storage.objects to anon,authenticated;
+      alter table storage.objects enable row level security;
       create function public.normalize_post() returns trigger language plpgsql as $$begin new.created_at:=now();if new.mode='glow' then new.expires_at:=now()+interval '1 day';end if;return new;end$$;
       create trigger post_normalize before insert on public.posts for each row execute function public.normalize_post();
       insert into public.profiles(id) values('${a}'),('${b}');insert into public.circles values('${circle}','${a}');`)
@@ -50,5 +62,31 @@ test('publication drafts isolate owners, reject stale edits and publish due jobs
     await login(a,'authenticated','aal2');await assert.rejects(save(8,0,value('too far'),new Date(Date.now()+100*86400000).toISOString()),/invalid_schedule/)
     await assert.rejects(db.query('select lumyn_private.publish_publication($1)',[id(1)]),/permission denied/)
     await login(null,'anon');await assert.rejects(save(9,0,value('guest')),/permission denied/)
+
+    await db.exec('reset role')
+    const audioMigration = await readFile(new URL('../supabase/migrations/0048_audio_media.sql', import.meta.url), 'utf8')
+    await db.exec(audioMigration)
+    await db.exec(audioMigration)
+    const song = a + '/song.mp3', cover = a + '/cover.jpg', unlisted = a + '/unlisted.mp3'
+    await db.query('update public.profiles set widgets=$2 where id=$1', [a, JSON.stringify({ profile_track: { path: song, cover } })])
+    for (const [bucket, path, mime] of [['profile-audio',song,'audio/mpeg'],['profile-audio',cover,'image/jpeg'],['profile-audio',unlisted,'audio/mpeg'],['post-media', song, 'audio/mpeg']]) {
+      await db.query('insert into storage.objects values($1,$2,$3)', [bucket, path, JSON.stringify({ mimetype: mime })])
+    }
+    const visibleTrackFiles = async () => (await db.query("select name from storage.objects where bucket_id='profile-audio' order by name")).rows.map(row=>row.name)
+    await login(null,'anon');assert.deepEqual(await visibleTrackFiles(),[cover,song])
+    await db.exec('reset role');await db.query('update public.profiles set is_private=true where id=$1',[a])
+    await login(b);assert.deepEqual(await visibleTrackFiles(),[])
+    await db.exec('reset role');await db.query('insert into public.follows values($1,$2)',[b,a])
+    await login(b);assert.deepEqual(await visibleTrackFiles(),[cover,song])
+    await db.exec('reset role');await db.query('insert into public.blocks values($1,$2)',[a,b])
+    await login(b);assert.deepEqual(await visibleTrackFiles(),[])
+    await login(a,'authenticated','aal2');assert.deepEqual(await visibleTrackFiles(),[cover,song,unlisted])
+    const audio = {...value(''), image: '/api/media/post-media/'+song, imageMeta: { width:0,height:0,name:'Song',mime:'audio/mpeg' }}
+    await save(10,0,audio,future());await due(10);assert.equal((await work()).published,1)
+    await db.exec('reset role')
+    assert.deepEqual((await db.query('select media from public.posts where id=$1',[id(10)])).rows[0].media,
+      [{ type:'audio',url:audio.image,mime:'audio/mpeg',name:'Song' }])
+    await login(b)
+    assert.equal((await db.query('select public.can_access_post_media($1) allowed',[song])).rows[0].allowed,true)
   }finally{await db.close()}
 })

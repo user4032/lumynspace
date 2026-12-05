@@ -2,8 +2,8 @@
 
 import Image from "@/components/media-image"
 import Link from "next/link"
-import { useState } from "react"
-import { motion } from "framer-motion"
+import { useEffect, useRef, useState } from "react"
+import { motion, useReducedMotion } from "framer-motion"
 import type { Community, CommunityRole, Post, User } from "@/types"
 import {
   Ban,
@@ -28,7 +28,8 @@ import { VerifiedBadge } from "@/components/verified-badge"
 import { StatusIcon, isStatusIconKey } from "@/components/status-icon"
 import { Composer } from "@/components/feed/composer"
 import { PostCard } from "@/components/feed/post-card"
-import { PhotoLightbox } from "@/components/feed/photo-lightbox"
+import { PhotoTrigger } from "@/components/feed/photo-trigger"
+import { PhotoLightbox, usePhotoLightbox } from "@/components/feed/photo-lightbox"
 import { formatCount, formatFullDate, formatJoined, plural } from "@/lib/format"
 import { Hint } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -51,10 +52,15 @@ import { toast } from "sonner"
 import { setCloseFriend } from "@/lib/actions/viewer"
 import { isMockMode } from "@/lib/env"
 import { FollowButton } from "./follow-button"
+import { profilePostFeature, type ProfileFeatureItem } from "@/lib/profile-feature"
+import { ProfileFeatured } from "./profile-featured"
 import { ProfileBanner } from "./profile-banner"
 import { ProfileBio } from "./profile-bio"
 import { profileWebsite } from "@/lib/profile-details"
-import { NowPlaying, TopFour } from "./profile-widgets"
+import { TopFour } from "./profile-widgets"
+import { AudioCard } from "@/components/audio-card"
+import { useDemoProfileTrack } from "@/lib/demo-profile-track"
+import { profileTrackUrl } from "@/lib/profile-track"
 import { LastfmNow } from "./lastfm-now"
 import { useI18n } from "@/lib/i18n/context"
 
@@ -159,6 +165,8 @@ export function ProfileView({
   reposts = [],
   friends,
   top4Users = [],
+  featured,
+  featureProjects = [],
   photos,
   communities,
 }: {
@@ -171,10 +179,13 @@ export function ProfileView({
   reposts?: Post[]
   friends: User[]
   top4Users?: User[]
+  featured?: ProfileFeatureItem
+  featureProjects?: ProfileFeatureItem[]
   photos: string[]
   communities: Community[]
 }) {
   const { t: translate } = useI18n()
+  const reducedMotion = useReducedMotion()
   const me = useMe()
   const user = isMe && (isMockMode || me.id === serverUser.id) ? me : serverUser
   const { blocked, people = [] } = useViewer()
@@ -182,8 +193,27 @@ export function ProfileView({
   const now = useNow()
   const [tab, setTab] = useState<Tab>("wall")
   const [wall, setWall] = useState(posts)
-  const [photoIndex, setPhotoIndex] = useState<number | null>(null)
+  const { index: photoIndex, shared, sources, open: openPhoto, close: closePhoto, viewer: photoViewer, restoreFocus } = usePhotoLightbox()
+  const gallery = useRef<HTMLDivElement>(null)
+  const heroEnd = useRef<HTMLSpanElement>(null)
+  const [compact, setCompact] = useState(false)
+
+  useEffect(() => {
+    if (!heroEnd.current) return
+    const desktop = document.documentElement.hasAttribute("data-lumyn-desktop")
+    const offset = desktop ? 48 : 56
+    const observer = new IntersectionObserver(([entry]) => {
+      setCompact(!entry.isIntersecting && entry.boundingClientRect.bottom <= offset)
+    }, { rootMargin: `-${offset}px 0px 0px` })
+    observer.observe(heroEnd.current)
+    return () => observer.disconnect()
+  }, [])
+  const featurePosts = isMe ? wall.filter(post => post.audience === "public" && post.mode === "permanent" && !post.replyTo && !post.id.startsWith("local-")).map(profilePostFeature) : []
+  const demoFeatured = isMockMode && isMe ? featurePosts.find(post => post.id === user.widgets?.featured?.id) : undefined
   const photoList = isMockMode ? [...photos, ...photos] : photos
+  const localTrack = useDemoProfileTrack(isMockMode ? user.id : undefined)
+  const storedTrack = user.widgets?.profile_track
+  const track = localTrack ?? (storedTrack && { title: storedTrack.title, artist: storedTrack.artist, src: profileTrackUrl(storedTrack.path), cover: storedTrack.cover ? profileTrackUrl(storedTrack.cover) : undefined })
   const isBlocked = !isMe && blocked.includes(user.id)
   const locked = !isMe && user.isPrivate && !following
   const accent = user.accentColor ?? DEFAULT_ACCENT
@@ -192,8 +222,9 @@ export function ProfileView({
   return (
     <div data-profile-page style={{ ...accentVars(accent), ...profileThemeAmbientVars(user.profileTheme) }} className="[--brand:var(--accent-user)] [--brand-foreground:var(--accent-user-fg)]">
       <div className="profile-hero" data-themed={!!user.profileTheme || undefined}>
+      <span ref={heroEnd} className="profile-hero-end" aria-hidden="true" />
       <section data-profile-theme={!!user.profileTheme || undefined} style={profileThemeVars(user.profileTheme)}>
-      <ProfileBanner style={user.bannerStyle ?? "aurora"} coverUrl={user.coverUrl} themed={!!user.profileTheme} />
+      <ProfileBanner style={user.bannerStyle ?? "aurora"} coverUrl={user.coverUrl} themed={!!user.profileTheme} photoCaption={`@${user.username}`} />
 
       <div className="px-4 pb-4">
         <div className="flex items-end justify-between">
@@ -203,7 +234,11 @@ export function ProfileView({
               className="absolute -inset-1.5 rounded-full opacity-70 blur-md"
               style={{ background: "conic-gradient(from 140deg, var(--accent-user), transparent 40%, var(--accent-user))" }}
             />
-            <UserAvatar user={user} size="2xl" className="relative size-[108px] rounded-full ring-4 ring-background" showOnline={!isBlocked} accentColor={accent} />
+            {user.avatarUrl ? (
+              <PhotoTrigger src={user.avatarUrl} name={user.name} label={translate("profile.openAvatar")} caption={`@${user.username}`} className="relative block cursor-zoom-in rounded-full focus-visible:ring-2 focus-visible:ring-ring">
+                <UserAvatar user={user} size="2xl" className="block size-[108px] rounded-full ring-4 ring-background" showOnline={!isBlocked} accentColor={accent} />
+              </PhotoTrigger>
+            ) : <UserAvatar user={user} size="2xl" className="relative size-[108px] rounded-full ring-4 ring-background" showOnline={!isBlocked} accentColor={accent} />}
           </span>
           <div className="flex items-center gap-2 pt-3">
             {isMe ? (
@@ -295,10 +330,11 @@ export function ProfileView({
           </div>
         )}
 
-        {!isBlocked && !locked && (user.widgets?.top4?.length || user.widgets?.now_playing || isMe) ? (
-          <div className="mt-4 grid gap-2 sm:grid-cols-[1.3fr_1fr]">
+        {!isBlocked && !locked ? (
+          <div className="mt-4 grid gap-2 empty:hidden sm:grid-cols-[1.3fr_1fr]">
             <TopFour ids={user.widgets?.top4} pool={[...top4Users, ...friends, ...(isMe ? people : [])]} />
-            <LastfmNow handle={user.username} fallback={<NowPlaying track={user.widgets?.now_playing} />} />
+            {track && <AudioCard variant="status" key={track.src} trackId={localTrack?.id ?? `profile:${user.id}:${storedTrack?.path ?? track.title}`} {...track} />}
+            <LastfmNow handle={user.username} />
           </div>
         ) : null}
       </div>
@@ -323,35 +359,40 @@ export function ProfileView({
         </div>
       ) : (
         <>
-          <div role="tablist" className="sticky top-14 z-20 flex w-full overflow-x-auto border-b bg-background/75 backdrop-blur-xl no-scrollbar">
-            {TABS.map((tabItem) => (
-              <button
-                key={tabItem.value}
-                role="tab"
-                aria-selected={tab === tabItem.value}
-                onClick={() => {
-                  setTab(tabItem.value)
-                  setPhotoIndex(null)
-                }}
-                className={cn(
-                  "relative h-12 min-w-[72px] flex-1 px-2 text-sm font-medium whitespace-nowrap transition-colors hover:bg-subtle",
-                  tab === tabItem.value ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {tabItem.value === "replies" ? translate("profile.tab.replies") : tabItem.label}
-                {tab === tabItem.value && (
-                  <motion.span
-                    layoutId="profile-tab"
-                    transition={{ type: "spring", stiffness: 500, damping: 38 }}
-                    className="absolute inset-x-6 bottom-0 h-[2px] rounded-full bg-[var(--accent-user)]"
-                  />
-                )}
-              </button>
-            ))}
+          <div className="profile-navigation sticky z-20">
+            <div className="profile-compact" data-visible={compact} inert={!compact}>
+              <UserAvatar user={user} size="sm" accentColor={accent} />
+              <span className="min-w-0 truncate text-sm font-semibold">{user.name}</span>
+              {user.verified && <VerifiedBadge shimmer={false} className="size-4 shrink-0" />}
+            </div>
+            <div role="tablist" className="flex w-full overflow-x-auto border-b bg-background/90 backdrop-blur-md no-scrollbar">
+              {TABS.map((tabItem) => (
+                <button
+                  key={tabItem.value}
+                  role="tab"
+                  aria-selected={tab === tabItem.value}
+                  onClick={() => setTab(tabItem.value)}
+                  className={cn(
+                    "relative h-12 min-w-[72px] flex-1 px-2 text-sm font-medium whitespace-nowrap transition-colors hover:bg-subtle",
+                    tab === tabItem.value ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {tabItem.value === "replies" ? translate("profile.tab.replies") : tabItem.label}
+                  {tab === tabItem.value && (
+                    <motion.span
+                      layoutId={reducedMotion ? undefined : "profile-tab"}
+                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute inset-x-6 bottom-0 h-[2px] rounded-full bg-[var(--accent-user)]"
+                    />
+                  )}
+                </button>
+              ))}
+            </div>
           </div>
 
           {tab === "wall" && (
             <>
+              <ProfileFeatured key={user.id} item={featured ?? demoFeatured} options={[...featurePosts, ...featureProjects]} owner={isMe} ownerId={user.id} />
               {isMe && (
                 <Composer
                   compact
@@ -398,32 +439,29 @@ export function ProfileView({
           )}
 
           {tab === "photos" && (
-            <div className="grid grid-cols-3 gap-1 p-1">
+            <div ref={gallery} className="grid grid-cols-3 gap-1 p-1">
               {photos.length === 0 && !isMockMode && (
                 <div className="col-span-3">
                   <GateCard icon={<Pencil className="size-6" />} title="Фото поки немає" text="Тут з'являться фото з дописів." />
                 </div>
               )}
-              {(isMockMode ? [...photos, ...photos] : photos).map((src, i) => (
+              {photoList.map((src, i) => (
                 <button
                   key={i}
                   type="button"
                   aria-label={`Відкрити фото ${i + 1}`}
-                  onClick={() => setPhotoIndex(i)}
+                  data-photo-index={i}
+                  onClick={event => openPhoto(i, event.currentTarget, gallery.current)}
                   className="relative aspect-square cursor-zoom-in overflow-hidden bg-muted"
                 >
-                  <Image src={src} alt="" fill sizes="220px" unoptimized={!isMockMode} className="object-cover transition-transform duration-300 hover:scale-105" />
+                  <Image src={src} alt="" fill sizes="220px" unoptimized={!isMockMode} className="object-cover" />
                 </button>
               ))}
             </div>
           )}
 
           {tab === "photos" && photoIndex !== null && photoList[photoIndex] && (
-            <PhotoLightbox
-              photos={photoList.map((url) => ({ url }))}
-              index={photoIndex}
-              onClose={() => setPhotoIndex(null)}
-            />
+            <PhotoLightbox photos={photoList.map(url => ({ url }))} index={photoIndex} shared={shared} sources={sources} viewerRef={photoViewer} onClose={closePhoto} onRestoreFocus={restoreFocus} />
           )}
 
           {tab === "friends" && friends.length === 0 && (

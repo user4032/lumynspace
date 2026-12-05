@@ -17,16 +17,16 @@ export type NavItem = {
 
 export const navItems: NavItem[] = [
   { href: "/", labelKey: "nav.home", icon: HomeNavIcon, shortcut: "G H" },
-  { href: "/projects", labelKey: "nav.projects", icon: ProjectsNavIcon },
-  { href: "/projects/drafts", labelKey: "nav.drafts", icon: DraftsNavIcon },
   { href: "/messages", labelKey: "nav.messages", icon: ChatNavIcon, badge: isMockMode ? 3 : undefined, shortcut: "G M" },
-  { href: "/communities", labelKey: "nav.communities", icon: CommunitiesNavIcon, shortcut: "G C" },
+  { href: "/notifications", labelKey: "nav.notifications", icon: NotificationsNavIcon, badge: isMockMode ? 4 : undefined, shortcut: "G N" },
   { href: "/explore", labelKey: "nav.explore", icon: ExploreNavIcon, shortcut: "G E" },
   { href: "/clips", labelKey: "nav.clips", icon: ClipsNavIcon, shortcut: "G L" },
+  { href: "/communities", labelKey: "nav.communities", icon: CommunitiesNavIcon, shortcut: "G C" },
   { href: "/bookmarks", labelKey: "nav.bookmarks", icon: BookmarksNavIcon, shortcut: "G B" },
-  { href: "/updates", labelKey: "nav.updates", icon: UpdatesNavIcon },
-  { href: "/notifications", labelKey: "nav.notifications", icon: NotificationsNavIcon, badge: isMockMode ? 4 : undefined, shortcut: "G N" },
   { href: "#", labelKey: "nav.profile", icon: ProfileNavIcon, shortcut: "G P", me: true },
+  { href: "/projects", labelKey: "nav.projects", icon: ProjectsNavIcon },
+  { href: "/projects/drafts", labelKey: "nav.drafts", icon: DraftsNavIcon },
+  { href: "/updates", labelKey: "nav.updates", icon: UpdatesNavIcon },
   { href: "/settings", labelKey: "nav.settings", icon: SettingsNavIcon, shortcut: "G S" },
   { href: "/contact#support", labelKey: "nav.support", icon: SupportNavIcon },
 ]

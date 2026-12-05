@@ -51,9 +51,10 @@ export const users: User[] = [
   u({
     id: "u_olena",
   accentColor: "#ff3d81",
-  bannerStyle: "aurora",
+  bannerStyle: "image",
     username: "olena",
     name: "Олена Коваль",
+    avatarUrl: "/mock/welcome-cat.jpg",
     bio: "Product designer. Типографіка, сітки, дрібні анімації.",
     status: "збираю дизайн-систему з нуля",
     location: "Львів",
@@ -773,6 +774,14 @@ export const conversations: Conversation[] = [
       msg("m4", "u_me", "Згоден, зараз поправлю. А бордери 1px норм?", 165),
       msg("m5", "u_olena", "Так, ідеально. Тільки в світлій темі зроби їх трохи світлішими", 20),
       msg("m6", "u_olena", "І додай skeleton для профілю, щоб не було стрибків", 18),
+      {
+        ...msg("m6-photo", "u_olena", "", 17),
+        attachments: [{ kind: "image", path: "/mock/post-1.jpg", name: "Вечірнє місто.jpg", mime: "image/jpeg", size: 104147, width: 1200, height: 800 }],
+      },
+      {
+        ...msg("m6-audio", "u_olena", "", 16),
+        attachments: [{ kind: "audio", path: "/mock/demo-track.wav", name: "Вечірній ескіз.wav", mime: "audio/wav", size: 192044 }],
+      },
     ],
   },
   {

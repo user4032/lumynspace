@@ -1,6 +1,7 @@
 "use client"
 
 import { useSyncExternalStore } from "react"
+import type { ProfileFeature } from "@/types/database"
 import type { BannerStyle, DmPolicy, FeedPrefs, User } from "@/types"
 import { currentUser } from "./mock-data"
 import { DEFAULT_ACCENT } from "./accent"
@@ -26,6 +27,8 @@ export type ViewerState = {
     top4: string[]
     nowPlaying: { title: string; artist: string } | null
     lastfmUsername?: string
+    featured?: ProfileFeature | null
+    profileTrack?: import("@/lib/profile-track").ProfileTrack | null
   }
   feedPrefs: FeedPrefs
   closeFriends: string[]
@@ -234,7 +237,7 @@ export function useMe(): User {
     accentColor: profile.accentColor,
     profileTheme: profile.profileTheme ?? null,
     bannerStyle: profile.bannerStyle,
-    widgets: { top4: profile.top4, now_playing: profile.nowPlaying },
+    widgets: { top4: profile.top4, now_playing: profile.nowPlaying, featured: profile.featured ?? self?.widgets?.featured, profile_track: profile.profileTrack === undefined ? self?.widgets?.profile_track : profile.profileTrack ?? undefined },
     isPrivate: privacy.isPrivate,
     dmPolicy: privacy.dmPolicy,
     online: privacy.showOnline,

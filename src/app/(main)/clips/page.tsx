@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { ClipsFeed } from "@/components/clips/clips-feed"
+import { demoClips } from "@/lib/demo-posts"
 import { isMockMode } from "@/lib/env"
 import { listVideoPosts } from "@/lib/queries"
 import type { Post } from "@/types"
@@ -16,6 +17,6 @@ export default function ClipsPage() {
 }
 
 async function Clips() {
-  const posts: Post[] = isMockMode ? [] : await listVideoPosts(30)
+  const posts: Post[] = isMockMode ? demoClips : await listVideoPosts(30)
   return <ClipsFeed posts={posts} />
 }

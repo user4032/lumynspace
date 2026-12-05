@@ -17,6 +17,8 @@ import { DesktopHistoryButtons, DesktopWindowButtons } from "@/components/deskto
 import { useScrolledHeader } from "@/hooks/use-scrolled-header"
 import { MobileSessionLogo } from "./mobile-session-logo"
 import { NotificationBell } from "./notification-bell"
+import { Suspense } from "react"
+import { AudioMiniPlayer } from "@/components/audio-mini-player"
 
 export function Header({ guest = false }: { guest?: boolean }) {
   return guest ? <GuestHeader /> : <AuthenticatedHeader />
@@ -81,6 +83,7 @@ function AuthenticatedHeader() {
         </div>
         <MobileSessionLogo />
       </div>
+      <Suspense fallback={null}><AudioMiniPlayer mobileHeader /></Suspense>
     </header>
   )
 }

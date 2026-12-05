@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
-import { BarChart3, CalendarClock, Check, ChevronDown, Code2, Globe2, ImageIcon, Loader2, Plus, Save, Users2, X } from "lucide-react"
+import { BarChart3, CalendarClock, Check, ChevronDown, Code2, Globe2, ImageIcon, Loader2, Music2, Plus, Save, Users2, X } from "lucide-react"
 import { toast } from "sonner"
 import type { Post, PostAudience, PostMedia, PostMode } from "@/types"
 import { Button } from "@/components/ui/button"
@@ -29,6 +29,9 @@ import { ComposerLauncher } from "./composer-launcher"
 import { nowISO } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { isMockMode } from "@/lib/env"
+import { AudioCard } from "@/components/audio-card"
+import { gifMime } from "@/lib/gif-media"
+import { audioMime, audioTitle } from "@/lib/audio-media"
 import { POST_MEDIA_ACCEPT, imageSize, isVideoFile, uploadImage, videoSize } from "@/lib/storage"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { useI18n } from "@/lib/i18n/context"
@@ -258,7 +261,7 @@ export function Composer({
   const [mode, setMode] = useState<PostMode>(storedDraft?.value.mode ?? "permanent")
   const [audience, setAudience] = useState<PostAudience>(storedDraft?.value.audience ?? "public")
   const [circleId, setCircleId] = useState<string | null>(storedDraft?.value.circleId ?? null)
-  const [imageMeta, setImageMeta] = useState<{ width: number; height: number; video?: boolean; mime?: string } | null>(storedDraft?.value.imageMeta ?? null)
+  const [imageMeta, setImageMeta] = useState<{ width: number; height: number; video?: boolean; mime?: string; name?: string } | null>(storedDraft?.value.imageMeta ?? null)
   const cloudDraft = useRef<PublicationDraft | undefined>(storedDraft)
   const cloudId = useRef<string | null>(storedDraft?.id ?? null)
   const [cloudBusy, setCloudBusy] = useState(false)
@@ -375,10 +378,11 @@ export function Composer({
     }
     setUploading(true)
     const video = isVideoFile(file)
+    const audio = audioMime(file.type, file.name)
     let res: Awaited<ReturnType<typeof uploadImage>>
     let size: { width: number; height: number }
     try {
-      ;[res, size] = await Promise.all([uploadImage("post-media", file), video ? videoSize(file) : imageSize(file)])
+      ;[res, size] = await Promise.all([uploadImage("post-media", file), audio ? Promise.resolve({ width: 0, height: 0 }) : video ? videoSize(file) : imageSize(file)])
     } catch {
       toast.error("Не вдалося завантажити файл. Ваш текст збережено.")
       return
@@ -388,7 +392,7 @@ export function Composer({
       return
     }
     setImage(res.url)
-    setImageMeta({ ...size, video, mime: file.type })
+    setImageMeta({ ...size, video, mime: gifMime(file.type, file.name) ?? audio ?? file.type, ...(audio ? { name: audioTitle(file.name) } : {}) })
     if (ref.current) ref.current.style.height = "auto"
   }, [pending, draft.ready, draft.recovery, t])
 
@@ -440,8 +444,9 @@ export function Composer({
       return
     }
     const media: PostMedia[] = []
-    if (image && imageMeta?.video) media.push({ type: "video", url: image, mime: imageMeta.mime, width: imageMeta.width, height: imageMeta.height })
-    else if (image) media.push({ type: "image", url: image, width: imageMeta?.width ?? 1200, height: imageMeta?.height ?? 800 })
+    if (image && imageMeta?.mime?.startsWith("audio/")) media.push({ type: "audio", url: image, name: imageMeta.name, mime: imageMeta.mime })
+    else if (image && imageMeta?.video) media.push({ type: "video", url: image, mime: imageMeta.mime, width: imageMeta.width, height: imageMeta.height })
+    else if (image) media.push({ type: "image", url: image, mime: imageMeta?.mime, width: imageMeta?.width ?? 1200, height: imageMeta?.height ?? 800 })
     if (code?.code.trim()) media.push({ type: "code", lang: code.lang, code: code.code })
     const options = poll?.map((o) => o.trim()).filter(Boolean) ?? []
     if (poll) media.push({ type: "poll", options })
@@ -581,7 +586,9 @@ export function Composer({
                     exit={{ opacity: 0, height: 0 }}
                     className="relative mt-2 overflow-hidden rounded-xl border"
                   >
-                    {imageMeta?.video ? (
+                    {imageMeta?.mime?.startsWith("audio/") ? (
+                      <AudioCard key={image} src={image} title={imageMeta.name || "Аудіо"} className="border-0 pr-10" />
+                    ) : imageMeta?.video ? (
                       <video src={image} muted playsInline controls preload="metadata" className="max-h-72 w-full bg-black object-contain" />
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element -- прев'ю локального файлу
@@ -695,12 +702,23 @@ export function Composer({
                     <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5">
                       <div className="-ml-2 flex items-center">
                         {isMockMode ? (
-                          <ToolButton label={t("composer.tools.image")} onClick={() => setImage(MOCK_IMAGES[Math.floor(Date.now() / 1000) % MOCK_IMAGES.length])}>
-                            <ImageIcon />
-                          </ToolButton>
+                          <>
+                            <ToolButton label={t("composer.tools.image")} onClick={() => {
+                              setImage(MOCK_IMAGES[Math.floor(Date.now() / 1000) % MOCK_IMAGES.length])
+                              setImageMeta(null)
+                            }}>
+                              <ImageIcon />
+                            </ToolButton>
+                            <ToolButton label="Додати демоаудіо" onClick={() => {
+                              setImage("/mock/demo-track.wav")
+                              setImageMeta({ width: 0, height: 0, mime: "audio/wav", name: "Вечірній ескіз" })
+                            }}>
+                              <Music2 />
+                            </ToolButton>
+                          </>
                         ) : (
                           <>
-                            <ToolButton label={uploading ? t("composer.tools.uploading") : t("composer.tools.image")} active={!!image} onClick={() => fileRef.current?.click()}>
+                            <ToolButton label={uploading ? t("composer.tools.uploading") : t("composer.tools.media")} active={!!image} onClick={() => fileRef.current?.click()}>
                               {uploading ? <Loader2 className="animate-spin" /> : <ImageIcon />}
                             </ToolButton>
                           </>

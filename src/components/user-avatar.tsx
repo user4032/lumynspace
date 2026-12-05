@@ -6,6 +6,7 @@ import { hashString } from "@/lib/format"
 import { frameActive } from "@/lib/frames"
 import { accentVars } from "@/lib/accent"
 import { hiResAvatarUrl } from "@/lib/avatar"
+import { useOnlineStatus } from "@/hooks/useOnlineStatus"
 import type { User } from "@/types"
 
 const dots = {
@@ -63,7 +64,7 @@ export function UserAvatar({
   borderless = false,
   accentColor,
 }: {
-  user: Pick<User, "username" | "name" | "avatarUrl" | "online"> & Partial<Pick<User, "frame" | "frameExpiresAt">>
+  user: Pick<User, "username" | "name" | "avatarUrl" | "online"> & Partial<Pick<User, "id" | "frame" | "frameExpiresAt">>
   size?: keyof typeof sizes
   className?: string
   showOnline?: boolean
@@ -73,6 +74,7 @@ export function UserAvatar({
   accentColor?: string
 }) {
   const [broken, setBroken] = useState<string | null>(null)
+  const online = useOnlineStatus(user.id, user.online)
   const rawAvatar = user.avatarUrl ?? null
   const src = rawAvatar && broken !== rawAvatar ? hiResAvatarUrl(rawAvatar) : null
   const imgRef = useRef<HTMLImageElement>(null)
@@ -114,7 +116,7 @@ export function UserAvatar({
         />
       )}
       {!borderless && <span className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-foreground/10" />}
-      {!activeFrame && showOnline && user.online && (
+      {!activeFrame && showOnline && online && (
         <span className={cn("absolute right-0 bottom-0 rounded-full bg-emerald-500 ring-background", dots[size])} />
       )}
     </span>
@@ -123,7 +125,7 @@ export function UserAvatar({
   return (
     <span className={cn("avatar-frame shrink-0", `frame-${activeFrame}`)} style={frameStyle}>
       <span className="avatar-inner">{avatar}</span>
-      {showOnline && user.online && (
+      {showOnline && online && (
         <span
           className={cn(
             "avatar-status absolute right-0 bottom-0 rounded-full bg-emerald-500 ring-background",

@@ -1,6 +1,7 @@
 "use client"
 
 import Image from "next/image"
+import { gifMime } from "@/lib/gif-media"
 
 export function PostImage({
   src,
@@ -18,7 +19,7 @@ export function PostImage({
   return (
     <Image
       src={src}
-      unoptimized={unoptimized}
+      unoptimized={unoptimized || !!gifMime(undefined, src)}
       alt={alt}
       width={width}
       height={height}

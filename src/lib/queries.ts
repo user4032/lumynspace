@@ -8,6 +8,7 @@ import type { CommunityMemberRow, CommunityRow, ConversationMemberRow, FeedPostR
 import { hashString } from "@/lib/format"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { mapFeedRow, resolveFeedRows, withCommunityMeta } from "@/lib/feed-map"
+import { profilePostFeature, type ProfileFeatureItem } from "@/lib/profile-feature"
 import { PUBLIC_PROFILE_COLUMNS, profileRowToUser, type PublicProfileRow } from "@/lib/profiles"
 
 const WALL_LIMIT = 30
@@ -32,6 +33,8 @@ export type ProfilePageData = {
   reposts: Post[]
   friends: User[]
   top4: User[]
+  featured?: ProfileFeatureItem
+  featureProjects: ProfileFeatureItem[]
 }
 
 function readAttachments(m: object): ChatAttachment[] {
@@ -49,7 +52,12 @@ export async function getProfilePage(username: string): Promise<ProfilePageData 
   const me = (claims?.claims?.sub as string | undefined) ?? null
   const isMe = me === user.id
   const top4Ids = (user.widgets?.top4 ?? []).slice(0, 4)
-
+  const feature = user.widgets?.featured
+  const features = Promise.all([
+    feature?.kind === "post" ? supabase.from("posts").select("id,content").eq("id", feature.id).eq("author_id", user.id).eq("audience", "public").eq("mode", "permanent").is("reply_to", null).is("repost_of", null).maybeSingle() : null,
+    feature?.kind === "project" ? supabase.from("projects").select("id,title").eq("id", feature.id).eq("owner_id", user.id).maybeSingle() : null,
+    isMe ? supabase.from("projects").select("id,title").eq("owner_id", user.id).order("updated_at", { ascending: false }).limit(30) : null,
+  ])
   const [followRes, postsRes, repliesRes, repostsRes, friendIdsRes, top4Res] = await Promise.all([
     me && !isMe
       ? supabase.from("follows").select("status").match({ follower_id: me, following_id: user.id }).maybeSingle()
@@ -89,7 +97,7 @@ export async function getProfilePage(username: string): Promise<ProfilePageData 
   ])
 
   const friendIds = (friendIdsRes.data ?? []).map((r) => r.following_id)
-  const [friendRes, iconRes, posts, replies, reposts] = await Promise.all([
+  const [friendRes, iconRes, posts, replies, reposts, [featuredPost, featuredProject, projects]] = await Promise.all([
     friendIds.length
       ? supabase.from("profiles").select(PUBLIC_PROFILE_COLUMNS).in("id", friendIds)
       : Promise.resolve({ data: [] }),
@@ -97,7 +105,11 @@ export async function getProfilePage(username: string): Promise<ProfilePageData 
     resolveFeedRows(supabase, (postsRes.data ?? []) as FeedPostRow[]),
     resolveFeedRows(supabase, (repliesRes.data ?? []) as FeedPostRow[]),
     resolveFeedRows(supabase, (repostsRes.data ?? []) as FeedPostRow[]),
+    features,
   ])
+  const featured: ProfileFeatureItem | undefined = featuredPost?.data
+    ? profilePostFeature(featuredPost.data)
+    : featuredProject?.data ? { kind: "project", ...featuredProject.data } : undefined
   const friendRows = friendRes.data
   const friendsById = new Map(((friendRows ?? []) as PublicProfileRow[]).map((r) => [r.id, profileRowToUser(r)]))
   const top4ById = new Map(((top4Res.data ?? []) as PublicProfileRow[]).map((r) => [r.id, profileRowToUser(r)]))
@@ -113,6 +125,8 @@ export async function getProfilePage(username: string): Promise<ProfilePageData 
     replies,
     reposts,
     friends: friendIds.map((id) => friendsById.get(id)).filter((u): u is User => Boolean(u)),
+    featured,
+    featureProjects: (projects?.data ?? []).map(project => ({ kind: "project", ...project })),
     top4: top4Ids.map((id) => top4ById.get(id)).filter((u): u is User => Boolean(u)),
   }
 }

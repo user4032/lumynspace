@@ -119,9 +119,9 @@ async function downloadClip(src: string, signal: AbortSignal) {
   return new Blob(parts, { type: response.headers.get("content-type") || "video/mp4" })
 }
 
-export function ClipAudioControls({ audio, onChange }: { audio: ClipAudio; onChange: (next: ClipAudio) => void }) {
+export function ClipAudioControls({ audio, onChange, className }: { audio: ClipAudio; onChange: (next: ClipAudio) => void; className?: string }) {
   const silent = audio.muted || audio.volume === 0
-  return <div className="absolute top-3 right-3 z-20 flex items-center gap-2 rounded-full bg-black/50 p-1.5 pr-3 text-white backdrop-blur">
+  return <div className={cn("absolute top-3 right-3 z-20 flex items-center gap-2 rounded-full bg-black/50 p-1.5 pr-3 text-white backdrop-blur", className)}>
     <button type="button" aria-label={silent ? "Увімкнути звук усіх кліпів" : "Вимкнути звук усіх кліпів"} aria-pressed={!silent}
       onClick={() => onChange(silent ? { muted: false, volume: audio.volume || 0.6 } : { ...audio, muted: true })}
       className="grid size-8 place-items-center rounded-full outline-none transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white">

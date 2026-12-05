@@ -56,9 +56,7 @@ export function LightButton({
 
   useEffect(() => {
     if (lit && !prevLit.current && !reduce && scope.current) {
-      void animate(scope.current, { scale: 1.15 }, { duration: 0.09, ease: "easeOut" }).then(() =>
-        animate(scope.current, { scale: 1 }, { type: "spring", stiffness: 500, damping: 15 })
-      )
+      animate(scope.current, { scale: [1, 1.18, 1], rotate: [0, -7, 0] }, { duration: 0.28, times: [0, 0.33, 1], ease: [0.22, 1, 0.36, 1] })
     }
     prevLit.current = lit
   }, [lit, reduce, animate, scope])

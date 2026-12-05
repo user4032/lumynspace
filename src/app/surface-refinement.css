@@ -2,7 +2,7 @@
 .profile-bio { overflow-wrap: anywhere; min-width: 0; }
 .profile-bio .whitespace-pre { white-space: pre-wrap; }
 .profile-bio-summary { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; max-height: 6.5em; overflow: hidden; }
-.profile-hero[data-themed]::before { content: ""; position: absolute; z-index: -1; pointer-events: none; top: -48px; bottom: -112px; left: 50%; width: min(calc(100vw - 24px), 864px); transform: translateX(-50%); background: var(--profile-gradient); opacity: .28; filter: blur(24px); mask-image: radial-gradient(ellipse at 50% 42%, #000 28%, transparent 72%); }
+.profile-hero[data-themed]::before { content: ""; position: absolute; z-index: -1; pointer-events: none; top: -48px; bottom: -160px; left: 50%; width: min(100vw, 864px); transform: translateX(-50%); background: var(--profile-gradient); opacity: .22; filter: blur(22px); mask-image: radial-gradient(ellipse 52% 58% at 50% 46%, #000 24%, rgb(0 0 0 / .48) 66%, transparent 98%); }
 .profile-hero[data-themed] > section { position: relative; overflow: clip; border-radius: 0 0 24px 24px; }
 .profile-theme-banner { border: 0; }
 .profile-theme-banner > :is(.profile-banner-art, .profile-banner-colors) { mask-image: linear-gradient(#000 40%, transparent); }

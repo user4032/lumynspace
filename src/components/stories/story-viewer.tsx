@@ -359,6 +359,7 @@ export function StoryViewer({
                   <div className="flex items-center gap-2">
                     <div className="relative min-w-0 flex-1">
                       <PostTextEditor
+                        compact
                         key={story.id}
                         value={reply}
                         onValueChange={setReply}

@@ -19,7 +19,9 @@ import { protectedPostMediaUrl } from "@/lib/media-path"
 import { isPrivatePostMediaEnabled, SUPABASE_URL } from "@/lib/env"
 import { CachedDownload } from "@/components/cached-download"
 import { useAudioEnvelope } from "@/lib/use-audio-envelope"
-import { ChatPhoto } from "./chat-photo"
+import { AudioCard } from "@/components/audio-card"
+import { audioMime, audioTitle } from "@/lib/audio-media"
+import { PhotoTrigger } from "@/components/feed/photo-trigger"
 
 export function splitLegacy(content: string): { text: string; images: string[] } {
   const {text,images}=splitMessageText(content)
@@ -101,6 +103,7 @@ function VoiceMessage({ path, src, duration: initialDuration }: { path: string; 
       audio.pause()
       return
     }
+    audio.ownerDocument.querySelector<HTMLAudioElement>("[data-audio-engine]")?.pause()
     playbackAttempted.current = true
     if (audio.ended || (actualDuration > 0 && audio.currentTime >= actualDuration)) audio.currentTime = 0
     try {
@@ -239,6 +242,7 @@ export function MessageBody({
   urls,
   mine,
   onOpenStory,
+  audioRoutes,
   footer,
 }: {
   content: string
@@ -246,6 +250,7 @@ export function MessageBody({
   urls: Record<string, string>
   mine: boolean
   onOpenStory?: (story: ChatStorySnapshot) => void
+  audioRoutes?: readonly string[]
   footer: React.ReactNode
 }) {
   const { t } = useI18n()
@@ -258,15 +263,16 @@ export function MessageBody({
       .map((a) => ({ key: a.path, src: urls[a.path], name: a.name, width: a.width, height: a.height })),
   ]
   const videos = attachments.filter((a) => a.kind === "file" && a.mime.startsWith("video/"))
-  const files = attachments.filter((a) => a.kind === "file" && !a.mime.startsWith("video/"))
-  const voices = attachments.filter((a) => a.kind === "audio")
+  const audioFiles = attachments.filter(a => a.kind === "audio" || (a.kind === "file" && audioMime(a.mime, a.name)))
+  const files = attachments.filter(a => a.kind === "file" && !a.mime.startsWith("video/") && !audioFiles.includes(a))
   const profileUrl = firstProfileUrl(textForEmbeds(text))
   const postUrl = firstPostUrl(textForEmbeds(text))
   const inlineTime = Boolean(text && !attachments.length && !images.length && !profileUrl && !postUrl)
   const singleFile = !text && !images.length && attachments.length === 1 && files.length === 1
+  const inlineAudioFooter = Boolean(footer && !text && audioFiles.length === attachments.length && audioFiles.length > 0 && audioFiles.every(file => !file.duration && !/^voice\./i.test(file.name)))
 
   return (
-    <div data-message-body className="flex min-w-0 flex-col gap-1.5">
+    <div data-message-body data-audio-caption={inlineAudioFooter || undefined} className="relative flex min-w-0 flex-col gap-1.5">
       {stories.map((s) => (
         <StoryReplyCard key={s.id} story={s} mine={mine} onOpen={onOpenStory ?? (() => undefined)} />
       ))}
@@ -274,7 +280,7 @@ export function MessageBody({
         <div className={cn("grid gap-1", pics.length > 1 && "grid-cols-2")}>
           {pics.map((p) =>
             p.src ? (
-            <ChatPhoto key={p.key} src={p.src} name={p.name} className="block w-fit max-w-full cursor-zoom-in overflow-hidden rounded-xl">
+            <PhotoTrigger key={p.key} src={p.src} name={p.name} className="block w-fit max-w-full cursor-zoom-in overflow-hidden rounded-xl">
                 {/* eslint-disable-next-line @next/next/no-img-element -- підписані URL, змінні розміри */}
                 <img
                   src={p.src}
@@ -284,14 +290,17 @@ export function MessageBody({
                   loading="lazy"
                   className="chat-message-image h-auto max-h-[420px] w-auto max-w-full object-contain transition-opacity hover:opacity-90"
                 />
-              </ChatPhoto>
+              </PhotoTrigger>
             ) : (
               <div key={p.key} className="aspect-[4/3] w-48 animate-pulse rounded-xl bg-muted" />
             ),
           )}
         </div>
       )}
-      {voices.map((v) => <VoiceMessage key={v.path} path={v.path} src={urls[v.path]} duration={v.duration} />)}
+      {audioFiles.map((file, index) => file.kind === "audio" && (file.duration || /^voice\./i.test(file.name))
+        ? <VoiceMessage key={file.path} path={file.path} src={urls[file.path]} duration={file.duration} />
+        : <AudioCard key={file.path} trackId={`chat:${file.path}`} routes={audioRoutes} src={urls[file.path]} title={audioTitle(file.name) || "Аудіо"} className={cn("w-68 max-w-full", inlineAudioFooter && index === audioFiles.length - 1 && "pb-6")} />
+      )}
       {videos.map(video=>urls[video.path]?<video key={video.path} src={urls[video.path]} controls playsInline preload="metadata" aria-label={video.name} className="max-h-80 max-w-full rounded-xl"/>:<div key={video.path} className="aspect-video w-56 max-w-full animate-pulse rounded-xl bg-muted"/>)}
       {files.map((f) => {
         const extension = f.name.match(/\.([a-z0-9]{1,5})$/i)?.[1]
@@ -321,7 +330,7 @@ export function MessageBody({
       {text && <div data-message-text className={inlineTime ? "chat-text-inline" : undefined}><RichText text={text} />{inlineTime && footer}</div>}
       {profileUrl && <ProfileLinkPreview url={profileUrl} />}
       {postUrl && <PostLinkPreview key={postUrl} id={postIdFromUrl(postUrl)!} />}
-      {!inlineTime && !singleFile && footer}
+      {!inlineTime && !singleFile && (inlineAudioFooter ? <span className="absolute right-2 bottom-1">{footer}</span> : footer)}
     </div>
   )
 }

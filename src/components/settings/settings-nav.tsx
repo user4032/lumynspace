@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { motion } from "framer-motion"
+import { motion, useReducedMotion } from "framer-motion"
 import { Palette, Shield, ChartColumn, Frame, Monitor, HardDrive, type LucideIcon } from "lucide-react"
 import { CloseFriendsIcon } from "@/components/icons"
 import { cn } from "@/lib/utils"
@@ -25,6 +25,7 @@ export const SETTINGS_NAV: { href: string; labelKey: MessageKey; icon: SettingsN
 
 export function SettingsNav() {
   const pathname = usePathname()
+  const reducedMotion = useReducedMotion()
   const { t } = useI18n()
   return (
     <nav aria-label={t("settings.navAria")} className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 md:sticky md:top-20 md:mx-0 md:h-fit md:flex-col md:gap-0.5 md:px-0">
@@ -43,8 +44,8 @@ export function SettingsNav() {
           >
             {active && (
               <motion.span
-                layoutId="settings-nav"
-                transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                layoutId={reducedMotion ? undefined : "settings-nav"}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                 className="absolute inset-0 rounded-md bg-muted"
               />
             )}

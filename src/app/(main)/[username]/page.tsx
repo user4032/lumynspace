@@ -69,6 +69,8 @@ async function Profile({ params }: { params: PageProps<"/[username]">["params"] 
         reposts={data.reposts}
         friends={data.friends}
         top4Users={data.top4}
+        featured={data.featured}
+        featureProjects={data.featureProjects}
         photos={photosFrom(data.posts)}
         communities={userCommunities}
       />

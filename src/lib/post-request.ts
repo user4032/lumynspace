@@ -3,7 +3,7 @@ import type { PostAudience, PostMode } from "@/types"
 export type PostDraft = {
   text: string; image: string | null; code: { lang: string; code: string } | null; poll: string[] | null
   mode: PostMode; audience: PostAudience; circleId: string | null
-  imageMeta: { width: number; height: number; video?: boolean; mime?: string } | null
+  imageMeta: { width: number; height: number; video?: boolean; mime?: string; name?: string } | null
   request?: { id: string; signature: string } | null
 }
 

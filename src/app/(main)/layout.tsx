@@ -4,6 +4,7 @@ import { RightRail } from "@/components/layout/right-rail"
 import { MobileNav } from "@/components/layout/mobile-nav"
 import { CommandMenuProvider } from "@/components/layout/command-menu"
 import { ViewerSync } from "@/components/viewer-sync"
+import { ViewerPresence } from "@/components/viewer-presence"
 import { PushSetup } from "@/components/push-setup"
 import { Suspense } from "react"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
@@ -37,7 +38,7 @@ async function SessionShell({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider initialOpen={initialOpen} initialNavigationMode={initialNavigationMode}>
       <CalmLayout>
-        {!guest && <><ViewerSync /><PushSetup /></>}
+        {!guest && <><ViewerSync /><PushSetup /><ViewerPresence ownerId={isMockMode ? currentUser.id : String(claims?.data?.claims?.sub || "")} /></>}
         <Header guest={guest} />
         {!guest && <LiveNotificationToasts />}
         {!guest && <Sidebar />}

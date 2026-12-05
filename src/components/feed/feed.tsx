@@ -51,7 +51,7 @@ export function FeedTabs({ value, onChange }: { value: FeedTab; onChange: (v: Fe
 }
 
 function FeedList({ tab }: { tab: FeedTab }) {
-  const { posts, firstPage, loading, hasMore, loadNext, prepend, settle, error, retry, newCount, clearNew } = useInfiniteFeed(tab)
+  const { posts, firstPage, loading, hasMore, loadNext, prepend, settle, error, retry, newCount, clearNew, rememberPosition } = useInfiniteFeed(tab)
   const focus = useViewer(s => s.calm.focus)
   const [freshIds, setFreshIds] = useState<Set<string>>(new Set())
   const { t, tp } = useI18n()
@@ -101,7 +101,11 @@ function FeedList({ tab }: { tab: FeedTab }) {
           {t("feed.followingHint")}
         </p>
       )}
-      <div>
+      <div onClickCapture={event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        const anchor = (event.target as HTMLElement).closest<HTMLElement>("[data-feed-post]")
+        if (anchor && event.currentTarget.contains(anchor)) rememberPosition(anchor)
+      }}>
         <AnimatePresence initial={false}>
           {posts.map((post) => (
             <PostCard

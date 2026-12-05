@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { fetchFeedPage } from "@/lib/feed"
 import { scorePost } from "@/lib/mock-data"
 import { isMockMode } from "@/lib/env"
@@ -19,6 +19,9 @@ type State = {
   newCount: number
 }
 
+type FeedSnapshot = { owner: string; tab: FeedTab; state: State; anchor: string; top: number; scrollY: number }
+const feedSnapshots = new Map<string, FeedSnapshot>()
+
 const seenKey = (tab: FeedTab) => `lumyn:feed-head:${tab}`
 
 function newSinceSeen(tab: FeedTab, page: Post[]): number {
@@ -33,6 +36,7 @@ function newSinceSeen(tab: FeedTab, page: Post[]): number {
 }
 
 export function useInfiniteFeed(tab: FeedTab) {
+  const owner = useViewer(s => s.self?.id ?? s.profile.username)
   const prefs = useViewer((s) => s.feedPrefs)
   const blocked = useViewer((s) => s.blocked)
   const muted = useViewer((s) => s.muted)
@@ -41,6 +45,7 @@ export function useInfiniteFeed(tab: FeedTab) {
 
   const [state, setState] = useState<State>({ posts: [], cursor: 0, before: null, loading: true, error: null, firstPage: new Set(), newCount: 0 })
   const requests = useRef(new RequestGeneration())
+  const restoring = useRef<FeedSnapshot | null>(null)
   const stateRef = useRef(state)
   const prefsRef = useRef(prefs)
   const hiddenRef = useRef(hiddenAuthors)
@@ -91,17 +96,46 @@ export function useInfiniteFeed(tab: FeedTab) {
 
   useEffect(() => {
     const gate = requests.current
-    setState({ posts: [], cursor: 0, before: null, loading: true, error: null, firstPage: new Set(), newCount: 0 })
-    void loadMore(0, true)
-    return () => gate.invalidate(true)
-  }, [loadMore])
-
-  const firstPrefs = useRef(true)
-  useEffect(() => {
-    if (firstPrefs.current) {
-      firstPrefs.current = false
-      return
+    const snapshot = feedSnapshots.get(window.history.state?.lumynFeedEntry)
+    if (snapshot && snapshot.tab === tab && snapshot.owner === owner) {
+      restoring.current = snapshot
+      setState(snapshot.state)
+    } else {
+      setState({ posts: [], cursor: 0, before: null, loading: true, error: null, firstPage: new Set(), newCount: 0 })
+      void loadMore(0, true)
     }
+    return () => gate.invalidate(true)
+  }, [loadMore, owner, tab])
+
+  useLayoutEffect(() => {
+    const snapshot = restoring.current
+    if (!snapshot || state.loading) return
+    restoring.current = null
+    const anchor = document.querySelector<HTMLElement>(`[data-feed-post="${CSS.escape(snapshot.anchor)}"]`)
+    const top = anchor ? window.scrollY + anchor.getBoundingClientRect().top - snapshot.top : snapshot.scrollY
+    window.scrollTo({ top, behavior: "instant" })
+  }, [state])
+
+  const rememberPosition = (anchor: HTMLElement) => {
+    const id = anchor.dataset.feedPost
+    if (window.location.pathname !== "/" || !id || !stateRef.current.posts.length) return
+    const entry: string = window.history.state?.lumynFeedEntry ?? (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`)
+    if (!window.history.state?.lumynFeedEntry) {
+      window.history.replaceState({ ...window.history.state, lumynFeedEntry: entry }, "")
+    }
+    feedSnapshots.delete(entry)
+    feedSnapshots.set(entry, {
+      owner, tab, anchor: id, top: anchor.getBoundingClientRect().top, scrollY: window.scrollY,
+      state: { ...stateRef.current, posts: stateRef.current.posts.filter(post => !post.id.startsWith("local-")), loading: false },
+    })
+    const oldest = feedSnapshots.keys().next().value
+    if (feedSnapshots.size > 4 && oldest) feedSnapshots.delete(oldest)
+  }
+
+  const lastPrefs = useRef(prefs)
+  useEffect(() => {
+    if (lastPrefs.current === prefs) return
+    lastPrefs.current = prefs
     if (tab !== "for-you") return
     if (isMockMode) {
       setState((s) => ({
@@ -161,5 +195,6 @@ export function useInfiniteFeed(tab: FeedTab) {
     retry: () => loadMore(state.cursor),
     newCount: state.newCount,
     clearNew,
+    rememberPosition,
   }
 }

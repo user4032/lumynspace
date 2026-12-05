@@ -33,7 +33,7 @@ export function mapFeedRow(row: FeedPostRow, reason: PostReason | null = null): 
         ? { slug: row.community_slug, name: row.community_name }
         : null,
     content: row.content,
-    media: media.filter((m) => m.type !== "poll").map((m) => m.type === "image" || m.type === "video" ? { ...m, url: protectedPostMediaUrl(m.url, SUPABASE_URL, isPrivatePostMediaEnabled) } : m),
+    media: media.filter((m) => m.type !== "poll").map((m) => m.type === "image" || m.type === "video" || m.type === "audio" ? { ...m, url: protectedPostMediaUrl(m.url, SUPABASE_URL, isPrivatePostMediaEnabled) } : m),
     poll: poll && poll.type === "poll" ? { options: poll.options, votes: poll.options.map(() => 0) } : null,
     createdAt: row.created_at,
     lights: row.light_count,

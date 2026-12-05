@@ -7,7 +7,7 @@ import { useMemo, useRef, useState, useTransition, ViewTransition } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { Download, Repeat2 } from "lucide-react"
 import type { Post } from "@/types"
-import { formatFullDate, timeAgo } from "@/lib/format"
+import { formatFullDate, formatShortDate, timeAgo } from "@/lib/format"
 import { lifeFraction } from "@/lib/glow"
 import { accentVars } from "@/lib/accent"
 import { cn } from "@/lib/utils"
@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button"
 import { CodeBlock } from "./code-block"
 import { VideoPlayer } from "./video-player"
 import { PollView } from "./poll-view"
-import { PhotoLightbox } from "./photo-lightbox"
+import { PhotoLightbox, usePhotoLightbox } from "./photo-lightbox"
 import { PostActions } from "./post-actions"
 import { PostMenu } from "./post-menu"
 import { CloseFriendsChip, CommunityLink, GlowBadge, PermanentBadge, ReasonChip } from "./post-meta"
@@ -36,19 +36,22 @@ import { useMe } from "@/lib/viewer-store"
 import { plainPostLinkPreviewId } from "@/lib/link-embeds"
 import { PostLinkPreviewCard } from "./post-link-preview-card"
 import { PostImage } from "./post-image"
+import { AudioCard } from "@/components/audio-card"
+import { PhotoLoadFrame } from "./photo-load-frame"
 
-export function PostMediaView({ post }: { post: Post }) {
+export function PostMediaView({ post, className }: { post: Post; className?: string }) {
   const { t } = useI18n()
-  const [lightbox, setLightbox] = useState<number | null>(null)
-  const photos = post.media.flatMap((m) => (m.type === "image" ? [{ url: m.url, alt: m.alt, width: m.width, height: m.height }] : []))
+  const { index: photoIndex, shared, sources, open: openPhoto, close: closePhoto, viewer: photoViewer, restoreFocus } = usePhotoLightbox()
+  const gallery = useRef<HTMLDivElement>(null)
+  const photos = post.media.filter(media => media.type === "image")
 
   if (!post.media.length && !post.poll) return null
   return (
-    <div className="mt-3 space-y-3">
+    <div ref={gallery} className={cn("mt-3 space-y-3", className)}>
       {post.media.map((m, i) => {
         if (m.type === "image")
           return (
-            <div key={i} className="group/img relative overflow-hidden rounded-xl border bg-muted">
+            <div key={i} className="group/img relative overflow-hidden rounded-[14px] bg-muted">
               <a
                 href={`${m.url}${m.url.includes("?") ? "&" : "?"}download=`}
                 download
@@ -61,33 +64,33 @@ export function PostMediaView({ post }: { post: Post }) {
               <button
                 type="button"
                 aria-label={t("post.openPhoto")}
+                data-photo-index={photos.indexOf(m)}
                 onClick={(e) => {
                   e.stopPropagation()
-                  setLightbox(photos.findIndex((p) => p.url === m.url))
+                  openPhoto(photos.indexOf(m), e.currentTarget, gallery.current)
                 }}
                 className="block w-full cursor-zoom-in"
               >
-                <PostImage
-                  src={m.url}
-                  unoptimized={m.url.startsWith("/api/media/")}
-                  alt={m.alt ?? ""}
-                  width={m.width ?? 1200}
-                  height={m.height ?? 800}
-                />
+                <PhotoLoadFrame key={m.url}>
+                  <PostImage
+                    src={m.url}
+                    unoptimized={m.mime === "image/gif" || m.url.startsWith("/api/media/")}
+                    alt={m.alt ?? ""}
+                    width={m.width ?? 1200}
+                    height={m.height ?? 800}
+                  />
+                </PhotoLoadFrame>
               </button>
             </div>
           )
+        if (m.type === "audio") return <AudioCard key={m.url} src={m.url} title={m.name || "Аудіо"} />
         if (m.type === "video") return <VideoPlayer key={i} media={m} />
         if (m.type === "code") return <CodeBlock key={i} media={m} />
         return null
       })}
       {post.poll && <PollView postId={post.id} poll={post.poll} />}
 
-      {lightbox !== null && photos[lightbox] && (
-        <AnimatePresence>
-          <PhotoLightbox photos={photos} index={lightbox} onClose={() => setLightbox(null)} />
-        </AnimatePresence>
-      )}
+      {photoIndex !== null && photos[photoIndex] && <PhotoLightbox photos={photos} index={photoIndex} shared={shared} sources={sources} viewerRef={photoViewer} onClose={closePhoto} onRestoreFocus={restoreFocus} />}
     </div>
   )
 }
@@ -206,12 +209,14 @@ export function PostCard({
   animate = false,
   stagger = false,
   preview = false,
+  timeStyle = "relative",
 }: {
   post: Post
   index?: number
   animate?: boolean
   stagger?: boolean
   preview?: boolean
+  timeStyle?: "relative" | "date"
 }) {
   const router = useRouter()
   const now = useNow()
@@ -226,8 +231,9 @@ export function PostCard({
   const shown = edited ?? post
   const previewPostId = useMemo(() => plainPostLinkPreviewId(shown), [shown])
   const light = usePostLight(post, () => setFlash((f) => f + 1), preview)
-  const { ref: spotRef, onPointerMove } = useSpotlight<HTMLElement>()
+  const hasVisualMedia = shown.media.some(media => media.type === "image" || media.type === "video")
   const { views, ref: viewsRef } = usePostViews(post)
+  const { ref: spotRef, onPointerMove } = useSpotlight<HTMLElement>()
 
   const isGlow = light.mode === "glow"
   const becamePermanent = post.mode === "glow" && light.mode === "permanent"
@@ -247,10 +253,12 @@ export function PostCard({
   return (
     <ViewTransition name={`post-${post.id}`} share="morph" default="none">
       <motion.article
-        ref={(el: HTMLElement | null) => {
-          spotRef.current = el
-          viewsRef.current = el
+        ref={(element: HTMLElement | null) => {
+          viewsRef.current = element
+          spotRef.current = element
         }}
+        onPointerMove={onPointerMove}
+        data-feed-post={post.id}
         layout="position"
         initial={animate ? { opacity: 0, y: -12 } : stagger ? { opacity: 0, y: 12 } : { opacity: 0 }}
         animate={{ opacity: 1, y: 0 }}
@@ -262,13 +270,12 @@ export function PostCard({
           layout: { type: "spring", stiffness: 380, damping: 36 },
         }}
         onClick={preview ? undefined : onCardClick}
-        onPointerMove={onPointerMove}
         style={
           {
             ...accentVars(post.author.accentColor),
           } as React.CSSProperties
         }
-        className={cn("spotlight group/post relative mx-3 my-2.5 overflow-hidden rounded-2xl bg-card px-4 pt-4 pb-2 transition-colors", !preview && "cursor-pointer hover:bg-raised")}
+        className={cn("spotlight group/post relative isolate mx-3 my-2.5 overflow-hidden rounded-2xl bg-card px-4 pb-1 transition-colors", hasVisualMedia ? "pt-4" : "pt-3", !preview && "cursor-pointer hover:bg-raised")}
       >
         <LightFlash flash={flash} />
 
@@ -321,7 +328,7 @@ export function PostCard({
               )}
               <span className="truncate text-muted-foreground max-sm:hidden">@{post.author.username}</span>
               <span className="text-muted-foreground">·</span>
-              {preview ? <time className="shrink-0 text-muted-foreground" dateTime={post.createdAt}>{now ? timeAgo(post.createdAt, now, locale) : ""}</time> : <Tooltip>
+              {preview ? <time className="shrink-0 text-muted-foreground" dateTime={post.createdAt}>{timeStyle === "date" ? formatShortDate(post.createdAt, locale) : now ? timeAgo(post.createdAt, now, locale) : ""}</time> : <Tooltip>
                 <TooltipTrigger asChild>
                   <Link href={href} className="shrink-0 text-muted-foreground hover:underline">
                     <time dateTime={post.createdAt}>{now ? timeAgo(post.createdAt, now, locale) : ""}</time>
@@ -373,13 +380,13 @@ export function PostCard({
                     </button>
                   )}
                   {previewPostId && <PostLinkPreviewCard id={previewPostId} />}
-                  <PostMediaView post={post} />
+                  <PostMediaView post={post} className={cn(hasVisualMedia && "max-sm:-mr-3 max-sm:ml-[-64px]")} />
                   {post.quote && <QuotedPost quote={post.quote} />}
                 </>
               )}
             </div>
 
-            <div className="mt-1.5">
+            <div className={cn("mt-1.5", hasVisualMedia && "max-sm:-ml-12 max-sm:py-1")}>
               <PostActions post={post} light={light} views={views} preview={preview} />
             </div>
           </div>

@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSignedUrls, formatBytes } from "@/lib/chat-files"
 import { chatPreviewKind, collectChatFiles } from "@/lib/chat-attachment-picker"
+import { gifMime } from "@/lib/gif-media"
 import { useChatOutbox } from "./chat-outbox-provider"
 import { emitOutboxSent, OUTBOX_SENT, updateOutbox, type OutboxFile, type OutboxSent } from "@/lib/chat-outbox"
 import { useOutboxPreviews } from "./use-outbox-previews"
@@ -69,6 +70,7 @@ import { getStoryThread } from "@/lib/actions/stories";
 import type { MessageReaction } from "@/types";
 import { useRealtime, useTypingChannel } from "@/hooks/useRealtime";
 import { useNow } from "@/hooks/useNow";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus"
 import { buildChatTimeline } from "@/lib/chat-dates";
 import { MessageGesture } from "./message-gesture";
 import { MessageActions } from "./message-actions";
@@ -96,8 +98,12 @@ const recordingClock = () => performance.now()
 
 export function ChatThread({ conversation, viewerId, conversations = [] }: { conversation: Conversation; viewerId?: string; conversations?: Conversation[] }) {
   const { t, locale } = useI18n();
+  const peerOnline = useOnlineStatus(conversation.user.id, conversation.user.online)
   const reducedMotion=useReducedMotion()
-  const [initialMessageIds]=useState(()=>new Set(conversation.messages.map(message=>message.id)))
+  const [initialLatestAt] = useState(() => {
+    const latest = conversation.messages.at(-1)
+    return latest ? Date.parse(latest.createdAt) : -Infinity
+  })
   const [messages, setMessages] = useState<Message[]>(conversation.messages);
   const now = useNow();
   const [sending, setSending] = useState(false)
@@ -159,12 +165,14 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
     unavailable: boolean
   } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const gifRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [typing, setTyping] = useState(false);
   const [typingUserId, setTypingUserId] = useState<string | null>(null);
   const historyRef = useRef<HTMLDivElement>(null)
   const scrollerRef = useRef<HTMLDivElement>(null)
   const followLatest = useRef(true)
+  const scrollLatestAfterLoad = useRef(false)
   const userScrollUntil = useRef(0)
   const scrollToLatest = useCallback(() => {
     const scroller = scrollerRef.current
@@ -195,6 +203,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
   useEffect(() => { localFilesRef.current = localFiles }, [localFiles])
   const mentions = useGroupMentions(text, setText, conversation.group?.members, composerRef)
   const convId = conversation.id
+  const audioRoutes = [`/messages/${convId}`, ...(!conversation.group && !conversation.saved ? [`/messages/${conversation.user.username}`] : [])]
   const wallpaper = useChatWallpaper(meId, convId)
   const isSaved = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(convId);
   // Keep a separate cursor so a live insert cannot skip rows missed while offline.
@@ -240,6 +249,12 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
   useLayoutEffect(() => {
     const scroller = scrollerRef.current
     if (!scroller) return
+    if (scrollLatestAfterLoad.current) {
+      scrollLatestAfterLoad.current = false
+      prependAnchor.current = null
+      scrollToLatest()
+      return
+    }
     if (prependAnchor.current) {
       const anchor = prependAnchor.current
       const element = [...scroller.querySelectorAll<HTMLElement>("[data-message-id]")].find(node => node.dataset.messageId === anchor.id)
@@ -251,7 +266,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
       const first = [...scroller.querySelectorAll<HTMLElement>("[data-message-id]")].find(node => node.dataset.messageId === conversation.firstUnread?.id)
       if (first) { followLatest.current = false; scroller.scrollTo({ top: scroller.scrollTop + first.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 40, behavior: "instant" }) }
     }
-  }, [messages, conversation.firstUnread?.id])
+  }, [messages, conversation.firstUnread?.id, scrollToLatest])
 
   useEffect(() => {
     if (isMockMode) return
@@ -374,7 +389,11 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
   };
   const addFiles = useCallback((incoming: File[]) => {
     if (!incoming.length) return
-    if (isMockMode) return toast(t("chat.filesSupabaseOnly"))
+    if (isMockMode) {
+      const gifs = incoming.filter(file => gifMime(file.type, file.name))
+      if (gifs.length !== incoming.length) toast(t("chat.filesSupabaseOnly"))
+      incoming = gifs
+    }
     const allowed = collectChatFiles(incoming, localFilesRef.current.length, name => toast.error(`${name}: максимум 25 МБ`))
     if (!allowed.length) return
     setLocalFiles(current => [...current, ...allowed])
@@ -668,9 +687,37 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
   const returnToLatest = async () => {
     historyGeneration.current++
     setLoadingContext(true)
-    try { const result = await loadMessageContext(convId); if (!result.ok) toast.error(result.error); else { setHistoryContext(false); setHighlight(null); setHasMoreBefore(result.data.length >= 200); setHasMoreAfter(false); setNearLatest(true); followLatest.current = true; setMessages(result.data) } }
+    try {
+      const result = await loadMessageContext(convId)
+      if (!result.ok) {
+        toast.error(result.error)
+        return
+      }
+      setHistoryContext(false)
+      setHighlight(null)
+      setHasMoreBefore(result.data.length >= 200)
+      setHasMoreAfter(false)
+      setNearLatest(true)
+      userScrollUntil.current = 0
+      followLatest.current = true
+      scrollLatestAfterLoad.current = true
+      setMessages(result.data)
+    }
     catch { toast.error("Не вдалося завантажити останні повідомлення") }
     finally { setLoadingContext(false) }
+  }
+
+  const jumpToLatest = () => {
+    if (historyContext || hasMoreAfter) {
+      void returnToLatest()
+      return
+    }
+    historyGeneration.current++
+    prependAnchor.current = null
+    userScrollUntil.current = 0
+    followLatest.current = true
+    const scroller = scrollerRef.current
+    scroller?.scrollTo({ top: scroller.scrollHeight, behavior: reducedMotion ? "instant" : "smooth" })
   }
 
   const loadHistoryPage = async (direction: "before" | "after", manual = false) => {
@@ -782,9 +829,9 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                 >
                   {typing
                     ? t("chat.typing")
-                    : conversation.user.online
+                    : peerOnline
                       ? t("chat.online")
-                      : `@${conversation.user.username}`}
+                      : t("chat.offline")}
                 </motion.span>
               </AnimatePresence>
             </span>
@@ -885,12 +932,12 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                 onClickCapture={event => { if (selectionMode && !(event.target as HTMLElement).closest("[data-message-select]")) { event.preventDefault(); event.stopPropagation(); toggleSelected(m) } }}
                 layout="position"
                 initial={
-                  !reducedMotion && (m.id.startsWith("local-") || !mine&&!initialMessageIds.has(m.id))
-                    ? { opacity: 0, y: 8, scale: 0.97 }
+                  !reducedMotion && (m.id.startsWith("local-") || (!mine && !historyContext && Date.parse(m.createdAt) > initialLatestAt))
+                    ? { opacity: 0, y: 5 }
                     : false
                 }
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: reducedMotion?0:0.24, ease: [0.22,1,0.36,1] }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: reducedMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
                 className={cn(
                   "flex gap-2",
                   selectionMode && "relative pl-8",
@@ -903,9 +950,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                   <span aria-hidden="true" className="chat-selection-ring pointer-events-none grid size-5 place-items-center rounded-full border"><Check className="size-3.5"/></span>
                 </label>}
                 {!mine && (
-                  <span className="w-7 shrink-0 self-end">
-                    {!groupedNext && sender && <Link href={`/${sender.username}`} aria-label={`Профіль ${sender.name}`} className="block rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"><UserAvatar user={sender} size="sm" showOnline /></Link>}
-                  </span>
+                  <span className="w-7 shrink-0" aria-hidden />
                 )}
                 <div
                   className={cn(
@@ -918,6 +963,8 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                       {sender.name}
                     </span>
                   )}
+                  <div className="relative max-w-full" data-message-anchor>
+                  {!mine && !groupedNext && sender && <Link data-message-avatar href={`/${sender.username}`} aria-label={`Профіль ${sender.name}`} className={cn("absolute -left-9 block size-7 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring", voiceOnly ? "bottom-[18px]" : "bottom-0")}><UserAvatar user={sender} size="sm" /></Link>}
                   <MessageGesture
                     disabled={editing || selectionMode}
                     onHold={()=>setActionMessage(m)} onReply={()=>replyToMessage(m)}
@@ -992,6 +1039,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                       attachments={m.attachments}
                       urls={urls}
                       mine={mine}
+                      audioRoutes={audioRoutes}
                       footer={messageTime}
                       onOpenStory={(story) => void openStory(story)}
                     />
@@ -1065,6 +1113,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                     </span>
                   )}
                 </MessageGesture>
+                </div>
                 {(reactions[m.id]?.length ?? 0) > 0 && (
                   <div className={cn("mt-1 flex flex-wrap gap-1", mine && "justify-end")}>
                     {reactions[m.id].map((r) => (
@@ -1109,7 +1158,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
         </div>
       </div>
 
-      {(!nearLatest || hasMoreAfter || historyContext) && <div className="pointer-events-none relative z-10 h-0 shrink-0"><Button variant="secondary" size="sm" aria-label="Прокрутити донизу" className="pointer-events-auto absolute right-4 bottom-3 rounded-full shadow-sm" disabled={loadingContext} onClick={() => void returnToLatest()}><ArrowDown/>{unreadCount > 0 && <span className="min-w-4 tabular-nums">{unreadCount}</span>}</Button></div>}
+      {(!nearLatest || hasMoreAfter || historyContext) && <div className="pointer-events-none relative z-10 h-0 shrink-0"><Button variant="secondary" size="sm" aria-label={unreadCount ? t("chat.jumpUnread", { count: unreadCount }) : t("chat.jumpLatest")} title={unreadCount ? t("chat.jumpUnread", { count: unreadCount }) : t("chat.jumpLatest")} className="pointer-events-auto absolute right-4 bottom-3 rounded-full shadow-sm" disabled={loadingContext} onClick={jumpToLatest}><ArrowDown/>{unreadCount > 0 && <span aria-hidden="true" className="min-w-4 tabular-nums">{unreadCount}</span>}</Button></div>}
 
       {blocked ? (
         <div className="shrink-0 border-t p-4 text-center text-sm text-muted-foreground">
@@ -1207,18 +1256,13 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
               </div>
             ) : (
               <>
-                {conversation.group ? <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon-sm" aria-label={t("chat.attach")} className="rounded-lg" disabled={sending || !draftReady}><Paperclip/></Button></DropdownMenuTrigger><DropdownMenuContent side="top" align="start"><DropdownMenuItem disabled={localFiles.length >= 10} onSelect={() => fileRef.current?.click()}><Paperclip/>Файл або фото</DropdownMenuItem><DropdownMenuItem disabled={isMockMode} onSelect={() => setPollOpen(true)}><ListChecks/>Створити опитування</DropdownMenuItem></DropdownMenuContent></DropdownMenu> : <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={t("chat.attach")}
-                  className="rounded-lg"
-                  disabled={sending || !draftReady || localFiles.length >= 10}
-                  onClick={() => fileRef.current?.click()}
-                >
-                  <Paperclip />
-                </Button>}
+                <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon-sm" aria-label={t("chat.attach")} className="rounded-lg" disabled={sending || !draftReady}><Paperclip/></Button></DropdownMenuTrigger><DropdownMenuContent side="top" align="start">
+                  <DropdownMenuItem disabled={localFiles.length >= 10} onSelect={() => fileRef.current?.click()}><Paperclip/>{t("chat.attach")}</DropdownMenuItem>
+                  <DropdownMenuItem disabled={localFiles.length >= 10} onSelect={() => gifRef.current?.click()}><span className="grid size-4 place-items-center text-[9px] font-bold" aria-hidden>GIF</span>{t("media.addGif")}</DropdownMenuItem>
+                  {conversation.group && <DropdownMenuItem disabled={isMockMode} onSelect={() => setPollOpen(true)}><ListChecks/>Створити опитування</DropdownMenuItem>}
+                </DropdownMenuContent></DropdownMenu>
                 <input ref={fileRef} type="file" multiple hidden disabled={!draftReady} onChange={onPickFile} />
+                <input ref={gifRef} type="file" accept="image/gif,.gif" multiple hidden disabled={!draftReady} onChange={onPickFile} />
                 <PostTextEditor
                   compact
                   value={text}

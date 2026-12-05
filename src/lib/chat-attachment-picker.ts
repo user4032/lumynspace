@@ -1,3 +1,5 @@
+import { audioMime } from "@/lib/audio-media"
+import { gifMime } from "@/lib/gif-media"
 import type { OutboxFile } from "@/lib/chat-outbox"
 
 export const CHAT_ATTACHMENT_LIMIT = 10
@@ -30,6 +32,6 @@ export function collectChatFiles(
     id: makeId(),
     blob: file,
     name: file.name,
-    type: file.type || "application/octet-stream",
+    type: gifMime(file.type, file.name) || audioMime(file.type, file.name) || file.type || "application/octet-stream",
   }))
 }

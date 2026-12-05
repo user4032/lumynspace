@@ -21,6 +21,7 @@ import "./public-refinement.css"
 import "./about.css"
 import { MediaCacheSetup } from "@/components/media-cache-setup"
 import { LoginHistorySetup } from "@/components/auth/login-history-setup"
+import { AudioMiniPlayer } from "@/components/audio-mini-player"
 import { DesktopShell } from "@/components/desktop-shell"
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://lumyn.space"
@@ -55,6 +56,7 @@ async function LocalizedContent({ children }: { children: React.ReactNode }) {
       <LoginHistorySetup />
       <DesktopShell />
       {children}
+      <Suspense fallback={null}><AudioMiniPlayer floating /></Suspense>
       <ConfirmDialogProvider />
     </I18nProvider>
   )

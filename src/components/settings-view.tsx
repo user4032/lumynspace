@@ -26,6 +26,7 @@ import {
   isStatusIconKey,
 } from "@/components/status-icon"
 import { Segmented } from "@/components/settings/settings-nav"
+import { ProfileTrackEditor } from "@/components/settings/profile-track-editor"
 import { ProfilePhotos } from "@/components/settings/profile-photos"
 import { ProfileThemePicker } from "@/components/settings/profile-theme-picker"
 import { profileThemeVars } from "@/lib/profile-theme"
@@ -163,9 +164,12 @@ export function SettingsView() {
   const [iconsOpen, setIconsOpen] = useState(false)
   const [statusIcon, setStatusIcon] = useState<string | null>(profile.statusIcon ?? null)
   const [expiry, setExpiry] = useState<ExpiryKey>(profile.statusExpiresAt ? "4h" : "never")
-  const [track, setTrack] = useState(profile.nowPlaying ?? { title: "", artist: "" })
   const [lastfm, setLastfm] = useState(profile.lastfmUsername ?? "")
   const [customAccent, setCustomAccent] = useState(false)
+  const [profileSaveState, setProfileSaveState] = useState<"idle" | "saving" | "saved">("idle")
+  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => () => { if (savedTimer.current) clearTimeout(savedTimer.current) }, [])
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -175,7 +179,6 @@ export function SettingsView() {
       setWebsite(profile.website ?? "")
       setStatus(profile.status)
       setStatusIcon(profile.statusIcon ?? null)
-      setTrack(profile.nowPlaying ?? { title: "", artist: "" })
       setLastfm(profile.lastfmUsername ?? "")
     }, 0)
     return () => clearTimeout(t)
@@ -191,9 +194,22 @@ export function SettingsView() {
     const opt = EXPIRY.find((e) => e.value === expiry)!
     const statusExpiresAt = status.trim() && opt.ms ? new Date(now + opt.ms).toISOString() : null
     const patch = { name: name.trim() || profile.name, bio, location: location.trim(), website: website.trim(), status: status.trim(), statusExpiresAt, statusIcon: status.trim() ? statusIcon : null }
-    const res = await updateProfile(patch, me.id)
-    if (res.ok) { viewerActions.updateProfile(patch); toast.success(t("settings.profile.saved"), { description: res.mock && isMockMode ? t("settings.profile.savedDemo") : undefined }) }
-    else toast.error(res.error)
+    if (savedTimer.current) clearTimeout(savedTimer.current)
+    setProfileSaveState("saving")
+    try {
+      const res = await updateProfile(patch, me.id)
+      if (!res.ok) {
+        setProfileSaveState("idle")
+        toast.error(res.error)
+        return
+      }
+      viewerActions.updateProfile(patch)
+      setProfileSaveState("saved")
+      savedTimer.current = setTimeout(() => setProfileSaveState("idle"), 1600)
+    } catch {
+      setProfileSaveState("idle")
+      toast.error(t("settings.profile.saveFailed"))
+    }
   }
 
   const candidates = isMockMode ? users.filter((u) => u.id !== currentUser.id && !u.isPrivate) : people.filter((u) => u.id !== me.id)
@@ -260,7 +276,11 @@ export function SettingsView() {
         </CardContent>
         <CardFooter className="justify-between py-3">
           <span className="text-sm text-muted-foreground tabular">{bio.length}/300</span>
-          <Button size="sm" onClick={saveProfile}>{t("common.save")}</Button>
+          <span className="sr-only" role="status">{profileSaveState === "saved" ? t("settings.profile.saved") : ""}</span>
+          <Button size="sm" className="min-w-24" onClick={saveProfile} disabled={profileSaveState === "saving"} aria-busy={profileSaveState === "saving"}>
+            {profileSaveState === "saved" && <Check aria-hidden="true" className="settings-saved-icon" />}
+            {t("common.save")}
+          </Button>
         </CardFooter>
       </Card>
 
@@ -351,10 +371,7 @@ export function SettingsView() {
                   {lastfmHintBefore}<a href="https://www.last.fm/settings/applications" target="_blank" rel="noreferrer" className="underline">Last.fm</a>{lastfmHintAfter}
                 </span>
               </div>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <Input value={track.title} maxLength={60} placeholder={t("settings.style.track")} onChange={(e) => setTrack((t) => ({ ...t, title: e.target.value }))} onBlur={() => style({ nowPlaying: track.title.trim() ? { title: track.title.trim(), artist: track.artist.trim() } : null })} />
-                <Input value={track.artist} maxLength={60} placeholder={t("settings.style.artist")} onChange={(e) => setTrack((t) => ({ ...t, artist: e.target.value }))} onBlur={() => style({ nowPlaying: track.title.trim() ? { title: track.title.trim(), artist: track.artist.trim() } : null })} />
-              </div>
+              <ProfileTrackEditor />
             </div>
           </div>
           <div className="lg:sticky lg:top-20 lg:self-start">

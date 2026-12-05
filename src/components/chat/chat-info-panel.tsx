@@ -6,8 +6,8 @@ import { profileThemeVars } from "@/lib/profile-theme"
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useEffect, useId, useRef, useState, useTransition } from "react"
-import { BellOff, Ban, ChevronDown, Flag, LogOut, UserMinus, UserPlus, Users2, X } from "lucide-react"
+import { useEffect, useRef, useState, useTransition } from "react"
+import { BellOff, Ban, Flag, LogOut, UserMinus, UserPlus, Users2, X } from "lucide-react"
 import { toast } from "sonner"
 import type { Conversation, Message, User } from "@/types"
 import { Button } from "@/components/ui/button"
@@ -27,7 +27,7 @@ import { AddGroupMembersDialog } from "@/components/chat/add-group-members-dialo
 import { useI18n } from "@/lib/i18n/context"
 import { CachedDownload } from "@/components/cached-download"
 import { ChatLibrary } from "./chat-library"
-import { ChatPhoto } from "./chat-photo"
+import { PhotoTrigger } from "@/components/feed/photo-trigger"
 import { ChatWallpaperPicker, type useChatWallpaper } from "./chat-wallpaper"
 import { hiResAvatarUrl } from "@/lib/avatar"
 
@@ -58,6 +58,9 @@ export function ChatInfoPanel({
   const [editGroupOpen, setEditGroupOpen] = useState(false)
   const [mutual, setMutual] = useState<number | null>(null)
   const [muted, setMuted] = useState<boolean | null>(null)
+  const [avatarExpanded, setAvatarExpanded] = useState(false)
+  const pullStart = useRef<{ x: number; y: number } | null>(null)
+  const lastAvatarGesture = useRef(-Infinity)
   const saved = /^[0-9a-f-]{36}$/i.test(convId)
   const isGroup = Boolean(conversation.group)
   const panelClassName = "flex h-full min-h-0 min-w-0 flex-col overflow-y-auto overscroll-contain bg-background"
@@ -277,16 +280,61 @@ export function ChatInfoPanel({
     )
 
   return (
-    <aside data-chat-info data-profile-theme={!!user.profileTheme || undefined} style={profileThemeVars(user.profileTheme)} className={panelClassName}>
+    <aside
+      data-chat-info
+      data-chat-person-info
+      data-profile-theme={!!user.profileTheme || undefined}
+      style={profileThemeVars(user.profileTheme)}
+      className={`${panelClassName} no-scrollbar`}
+      onScroll={event => {
+        if (avatarExpanded && event.currentTarget.scrollTop >= 4) setAvatarExpanded(false)
+      }}
+      onTouchStart={event => {
+        if (!event.currentTarget.contains(event.target as Node)) return
+        const touch = event.touches[0]
+        pullStart.current = event.currentTarget.scrollTop < 4 && event.touches.length === 1
+          ? { x: touch.clientX, y: touch.clientY }
+          : null
+      }}
+      onTouchCancel={() => { pullStart.current = null }}
+      onTouchEnd={event => {
+        const start = pullStart.current
+        pullStart.current = null
+        const touch = event.changedTouches[0]
+        if (!start || !touch) return
+        const dy = touch.clientY - start.y
+        if (Math.abs(dy) < 32 || Math.abs(dy) < Math.abs(touch.clientX - start.x) * 1.5) return
+        lastAvatarGesture.current = performance.now()
+        setAvatarExpanded(dy > 0)
+      }}
+      onWheel={event => {
+        if (event.ctrlKey || !event.currentTarget.contains(event.target as Node) || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+        if (event.deltaY > 0 && avatarExpanded) {
+          lastAvatarGesture.current = performance.now()
+          setAvatarExpanded(false)
+        } else if (event.deltaY < 0 && !avatarExpanded && event.currentTarget.scrollTop < 4 && performance.now() - lastAvatarGesture.current >= 300) {
+          lastAvatarGesture.current = performance.now()
+          setAvatarExpanded(true)
+        }
+      }}
+      onClickCapture={event => {
+        if (event.detail > 0 && performance.now() - lastAvatarGesture.current < 200 && (event.target as HTMLElement).closest("[data-chat-profile-avatar]")) event.stopPropagation()
+      }}
+      onKeyDown={event => {
+        if (!["ArrowUp", "ArrowDown"].includes(event.key) || !(event.target as HTMLElement).closest("[data-chat-profile-avatar]")) return
+        event.preventDefault()
+        setAvatarExpanded(event.key === "ArrowUp")
+      }}
+    >
       <div data-chat-info-header className={embedded ? "hidden" : "flex h-14 shrink-0 items-center justify-between border-b px-4"}>
         <span className="text-sm font-semibold">{t("chat.info")}</span>
         <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label={t("common.close")}>
           <X />
         </Button>
       </div>
-      <ChatProfileAvatar key={user.avatarUrl ?? user.id} user={user} />
+      <ChatProfileAvatar key={user.avatarUrl ?? user.id} user={user} expanded={avatarExpanded} />
       <div className="flex shrink-0 flex-col items-center gap-1 px-4 text-center">
-        <p className="mt-2 flex items-center gap-1 font-semibold">
+        <p className="mt-2 flex flex-wrap items-center justify-center gap-1 font-semibold wrap-anywhere">
           {user.name} {user.verified && <VerifiedBadge />}
         </p>
         <p className="text-sm text-muted-foreground">@{user.username}</p>
@@ -305,7 +353,7 @@ export function ChatInfoPanel({
         </Button>
       </div>
 
-      <section className="mt-6 border-t px-4 py-4">
+      <section className="mt-4 border-t px-4 py-4">
         <div className="mb-4 grid gap-2">
           <ChatWallpaperPicker wallpaper={wallpaper} />
           <ChatLibrary conversationId={convId} ownerId={meId}/>
@@ -315,10 +363,10 @@ export function ChatInfoPanel({
           <div className="mt-3 grid grid-cols-3 gap-1">
             {media.slice(-30).reverse().map((m) =>
               m.src ? (
-                <ChatPhoto key={m.key} src={m.src} name={m.name} className="block aspect-square w-full cursor-zoom-in overflow-hidden rounded-md bg-muted">
+                <PhotoTrigger key={m.key} src={m.src} name={m.name} className="block aspect-square w-full cursor-zoom-in overflow-hidden rounded-md bg-muted">
                   {/* eslint-disable-next-line @next/next/no-img-element -- підписані URL */}
                   <img src={m.src} alt="" loading="lazy" className="size-full object-cover" />
-                </ChatPhoto>
+                </PhotoTrigger>
               ) : (
                 <div key={m.key} className="aspect-square animate-pulse rounded-md bg-muted" />
               ),
@@ -365,44 +413,20 @@ export function ChatInfoPanel({
   )
 }
 
-function ChatProfileAvatar({ user }: { user: User }) {
-  const id = useId()
-  const [expanded, setExpanded] = useState(false)
+function ChatProfileAvatar({ user, expanded }: { user: User; expanded: boolean }) {
   const [failed, setFailed] = useState(false)
-  const gesture = useRef<{ x: number; y: number } | null>(null)
   const src = user.avatarUrl && !failed ? hiResAvatarUrl(user.avatarUrl) : null
 
   return (
     <div data-chat-profile-avatar data-expanded={expanded}>
-      <button
-        type="button"
-        className="chat-avatar-toggle"
-        aria-label={expanded ? "Згорнути фото профілю" : "Розгорнути фото профілю"}
-        aria-controls={id}
-        aria-expanded={expanded}
-        onClick={() => setExpanded(value => !value)}
-        onTouchStart={event => {
-          const touch = event.touches[0]
-          gesture.current = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null
-        }}
-        onTouchCancel={() => { gesture.current = null }}
-        onTouchEnd={event => {
-          const start = gesture.current
-          gesture.current = null
-          const end = event.changedTouches[0]
-          if (start && end && Math.abs(end.clientY - start.y) > Math.max(28, Math.abs(end.clientX - start.x) * 1.5)) {
-            setExpanded(!expanded)
-          }
-        }}
-      >
-        <span id={id} className="chat-avatar-photo">
-          {src ? (
-            // eslint-disable-next-line @next/next/no-img-element -- профільне фото може бути із зовнішнього джерела
-            <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
-          ) : <span aria-hidden="true" className="block size-full" style={{ backgroundImage: avatarGradient(user.username) }} />}
-        </span>
-        <span className="chat-avatar-grip" aria-hidden="true"><ChevronDown size={15} /></span>
-      </button>
+      {src ? (
+        <PhotoTrigger src={src} name={user.name} caption={`@${user.username}`} className="chat-avatar-photo">
+          {/* eslint-disable-next-line @next/next/no-img-element -- external profile photos retain their aspect ratio */}
+          <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+        </PhotoTrigger>
+      ) : (
+        <span className="chat-avatar-photo" aria-hidden="true" style={{ backgroundImage: avatarGradient(user.username) }} />
+      )}
     </div>
   )
 }

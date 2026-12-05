@@ -4,7 +4,11 @@ import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { ArrowRight, ArrowRightFromLine, CalendarClock, Check, CheckCheck, ChevronDown, FileJson, Laptop, Music2, QrCode, ShieldCheck, Smartphone } from "lucide-react"
 import { PostCard } from "@/components/feed/post-card"
-import { NowPlaying } from "@/components/profile/profile-widgets"
+import { MusicNowCard } from "@/components/profile/music-now-card"
+import { ProfileBanner } from "@/components/profile/profile-banner"
+import { VerifiedBadge } from "@/components/verified-badge"
+import { accentVars } from "@/lib/accent"
+import { formatCount } from "@/lib/format"
 import { UserAvatar } from "@/components/user-avatar"
 import { Button } from "@/components/ui/button"
 import { usePublicAccount } from "@/components/public-account"
@@ -47,15 +51,26 @@ function ImportScene() {
 
 function MusicScene() {
   const t = useT()
-  const author: User = { id: "welcome-showcase-author", username: "olena", name: t("welcome.showcase.authorName"), bio: t("welcome.music.bio"), status: "", joinedAt: "2026-01-01T12:00:00.000Z", followers: 0, following: 0, postsCount: 0, accentColor: "#609b8b" }
+  const author: User = { id: "welcome-showcase-author", username: "olena", name: t("welcome.showcase.authorName"), avatarUrl: "/mock/welcome-cat.jpg", coverUrl: "/mock/cover-2.jpg", verified: true, bio: t("welcome.music.bio"), status: "", joinedAt: "2026-01-01T12:00:00.000Z", followers: 8420, following: 410, postsCount: 932, accentColor: "#609b8b" }
   return <div className="welcome-scene welcome-music-scene">
     <div className="welcome-scene-toolbar"><Music2 aria-hidden/><span>{t("welcome.music.toolbar")}</span></div>
-    <div className="welcome-music-profile" style={{ ["--accent-user" as string]: "#67a18c" }}>
-      <div className="welcome-music-cover"><span>{t("welcome.music.cover")}</span><Music2 aria-hidden/></div>
-      <div className="welcome-music-person"><UserAvatar user={author} size="xl"/><div><strong>{author.name}</strong><span>@{author.username}</span></div></div>
-      <p>{author.bio}</p>
-      <NowPlaying track={{title:t("welcome.music.track"),artist:t("welcome.music.artist")}}/>
-    </div>
+    <article className="welcome-profile-preview" aria-label={`${t("nav.profile")} @${author.username}`} style={accentVars(author.accentColor!)}>
+      <ProfileBanner style="image" coverUrl={author.coverUrl} photoCaption={`@${author.username}`} />
+      <div className="px-4 pb-4">
+        <div className="relative z-10 -mt-10 inline-block">
+          <UserAvatar user={author} size="2xl" className="size-20 rounded-full ring-4 ring-background" />
+        </div>
+        <h3 className="mt-3 flex items-center gap-1.5 text-[22px] leading-tight font-semibold tracking-tight">{author.name}<VerifiedBadge className="size-[18px]" /></h3>
+        <p className="text-sm text-muted-foreground">@{author.username}</p>
+        <p className="mt-3 text-sm leading-relaxed wrap-anywhere">{author.bio}</p>
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <span><strong className="font-semibold text-foreground">{formatCount(author.postsCount)}</strong> {t("common.posts")}</span>
+          <span><strong className="font-semibold text-foreground">{formatCount(author.followers)}</strong> {t("common.followers")}</span>
+          <span><strong className="font-semibold text-foreground">{formatCount(author.following)}</strong> {t("common.following")}</span>
+        </div>
+        <div className="mt-4"><MusicNowCard title={t("welcome.music.track")} artist={t("welcome.music.artist")} image="/mock/photo-1.jpg" time="1:24 / 3:42" progress={38} progressLabel={t("profile.music.progress")} /></div>
+      </div>
+    </article>
     <div className="welcome-music-path"><span>Spotify</span><ArrowRight aria-hidden/><span>Last.fm</span><ArrowRight aria-hidden/><span>Lumyn</span></div>
     <p className="welcome-scene-caption">{t("welcome.music.caption")}</p>
   </div>
