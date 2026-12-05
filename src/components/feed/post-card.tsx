@@ -36,7 +36,7 @@ import { useMe } from "@/lib/viewer-store"
 import { plainPostLinkPreviewId } from "@/lib/link-embeds"
 import { PostLinkPreviewCard } from "./post-link-preview-card"
 import { PostImage } from "./post-image"
-import { AudioCard } from "@/components/audio-card"
+import { AudioFileCard } from "@/components/audio-file-card"
 import { PhotoLoadFrame } from "./photo-load-frame"
 
 export function PostMediaView({ post, className }: { post: Post; className?: string }) {
@@ -83,7 +83,7 @@ export function PostMediaView({ post, className }: { post: Post; className?: str
               </button>
             </div>
           )
-        if (m.type === "audio") return <AudioCard key={m.url} src={m.url} title={m.name || "Аудіо"} />
+        if (m.type === "audio") return <AudioFileCard key={m.url} src={m.url} name={m.name || "Аудіо"} />
         if (m.type === "video") return <VideoPlayer key={i} media={m} />
         if (m.type === "code") return <CodeBlock key={i} media={m} />
         return null

@@ -1,6 +1,7 @@
 "use client"
 
 import { Music2, Pause, Play, Volume2 } from "lucide-react"
+import { useEffect } from "react"
 import { cn } from "@/lib/utils"
 import { useT } from "@/lib/i18n/context"
 import { useAudioPlayback } from "./audio-playback"
@@ -33,12 +34,16 @@ export function AudioCard({ src, title, artist, cover, className, trackId, route
   variant?: "card" | "status"
 }) {
   const t = useT()
-  const { state, start, toggle, seek, setVolume } = useAudioPlayback()
+  const { state, start, toggle, seek, setVolume, updateMetadata } = useAudioPlayback()
   const id = trackId ?? src
   const active = !!state.track && ((!!id && state.track.id === id) || (!!src && state.track.src === src))
   const playing = active && state.playing
   const time = active ? state.time : 0
   const duration = active ? state.duration : 0
+  const activeTrackId = active ? state.track?.id : undefined
+  useEffect(() => {
+    if (activeTrackId) updateMetadata(activeTrackId, { title, artist, cover })
+  }, [activeTrackId, title, artist, cover, updateMetadata])
   const play = () => {
     if (src && id && (!active || state.failed)) start({ id, src, title, artist, cover, origin: window.location.pathname, routes })
     else if (active) toggle()
@@ -69,6 +74,7 @@ export function AudioCard({ src, title, artist, cover, className, trackId, route
         <AudioArtwork cover={cover} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{title}</p>
+          {artist && <p className="truncate text-xs text-muted-foreground">{artist}</p>}
           <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground" role="status">{active && <>{t(playing ? "audio.playing" : "audio.paused")} · </>}{clock(time)}{duration > 0 ? ` / ${clock(duration)}` : ""}</span>
         </div>
         <button

@@ -19,8 +19,8 @@ import { protectedPostMediaUrl } from "@/lib/media-path"
 import { isPrivatePostMediaEnabled, SUPABASE_URL } from "@/lib/env"
 import { CachedDownload } from "@/components/cached-download"
 import { useAudioEnvelope } from "@/lib/use-audio-envelope"
-import { AudioCard } from "@/components/audio-card"
-import { audioMime, audioTitle } from "@/lib/audio-media"
+import { AudioFileCard } from "@/components/audio-file-card"
+import { audioMime } from "@/lib/audio-media"
 import { PhotoTrigger } from "@/components/feed/photo-trigger"
 
 export function splitLegacy(content: string): { text: string; images: string[] } {
@@ -299,7 +299,7 @@ export function MessageBody({
       )}
       {audioFiles.map((file, index) => file.kind === "audio" && (file.duration || /^voice\./i.test(file.name))
         ? <VoiceMessage key={file.path} path={file.path} src={urls[file.path]} duration={file.duration} />
-        : <AudioCard key={file.path} trackId={`chat:${file.path}`} routes={audioRoutes} src={urls[file.path]} title={audioTitle(file.name) || "Аудіо"} className={cn("w-68 max-w-full", inlineAudioFooter && index === audioFiles.length - 1 && "pb-6")} />
+        : <AudioFileCard key={file.path} trackId={`chat:${file.path}`} routes={audioRoutes} src={urls[file.path]} name={file.name} className={cn("w-68 max-w-full", inlineAudioFooter && index === audioFiles.length - 1 && "pb-6")} />
       )}
       {videos.map(video=>urls[video.path]?<video key={video.path} src={urls[video.path]} controls playsInline preload="metadata" aria-label={video.name} className="max-h-80 max-w-full rounded-xl"/>:<div key={video.path} className="aspect-video w-56 max-w-full animate-pulse rounded-xl bg-muted"/>)}
       {files.map((f) => {

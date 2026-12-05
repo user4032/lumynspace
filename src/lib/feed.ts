@@ -72,10 +72,13 @@ export async function fetchFeedPage(tab: FeedTab, q: FeedQuery): Promise<FeedPag
   }
 
   if (tab === "following") {
-    const { data, error } = await supabase.rpc("following_feed", { p_limit: PAGE_SIZE, p_before: q.before ?? null })
+    const [{ data, error }, activity, projects] = await Promise.all([
+      supabase.rpc("following_feed", { p_limit: PAGE_SIZE, p_before: q.before ?? null }),
+      followedActivityRows(supabase, q.before),
+      followedProjectRows(supabase, q.before),
+    ])
     if (error) throw error
     const rows = (data ?? []) as FeedPostRow[]
-    const [activity,projects] = await Promise.all([followedActivityRows(supabase, q.before),followedProjectRows(supabase,q.before)])
     const page=chronologicalPage([rows,activity.rows,projects.rows],PAGE_SIZE)
     const posts = (await resolveFeedRows(supabase, page.rows))
       .sort((a, b) => Date.parse(b.feedActivityAt ?? b.createdAt) - Date.parse(a.feedActivityAt ?? a.createdAt))
@@ -84,21 +87,21 @@ export async function fetchFeedPage(tab: FeedTab, q: FeedQuery): Promise<FeedPag
   }
 
   const offset = q.cursor * PAGE_SIZE
-  const { data: ranked, error } = await supabase.rpc("for_you_feed", { p_limit: PAGE_SIZE, p_offset: offset })
+  const [{ data: ranked, error }, activity] = await Promise.all([
+    supabase.rpc("for_you_feed", { p_limit: PAGE_SIZE, p_offset: offset }),
+    followedActivityRows(supabase, q.before, true, false),
+  ])
   if (error) throw error
   const order = (ranked ?? []) as ForYouRow[]
-  const { data: rows, error: e2 } = order.length
-    ? await supabase.from("feed_posts").select("*").in("id", order.map((r) => r.post_id))
-    : { data: [], error: null }
-  if (e2) throw e2
-  const byId = new Map(((rows ?? []) as FeedPostRow[]).map((r) => [r.id, r]))
-
   const actorIds = [...new Set(order.map((r) => r.reason_actor_id).filter(Boolean))] as string[]
   const communityIds = [...new Set(order.map((r) => r.reason_community_id).filter(Boolean))] as string[]
-  const [actors, comms] = await Promise.all([
+  const [{ data: rows, error: e2 }, actors, comms] = await Promise.all([
+    order.length ? supabase.from("feed_posts").select("*").in("id", order.map((r) => r.post_id)) : { data: [], error: null },
     actorIds.length ? supabase.from("profiles").select("id, username, display_name").in("id", actorIds) : { data: [] },
     communityIds.length ? supabase.from("communities").select("id, slug, name").in("id", communityIds) : { data: [] },
   ])
+  if (e2) throw e2
+  const byId = new Map(((rows ?? []) as FeedPostRow[]).map((r) => [r.id, r]))
   const actorById = new Map((actors.data ?? []).map((a) => [a.id, a]))
   const commById = new Map((comms.data ?? []).map((c) => [c.id, c]))
 
@@ -107,7 +110,6 @@ export async function fetchFeedPage(tab: FeedTab, q: FeedQuery): Promise<FeedPag
     if (!row) return []
     return [row]
   })
-  const activity = await followedActivityRows(supabase, q.before, true, false)
   const posts = (await resolveFeedRows(supabase, [...rankedRows, ...activity.rows]))
     .map((base) => {
       const r = order.find((o) => o.post_id === base.id)

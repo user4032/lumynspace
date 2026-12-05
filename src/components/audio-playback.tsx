@@ -31,12 +31,23 @@ const AudioPlayback = createContext<{
   stop: () => void
   seek: (value: number) => void
   setVolume: (value: number) => void
+  updateMetadata: (id: string, metadata: Pick<Track, "title" | "artist" | "cover">) => void
 } | null>(null)
 
 export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement>(null)
   const selected = useRef<Track | null>(null)
   const [state, setState] = useState(initial)
+  const updateMetadata = useCallback((id: string, metadata: Pick<Track, "title" | "artist" | "cover">) => {
+    const track = selected.current
+    if (!track || track.id !== id || (track.title === metadata.title && track.artist === metadata.artist && track.cover === metadata.cover)) return
+    if (track.cover !== metadata.cover) {
+      holdAudioUrl(metadata.cover)
+      releaseAudioUrl(track.cover)
+    }
+    selected.current = { ...track, ...metadata }
+    setState(current => ({ ...current, track: selected.current }))
+  }, [])
 
   useEffect(() => {
     const phone = window.matchMedia("(width < 48rem), (pointer: coarse)")
@@ -120,7 +131,7 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
 
   return (
     <AudioPlayback.Provider value={{
-      state, start, toggle, stop,
+      state, start, toggle, stop, updateMetadata,
       seek(value) {
         const audio = audioRef.current
         if (audio && Number.isFinite(value) && Number.isFinite(audio.duration)) audio.currentTime = Math.min(audio.duration, Math.max(0, value))

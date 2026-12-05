@@ -29,16 +29,16 @@ export function ViewerSync() {
 
       await supabase.rpc("sync_expired_frames")
 
-      const [profileRes, closeRes, blocksRes, mutesRes, followsRes, bookmarksRes] = await Promise.all([
+      const [profileRes, closeRes, blocksRes, mutesRes, followsRes, bookmarksRes, iconRes, calmRes] = await Promise.all([
         supabase.from("profiles").select(`${PUBLIC_PROFILE_COLUMNS}, feed_prefs, birth_year, onboarded_at, hide_following`).eq("id", me).maybeSingle(),
         supabase.from("close_friends").select("friend_id").eq("owner_id", me),
         supabase.from("blocks").select("blocked_id").eq("blocker_id", me),
         supabase.from("mutes").select("muted_id").eq("muter_id", me),
         supabase.from("follows").select("following_id").eq("follower_id", me).eq("status", "accepted").limit(PEOPLE_LIMIT),
         supabase.from("bookmarks").select("post_id").eq("user_id", me).order("created_at", { ascending: false }).limit(500),
+        supabase.from("profiles").select("status_icon" as "id").eq("id", me).maybeSingle(),
+        supabase.from("user_preferences").select("settings").eq("user_id", me).maybeSingle(),
       ])
-      const iconRes = await supabase.from("profiles").select("status_icon" as "id").eq("id", me).maybeSingle()
-      const calmRes = await supabase.from("user_preferences").select("settings").eq("user_id", me).maybeSingle()
       if (cancelled) return
       const row = profileRes.data as (PublicProfileRow & { feed_prefs: unknown; birth_year: number | null; onboarded_at: string | null; hide_following?: boolean }) | null
       if (!row) return

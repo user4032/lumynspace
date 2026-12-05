@@ -36,6 +36,7 @@ import { ChatInfoPanel } from "./chat-info-panel"
 import { ChatSidePanel, useWideChat } from "./chat-side-panel"
 import { clearSubmittedPrefix } from "@/lib/chat-composer"
 import { EmojiPicker } from "@/components/ui/emoji-picker"
+import { AudioFilePreview } from "@/components/audio-file-card"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
@@ -1223,9 +1224,9 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                       <img src={url} alt={file.name} />
                     ) : kind === "video" && url ? (
                       <video src={url} muted preload="metadata" aria-label={file.name} />
-                    ) : (
+                    ) : kind === "audio" ? <AudioFilePreview blob={file.blob} name={file.name} /> : (
                       <span className="chat-attachment-preview-icon">
-                        {kind === "audio" ? <Mic className="size-5" /> : kind === "video" ? <Clapperboard className="size-5" /> : <FileText className="size-5" />}
+                        {kind === "video" ? <Clapperboard className="size-5" /> : <FileText className="size-5" />}
                       </span>
                     )}
                     <span className="chat-attachment-preview-name">{file.name} · {formatBytes(file.blob.size)}</span>
@@ -1282,7 +1283,7 @@ export function ChatThread({ conversation, viewerId, conversations = [] }: { con
                   aria-label={t("chat.messageAria")}
                   className="field-sizing-content max-h-40 min-h-8 min-w-0 flex-1 resize-none self-center bg-transparent py-1.5 text-sm outline-none placeholder:text-muted-foreground"
                 />
-                <EmojiPicker onPick={(e) => setText((t) => t + e)} />
+                <EmojiPicker onPick={(e) => setText((t) => t + e)} onGif={file => addFiles([file])} onGifUpload={() => gifRef.current?.click()} />
                 <Button
                   type={showSend ? "submit" : "button"}
                   size="icon"
