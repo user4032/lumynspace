@@ -2334,7 +2334,7 @@ const en: PartialMessages = {
   "welcome.hero.name3": "Sofia",
   "welcome.hero.text3": "Finally understood recursion at 3 a.m. Sharing before I forget.",
   "welcome.hero.hours3": "Glow · 6h left",
-  "welcome.showcase.authorName": "Olena Koval",
+  "welcome.showcase.authorName": "Olena Kovai",
   "welcome.showcase.exampleText": "I finished the first version of my project. Leaving it here — and going for a walk.",
   "welcome.compare.switchAria": "What to compare",
 
