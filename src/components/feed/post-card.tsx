@@ -38,6 +38,9 @@ import { PostLinkPreviewCard } from "./post-link-preview-card"
 import { PostImage } from "./post-image"
 import { AudioFileCard } from "@/components/audio-file-card"
 import { PhotoLoadFrame } from "./photo-load-frame"
+import { GifFavoriteButton } from "@/components/gif-favorite-button"
+import { gifMime } from "@/lib/gif-media"
+import { gifMediaIdentity } from "@/lib/saved-gif-files"
 
 export function PostMediaView({ post, className }: { post: Post; className?: string }) {
   const { t } = useI18n()
@@ -52,6 +55,7 @@ export function PostMediaView({ post, className }: { post: Post; className?: str
         if (m.type === "image")
           return (
             <div key={i} className="group/img relative overflow-hidden rounded-[14px] bg-muted">
+              {gifMime(m.mime, m.url) && <GifFavoriteButton src={m.url} identity={`post:${gifMediaIdentity(m.url)}`} title={m.alt || "GIF із допису"} width={m.width} height={m.height} className="right-12 opacity-0 group-hover/img:opacity-100 [@media(hover:none)]:opacity-100" />}
               <a
                 href={`${m.url}${m.url.includes("?") ? "&" : "?"}download=`}
                 download

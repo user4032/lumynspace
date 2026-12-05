@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react"
 import { Star } from "lucide-react"
 import { useMe } from "@/lib/viewer-store"
-import { downloadChatGif, gifFavoritesKey, parseChatGif, readGifFavorites, type ChatGif } from "@/lib/chat-gifs"
+import { downloadChatGif, GIF_FAVORITES_CHANGED, gifFavoritesKey, isLocalGif, parseChatGif, readGifFavorites, writeGifFavorites, type ChatGif } from "@/lib/chat-gifs"
+import { readSavedGif, removeSavedGif } from "@/lib/saved-gif-files"
 import { cn } from "@/lib/utils"
 
 const apiKey = process.env.NEXT_PUBLIC_GIPHY_API_KEY?.trim()
@@ -19,14 +20,26 @@ export function ChatGifPanel({ onPick, onUpload }: { onPick: (file: File) => voi
   const [loading, setLoading] = useState(false)
   const [picking, setPicking] = useState<string>()
   const [error, setError] = useState("")
+  const [localPreviews, setLocalPreviews] = useState<{ owner: string; urls: Record<string, string> }>()
   const download = useRef<AbortController | null>(null)
   useEffect(() => () => download.current?.abort(), [])
   useEffect(() => {
     const sync = () => { try { setFavorites(readGifFavorites(localStorage.getItem(gifFavoritesKey(owner)))) } catch { setFavorites([]) } }
     sync()
     window.addEventListener("storage", sync)
-    return () => window.removeEventListener("storage", sync)
+    window.addEventListener(GIF_FAVORITES_CHANGED, sync)
+    return () => { window.removeEventListener("storage", sync); window.removeEventListener(GIF_FAVORITES_CHANGED, sync) }
   }, [owner])
+  const localIds = favorites.filter(isLocalGif).map(gif => gif.id).sort().join(",")
+  useEffect(() => {
+    if (!favoritesOnly || !localIds) return
+    let cancelled = false
+    const urls: Record<string, string> = {}
+    void Promise.all(localIds.split(",").map(async id => {
+      try { const file = await readSavedGif(owner, id); if (!cancelled) urls[id] = URL.createObjectURL(file) } catch {}
+    })).then(() => { if (!cancelled) setLocalPreviews({ owner, urls }) })
+    return () => { cancelled = true; Object.values(urls).forEach(url => URL.revokeObjectURL(url)) }
+  }, [owner, localIds, favoritesOnly])
   useEffect(() => {
     if (!apiKey || favoritesOnly) return
     const controller = new AbortController()
@@ -53,8 +66,13 @@ export function ChatGifPanel({ onPick, onUpload }: { onPick: (file: File) => voi
     return () => { clearTimeout(timer); controller.abort() }
   }, [query, offset, favoritesOnly])
   function favorite(gif: ChatGif) {
+    if (!favorites.some(row => row.id === gif.id) && favorites.length >= 100) { setError("В Обраних уже 100 GIF. Приберіть одну, щоб додати нову"); return }
     const next = favorites.some(row => row.id === gif.id) ? favorites.filter(row => row.id !== gif.id) : [gif, ...favorites].slice(0, 100)
-    try { localStorage.setItem(gifFavoritesKey(owner), JSON.stringify(next)); setFavorites(next) }
+    try {
+      writeGifFavorites(owner, next)
+      setFavorites(next)
+      if (isLocalGif(gif) && !next.some(row => row.id === gif.id)) void removeSavedGif(owner, gif.id).catch(() => {})
+    }
     catch { setError("Не вдалося зберегти GIF в Обрані") }
   }
   async function pick(gif: ChatGif) {
@@ -62,7 +80,10 @@ export function ChatGifPanel({ onPick, onUpload }: { onPick: (file: File) => voi
     download.current = new AbortController()
     setPicking(gif.id)
     setError("")
-    try { onPick(await downloadChatGif(gif, download.current.signal)) }
+    try {
+      const file = isLocalGif(gif) ? await readSavedGif(owner, gif.id) : await downloadChatGif(gif, download.current.signal)
+      if (!download.current.signal.aborted) onPick(file)
+    }
     catch (err) { if (!download.current.signal.aborted) setError(err instanceof Error ? err.message : "Не вдалося додати GIF") }
     finally { setPicking(undefined) }
   }
@@ -79,7 +100,7 @@ export function ChatGifPanel({ onPick, onUpload }: { onPick: (file: File) => voi
       {!!visible.length && <div className="grid grid-cols-2 gap-1.5">{visible.map(gif => <div key={gif.id} className="relative overflow-hidden rounded-lg bg-muted">
         <button type="button" aria-label={`Додати ${gif.title || "GIF"}`} onClick={() => void pick(gif)} disabled={!!picking} className="block w-full disabled:opacity-50">
           {/* eslint-disable-next-line @next/next/no-img-element -- GIPHY animated previews */}
-          <img src={gif.preview} alt={gif.title} loading="lazy" width={gif.width} height={gif.height} className="h-28 w-full object-cover" />
+          {isLocalGif(gif) ? localPreviews?.owner === owner && localPreviews.urls[gif.id] ? <img src={localPreviews.urls[gif.id]} alt={gif.title} loading="lazy" width={gif.width} height={gif.height} className="h-28 w-full object-cover" /> : <span className="grid h-28 place-items-center text-sm text-muted-foreground">GIF</span> : <img src={gif.preview} alt={gif.title} loading="lazy" width={gif.width} height={gif.height} className="h-28 w-full object-cover" />}
         </button>
         <button type="button" aria-label={favorites.some(row => row.id === gif.id) ? "Прибрати з Обраних" : "Зберегти GIF в Обрані"} aria-pressed={favorites.some(row => row.id === gif.id)} onClick={() => favorite(gif)} className="absolute top-1 right-1 grid size-8 place-items-center rounded-full bg-black/60 text-white focus-visible:ring-2 focus-visible:ring-white"><Star className={cn("size-4", favorites.some(row => row.id === gif.id) && "fill-current text-yellow-300")} /></button>
       </div>)}</div>}

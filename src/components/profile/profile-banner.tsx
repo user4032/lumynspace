@@ -80,7 +80,7 @@ export function ProfileBanner({ style, coverUrl, children, themed = false, photo
     <div data-profile-banner data-cover-image={photo || undefined} className={cn("relative z-0 aspect-[3/1] overflow-hidden", themed && !photo && "profile-theme-banner")}>
       <div className="profile-banner-art absolute inset-0">
         {photo && photoCaption ? (
-          <PhotoTrigger src={coverUrl} name={t("profile.openCover")} label={t("profile.openCover")} caption={photoCaption} className="absolute inset-0 block size-full cursor-zoom-in focus-visible:ring-2 focus-visible:ring-inset" frameClassName="size-full">
+          <PhotoTrigger src={coverUrl} name={photoCaption ? `${photoCaption} Banner` : "Banner"} label={t("profile.openCover")} caption={photoCaption ? `${photoCaption} Banner` : "Banner"} className="absolute inset-0 block size-full cursor-zoom-in focus-visible:ring-2 focus-visible:ring-inset" frameClassName="size-full">
             <BannerArt style={style} coverUrl={coverUrl} />
           </PhotoTrigger>
         ) : themed && !photo ? <div className="profile-banner-colors absolute inset-0" /> : <BannerArt style={style} coverUrl={coverUrl} />}

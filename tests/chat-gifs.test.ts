@@ -1,8 +1,18 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { downloadChatGif, gifFavoritesKey, giphyUrl, parseChatGif, readGifFavorites } from "../src/lib/chat-gifs"
+import { downloadChatGif, gifFavoritesKey, giphyUrl, isLocalGif, parseChatGif, readGifFavorites } from "../src/lib/chat-gifs"
 
 const gif = { id: "Ab12", title: "Cat", preview: "https://media2.giphy.com/media/Ab12/200w.gif", url: "https://media2.giphy.com/media/Ab12/giphy.gif", width: 200, height: 140 }
+
+test("saved GIF metadata accepts only consistent local identities and never turns them into remote fetches", async () => {
+  const id = `local-${"a".repeat(64)}`
+  const local = { ...gif, id, url: `lumyn-gif:${id}`, preview: `lumyn-gif:${id}`, origins: ["chat:first", "post:first"] }
+  assert.deepEqual(parseChatGif(local), local)
+  assert.equal(isLocalGif(local), true)
+  assert.equal(parseChatGif({ ...local, preview: "javascript:alert(1)" }), undefined)
+  assert.equal(parseChatGif({ ...local, id: "local-invalid" }), undefined)
+  await assert.rejects(downloadChatGif(local), /Некоректне посилання/)
+})
 
 test("GIF favorites are account scoped, bounded, deduplicated and reject unexpected URLs", () => {
   assert.notEqual(gifFavoritesKey("one"), gifFavoritesKey("two"))

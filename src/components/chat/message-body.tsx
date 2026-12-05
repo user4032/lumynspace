@@ -22,6 +22,9 @@ import { useAudioEnvelope } from "@/lib/use-audio-envelope"
 import { AudioFileCard } from "@/components/audio-file-card"
 import { audioMime } from "@/lib/audio-media"
 import { PhotoTrigger } from "@/components/feed/photo-trigger"
+import { GifFavoriteButton } from "@/components/gif-favorite-button"
+import { gifMime } from "@/lib/gif-media"
+import { gifMediaIdentity } from "@/lib/saved-gif-files"
 
 export function splitLegacy(content: string): { text: string; images: string[] } {
   const {text,images}=splitMessageText(content)
@@ -257,10 +260,10 @@ export function MessageBody({
   const { text, images } = splitLegacy(content)
   const stories = attachments.flatMap((a) => (a.kind === "story" && a.story ? [a.story] : []))
   const pics = [
-    ...images.map((u) => ({ key: u, src: u, name: t("chat.photo"), width: undefined as number | undefined, height: undefined as number | undefined })),
+    ...images.map((u) => ({ key: u, src: u, name: t("chat.photo"), gif: !!gifMime(undefined, u), width: undefined as number | undefined, height: undefined as number | undefined })),
     ...attachments
       .filter((a) => a.kind === "image")
-      .map((a) => ({ key: a.path, src: urls[a.path], name: a.name, width: a.width, height: a.height })),
+      .map((a) => ({ key: a.path, src: urls[a.path], name: a.name, gif: !!gifMime(a.mime, a.name), width: a.width, height: a.height })),
   ]
   const videos = attachments.filter((a) => a.kind === "file" && a.mime.startsWith("video/"))
   const audioFiles = attachments.filter(a => a.kind === "audio" || (a.kind === "file" && audioMime(a.mime, a.name)))
@@ -280,7 +283,9 @@ export function MessageBody({
         <div className={cn("grid gap-1", pics.length > 1 && "grid-cols-2")}>
           {pics.map((p) =>
             p.src ? (
-            <PhotoTrigger key={p.key} src={p.src} name={p.name} className="block w-fit max-w-full cursor-zoom-in overflow-hidden rounded-xl">
+            <div key={p.key} className="group/gif relative w-fit max-w-full">
+            {p.gif && <GifFavoriteButton src={p.src} identity={`chat:${gifMediaIdentity(p.key)}`} title={p.name} width={p.width} height={p.height} className="opacity-0 group-hover/gif:opacity-100 [@media(hover:none)]:opacity-100" />}
+            <PhotoTrigger src={p.src} name={p.name} className="block w-fit max-w-full cursor-zoom-in overflow-hidden rounded-xl">
                 {/* eslint-disable-next-line @next/next/no-img-element -- підписані URL, змінні розміри */}
                 <img
                   src={p.src}
@@ -291,6 +296,7 @@ export function MessageBody({
                   className="chat-message-image h-auto max-h-[420px] w-auto max-w-full object-contain transition-opacity hover:opacity-90"
                 />
               </PhotoTrigger>
+              </div>
             ) : (
               <div key={p.key} className="aspect-[4/3] w-48 animate-pulse rounded-xl bg-muted" />
             ),
